@@ -1,6 +1,7 @@
-package io.github.pylonmc.rebar.item
+package io.github.pylonmc.rebar.registry.tag
 
-import io.github.pylonmc.rebar.block.RebarBlockTag
+import io.github.pylonmc.rebar.item.ItemTypeWrapper
+import io.github.pylonmc.rebar.item.RebarItemSchema
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.Material
@@ -14,21 +15,21 @@ import org.bukkit.inventory.ItemType
  *
  * For blocks, see [RebarBlockTag].
  */
-class RebarItemTag(private val key: NamespacedKey, items: Set<ItemTypeWrapper>) : Tag<ItemTypeWrapper> {
+class RebarItemTag(private val key: NamespacedKey, items: Set<ItemTypeWrapper>) : AppendableTag<ItemTypeWrapper> {
 
     constructor(key: NamespacedKey, vararg materials: Material) : this(key, materials.map { ItemTypeWrapper(it) }.toSet())
 
     private val items = items.toMutableSet()
 
-    fun add(wrapper: ItemTypeWrapper) {
-        items.add(wrapper)
+    override fun add(value: ItemTypeWrapper) {
+        items.add(value)
     }
 
     fun add(material: Material) = add(ItemTypeWrapper.Vanilla(material))
 
     fun add(schema: RebarItemSchema) = add(ItemTypeWrapper.Rebar(schema))
 
-    fun add(key: NamespacedKey) = add(ItemTypeWrapper(key))
+    override fun add(key: NamespacedKey) = add(ItemTypeWrapper(key))
 
     fun add(item: ItemStack) = add(ItemTypeWrapper(item))
 
@@ -36,7 +37,7 @@ class RebarItemTag(private val key: NamespacedKey, items: Set<ItemTypeWrapper>) 
     fun isTagged(material: Material): Boolean = ItemTypeWrapper(material) in items
     fun isTagged(itemType: ItemType): Boolean = ItemTypeWrapper(itemType) in items
     fun isTagged(schema: RebarItemSchema): Boolean = ItemTypeWrapper(schema) in items
-    fun isTagged(key: NamespacedKey): Boolean = ItemTypeWrapper(key) in items
+    override fun isTagged(key: NamespacedKey): Boolean = ItemTypeWrapper(key) in items
     override fun getValues(): Set<ItemTypeWrapper> = items.toSet()
     override fun getKey(): NamespacedKey = key
 

@@ -12,6 +12,7 @@ import io.github.pylonmc.rebar.command.ROOT_COMMAND
 import io.github.pylonmc.rebar.command.ROOT_COMMAND_RE_ALIAS
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.RebarConfig
+import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.content.cargo.CargoDuct
 import io.github.pylonmc.rebar.content.debug.DebugWaxedWeatheredCutCopperStairs
 import io.github.pylonmc.rebar.content.fluid.*
@@ -44,6 +45,9 @@ import io.github.pylonmc.rebar.recipe.RecipeType
 import io.github.pylonmc.rebar.recipe.logic.RebarRecipeListener
 import io.github.pylonmc.rebar.recipe.logic.RecipeCompletion
 import io.github.pylonmc.rebar.registry.RebarRegistry
+import io.github.pylonmc.rebar.registry.tag.AppendableTag
+import io.github.pylonmc.rebar.registry.tag.RebarBlockTag
+import io.github.pylonmc.rebar.registry.tag.RebarItemTag
 import io.github.pylonmc.rebar.util.delayTicks
 import io.github.pylonmc.rebar.util.mergeResource
 import io.github.pylonmc.rebar.waila.Waila
@@ -54,9 +58,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import org.bukkit.Bukkit
-import org.bukkit.Material
-import org.bukkit.NamespacedKey
+import org.bukkit.*
 import org.bukkit.entity.BlockDisplay
 import org.bukkit.entity.FallingBlock
 import org.bukkit.entity.Interaction
@@ -345,6 +347,7 @@ object Rebar : JavaPlugin(), RebarAddon {
         scope.launch(mainThreadDispatcher) {
             delayTicks(1)
             validateItems()
+            loadTags()
             loadRecipes()
             loadResearches()
             loading = false
@@ -420,6 +423,42 @@ object Rebar : JavaPlugin(), RebarAddon {
 
         val end = System.currentTimeMillis()
         logger.info("Loaded researches in ${(end - start) / 1000.0}s")
+    }
+
+    private inline fun <T : Keyed> loadTag(registry: RebarRegistry<Tag<T>>, config: ConfigSection, tagCons: (NamespacedKey, Set<T>) -> AppendableTag<T>) {
+        for (key in config.keys) {
+            val nsKey = ConfigAdapter.NAMESPACED_KEY.convert(key)
+            if (nsKey.namespace == "minecraft") {
+                throw IllegalArgumentException("Cannot create a tag in the Minecraft namespace")
+            }
+            val tag = if (nsKey in registry) {
+                val tag = registry.getOrThrow(nsKey)
+                if (tag !is AppendableTag<*>) {
+                    throw IllegalArgumentException("Cannot append to a ${tag::class.qualifiedName} as it is not an AppendableTag")
+                }
+                tag
+            } else {
+                tagCons(nsKey, emptySet())
+            }
+
+            val list = config.getOrThrow(key, ConfigAdapter.SET.from(ConfigAdapter.NAMESPACED_KEY))
+            for (item in list) {
+                tag.add(item)
+            }
+        }
+    }
+
+    private fun loadTags() {
+        logger.info("Loading tags...")
+        val start = System.currentTimeMillis()
+
+        for (addon in RebarRegistry.ADDONS) {
+            ConfigSection.fromResource(addon.javaPlugin, "tags/block.yml")?.let { loadTag(RebarRegistry.BLOCK_TAGS, it, ::RebarBlockTag) }
+            ConfigSection.fromResource(addon.javaPlugin, "tags/item.yml")?.let { loadTag(RebarRegistry.ITEM_TAGS, it, ::RebarItemTag) }
+        }
+
+        val end = System.currentTimeMillis()
+        logger.info("Loaded tags in ${(end - start) / 1000.0}s")
     }
 
     @JvmSynthetic
