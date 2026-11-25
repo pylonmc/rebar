@@ -3,10 +3,9 @@ package io.github.pylonmc.rebar.block
 
 import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.addon.RebarAddon
-import io.github.pylonmc.rebar.block.BlockStorage.breakBlock
-import io.github.pylonmc.rebar.block.interfaces.BlockBreakRebarBlockHandler
 import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
+import io.github.pylonmc.rebar.block.interfaces.BlockBreakRebarBlockHandler
 import io.github.pylonmc.rebar.config.RebarConfig
 import io.github.pylonmc.rebar.culling.BlockCullingEngine
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
@@ -662,10 +661,10 @@ object BlockStorage : Listener {
             if (block is PhantomBlock) { // don't try to re-phantomise phantom blocks
                 null
             } else if (block.schema.key.isFromAddon(addon)) {
+                val pdc = RebarBlock.serialize(block, block.block.chunk.persistentDataContainer.adapterContext)
+                RebarBlockUnloadEvent(block.block, block).callEvent()
                 RebarBlockSchema.schemaCache[block.block.position] = PhantomBlock.schema
-                RebarBlock.serialize(block, block.block.chunk.persistentDataContainer.adapterContext)?.let { pdc ->
-                    PhantomBlock(pdc, block.schema.key, block.block, true)
-                }
+                pdc?.let { PhantomBlock(pdc, block.schema.key, block.block, true) }
             } else {
                 null
             }
