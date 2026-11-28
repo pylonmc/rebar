@@ -26,7 +26,7 @@ sealed class SmithingRebarRecipe(
     val result: FluidOrItem.Item,
     val copyDataComponents: Boolean,
     @JvmField val key: NamespacedKey,
-) : BukkitRebarRecipe {
+) : BukkitRebarRecipe() {
     abstract val template: ItemChoice?
     abstract val base: ItemChoice?
     abstract val addition: ItemChoice?

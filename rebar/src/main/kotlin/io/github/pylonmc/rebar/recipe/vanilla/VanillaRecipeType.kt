@@ -1,23 +1,13 @@
 package io.github.pylonmc.rebar.recipe.vanilla
 
-import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
-import io.github.pylonmc.rebar.item.RebarItem
+import io.github.pylonmc.rebar.item.RebarItemSchema
 import io.github.pylonmc.rebar.recipe.ConfigurableRecipeType
-import io.github.pylonmc.rebar.recipe.ingredient.ItemChoice
 import io.github.pylonmc.rebar.recipe.RebarRecipe
-import io.github.pylonmc.rebar.recipe.RecipeType
-import io.github.pylonmc.rebar.recipe.logic.RecipeMatchingService
-import io.github.pylonmc.rebar.recipe.logic.RebarRecipeListener
+import io.github.pylonmc.rebar.recipe.ingredient.ItemChoice
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
-import org.bukkit.inventory.BlastingRecipe
-import org.bukkit.inventory.CampfireRecipe
-import org.bukkit.inventory.CookingRecipe
-import org.bukkit.inventory.FurnaceRecipe
-import org.bukkit.inventory.Recipe
-import org.bukkit.inventory.RecipeChoice
-import org.bukkit.inventory.SmokingRecipe
+import org.bukkit.inventory.*
 
 /**
  * A [RebarRecipe] with a bukkit [Recipe] that needs to be (un)registered
@@ -27,8 +17,9 @@ import org.bukkit.inventory.SmokingRecipe
  * @see CookingRebarRecipe
  * @see SmithingRebarRecipe
  */
-sealed interface BukkitRebarRecipe : RebarRecipe {
-    val bukkitRecipe: Recipe
+sealed class BukkitRebarRecipe : RebarRecipe {
+    abstract val bukkitRecipe: Recipe
+    val resultRebarItemSchema: RebarItemSchema? = RebarItemSchema.fromStack(bukkitRecipe.result)
 }
 
 /**

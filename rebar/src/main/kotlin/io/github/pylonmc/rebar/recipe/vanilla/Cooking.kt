@@ -32,7 +32,7 @@ sealed class CookingRebarRecipe(
     val category: CookingBookCategory,
     val group: String,
     @JvmField val key: NamespacedKey
-) : BukkitRebarRecipe {
+) : BukkitRebarRecipe() {
     override val inputs = listOf(ingredient)
     override val results = listOf(result)
 
