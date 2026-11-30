@@ -8,6 +8,7 @@ import io.github.pylonmc.rebar.advancements.reward.base.GrantResearchReward
 import io.github.pylonmc.rebar.advancements.reward.base.PlaySoundReward
 import io.github.pylonmc.rebar.advancements.reward.base.SendMessageReward
 import io.github.pylonmc.rebar.advancements.reward.base.SpawnConfettiReward
+import io.github.pylonmc.rebar.advancements.reward.base.WeightedRewardsReward
 
 object RebarAdvancementRewards {
     @JvmField
@@ -56,6 +57,12 @@ object RebarAdvancementRewards {
     val GRANT_LOOT_TABLE = GrantLootTableReward
     init {
         GRANT_LOOT_TABLE.register()
+    }
+
+    @JvmField
+    val WEIGHTED_REWARDS = WeightedRewardsReward
+    init {
+        WEIGHTED_REWARDS.register()
     }
 
     fun init() {
