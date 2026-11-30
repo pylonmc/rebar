@@ -2,6 +2,7 @@
 
 import io.github.pylonmc.rebar.advancements.reward.base.GrantExperienceReward
 import io.github.pylonmc.rebar.advancements.reward.base.GrantItemReward
+import io.github.pylonmc.rebar.advancements.reward.base.GrantLootTableReward
 import io.github.pylonmc.rebar.advancements.reward.base.GrantPotionEffectReward
 import io.github.pylonmc.rebar.advancements.reward.base.GrantResearchReward
 import io.github.pylonmc.rebar.advancements.reward.base.PlaySoundReward
@@ -49,6 +50,12 @@ object RebarAdvancementRewards {
     val GRANT_POTION_EFFECT = GrantPotionEffectReward
     init {
         GRANT_POTION_EFFECT.register()
+    }
+
+    @JvmField
+    val GRANT_LOOT_TABLE = GrantLootTableReward
+    init {
+        GRANT_LOOT_TABLE.register()
     }
 
     fun init() {
