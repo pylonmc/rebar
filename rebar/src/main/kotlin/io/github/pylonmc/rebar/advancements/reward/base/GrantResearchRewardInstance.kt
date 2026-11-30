@@ -12,11 +12,10 @@ class GrantResearchRewardInstance(rewardKey: NamespacedKey,
                                   advancementKey: NamespacedKey,
     val researchKey: NamespacedKey
 ) : AdvancementRewardInstance(rewardKey, advancementKey) {
-    private val FAILED_TO_GIVE_RESEARCH_MSG = Component.translatable("rebar.message.failed_to_give_research_advancement_reward")
     override fun grant(player: Player) {
         val research = RebarRegistry.RESEARCHES[researchKey]
         if(research == null){
-            player.sendMessage(FAILED_TO_GIVE_RESEARCH_MSG.arguments(
+            player.sendMessage(Component.translatable("rebar.message.advancements.failed_to_give_research_advancement_reward").arguments(
                 RebarArgument.of("research-key", researchKey.toString())
             ))
             return

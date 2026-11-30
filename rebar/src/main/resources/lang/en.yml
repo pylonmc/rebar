@@ -47,6 +47,8 @@ message:
       not_ticking: "<gold>Ticking: <red>No"
     data: "<gold>Data: <white>%data%"
     deleted_data: "<red>Removed <white>%type% <gray>(%location%)"
+  advancements:
+    failed_to_give_research_advancement_reward: "<red>Failed to grant research %research-key% as it is no longer present in the registry"
 
   pipe:
     connecting: "<insn>Right click</insn> <gray>to place, <insn>deselect the pipe item</insn> <gray>to cancel"
