@@ -332,8 +332,8 @@ object Rebar : JavaPlugin(), RebarAddon {
         RebarEntity.register<ItemDisplay, FluidIntersectionDisplay>(FluidIntersectionDisplay.KEY)
         RebarEntity.register<ItemDisplay, FluidPipeDisplay>(FluidPipeDisplay.KEY)
 
-        RebarBlock.register<FluidSectionMarker>(FluidSectionMarker.KEY, Material.STRUCTURE_VOID)
-        RebarBlock.register<FluidIntersectionMarker>(FluidIntersectionMarker.KEY, Material.STRUCTURE_VOID)
+        RebarBlock.register<FluidSectionMarker>(Material.STRUCTURE_VOID, FluidSectionMarker.KEY)
+        RebarBlock.register<FluidIntersectionMarker>(Material.STRUCTURE_VOID, FluidIntersectionMarker.KEY)
 
         RebarEntity.register<FallingBlock, FallingRebarBlockHandler.RebarFallingBlockEntity>(FallingRebarBlockHandler.KEY)
 
