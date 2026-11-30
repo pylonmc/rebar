@@ -9,37 +9,37 @@ import io.github.pylonmc.rebar.advancements.reward.base.SpawnConfettiReward
 
 object RebarAdvancementRewards {
     @JvmField
-    val GRANT_EXPERIENCE = GrantExperienceReward()
+    val GRANT_EXPERIENCE = GrantExperienceReward
     init {
         GRANT_EXPERIENCE.register()
     }
 
     @JvmField
-    val SPAWN_CONFETTI = SpawnConfettiReward()
+    val SPAWN_CONFETTI = SpawnConfettiReward
     init {
         SPAWN_CONFETTI.register()
     }
 
     @JvmField
-    val GRANT_RESEARCH = GrantResearchReward()
+    val GRANT_RESEARCH = GrantResearchReward
     init {
         GRANT_RESEARCH.register()
     }
 
     @JvmField
-    val PLAY_SOUND = PlaySoundReward()
+    val PLAY_SOUND = PlaySoundReward
     init {
         PLAY_SOUND.register()
     }
 
     @JvmField
-    val GRANT_ITEM = GrantItemReward()
+    val GRANT_ITEM = GrantItemReward
     init {
         GRANT_ITEM.register()
     }
 
     @JvmField
-    val SEND_MESSAGE = SendMessageReward()
+    val SEND_MESSAGE = SendMessageReward
     init {
         SEND_MESSAGE.register()
     }

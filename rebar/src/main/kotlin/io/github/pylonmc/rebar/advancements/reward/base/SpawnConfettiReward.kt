@@ -6,7 +6,7 @@ import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.NamespacedKey
 
-class SpawnConfettiReward() : RebarAdvancementReward<SpawnConfettiRewardInstance>(rebarKey("spawn_confetti")) {
+object SpawnConfettiReward : RebarAdvancementReward<SpawnConfettiRewardInstance>(rebarKey("spawn_confetti")) {
     override fun createRewardInstance(
         advancementKey: NamespacedKey,
         options: ConfigSection

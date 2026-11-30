@@ -7,7 +7,7 @@ import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.NamespacedKey
 import org.bukkit.Registry
 
-class PlaySoundReward : RebarAdvancementReward<PlaySoundRewardInstance>(rebarKey("play_sound")) {
+object PlaySoundReward : RebarAdvancementReward<PlaySoundRewardInstance>(rebarKey("play_sound")) {
     override fun createRewardInstance(
         advancementKey: NamespacedKey,
         options: ConfigSection

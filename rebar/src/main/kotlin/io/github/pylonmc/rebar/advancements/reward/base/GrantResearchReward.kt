@@ -6,7 +6,7 @@ import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.NamespacedKey
 
-class GrantResearchReward : RebarAdvancementReward<GrantResearchRewardInstance>(rebarKey("grant_research")) {
+object GrantResearchReward : RebarAdvancementReward<GrantResearchRewardInstance>(rebarKey("grant_research")) {
     override fun createRewardInstance(
         advancementKey: NamespacedKey,
         options: ConfigSection

@@ -7,7 +7,7 @@ import io.github.pylonmc.rebar.config.adapter.RebarArgumentConfigAdapter
 import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.NamespacedKey
 
-class SendMessageReward : RebarAdvancementReward<SendMessageRewardInstance>(rebarKey("send_message")) {
+object SendMessageReward : RebarAdvancementReward<SendMessageRewardInstance>(rebarKey("send_message")) {
     override fun createRewardInstance(
         advancementKey: NamespacedKey,
         options: ConfigSection
