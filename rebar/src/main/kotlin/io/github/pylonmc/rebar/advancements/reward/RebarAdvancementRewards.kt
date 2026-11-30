@@ -2,6 +2,7 @@
 
 import io.github.pylonmc.rebar.advancements.reward.base.GrantExperienceReward
 import io.github.pylonmc.rebar.advancements.reward.base.GrantResearchReward
+import io.github.pylonmc.rebar.advancements.reward.base.PlaySoundReward
 import io.github.pylonmc.rebar.advancements.reward.base.SpawnConfettiReward
 import io.github.pylonmc.rebar.util.rebarKey
 
@@ -22,6 +23,12 @@ object RebarAdvancementRewards {
     val GRANT_RESEARCH = GrantResearchReward()
     init {
         GRANT_RESEARCH.register()
+    }
+
+    @JvmField
+    val PLAY_SOUND = PlaySoundReward()
+    init {
+        PLAY_SOUND.register()
     }
 
     fun init() {
