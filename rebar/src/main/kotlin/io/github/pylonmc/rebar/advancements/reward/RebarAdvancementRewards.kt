@@ -1,20 +1,27 @@
 ﻿package io.github.pylonmc.rebar.advancements.reward
 
 import io.github.pylonmc.rebar.advancements.reward.base.GrantExperienceReward
+import io.github.pylonmc.rebar.advancements.reward.base.GrantResearchReward
 import io.github.pylonmc.rebar.advancements.reward.base.SpawnConfettiReward
 import io.github.pylonmc.rebar.util.rebarKey
 
 object RebarAdvancementRewards {
     @JvmField
-    val GRANT_EXPERIENCE = GrantExperienceReward(rebarKey("grant_experience"))
+    val GRANT_EXPERIENCE = GrantExperienceReward()
     init {
         GRANT_EXPERIENCE.register()
     }
 
     @JvmField
-    val SPAWN_CONFETTI = SpawnConfettiReward(rebarKey("spawn_confetti"))
+    val SPAWN_CONFETTI = SpawnConfettiReward()
     init {
         SPAWN_CONFETTI.register()
+    }
+
+    @JvmField
+    val GRANT_RESEARCH = GrantResearchReward()
+    init {
+        GRANT_RESEARCH.register()
     }
 
     fun init() {
