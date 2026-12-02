@@ -17,17 +17,17 @@ public final class TestBlocks {
     public static final NamespacedKey SIMPLE_BLOCK_KEY = RebarTest.key("simple_block");
 
     public static void register() {
-        RebarBlock.register(SIMPLE_BLOCK_KEY, Material.AMETHYST_BLOCK, RebarBlock.class);
-        RebarBlock.register(BlockWithField.KEY, Material.AMETHYST_BLOCK, BlockWithField.class);
-        RebarBlock.register(TestRebarSimpleMultiblock.KEY, Material.AMETHYST_BLOCK, TestRebarSimpleMultiblock.class);
-        RebarBlock.register(TickingErrorBlock.KEY, Material.AMETHYST_BLOCK, TickingErrorBlock.class);
-        RebarBlock.register(TickingBlock.KEY, Material.AMETHYST_BLOCK, TickingBlock.class);
-        RebarBlock.register(FluidConsumer.LAVA_CONSUMER_KEY, Material.AMETHYST_BLOCK, FluidConsumer.class);
-        RebarBlock.register(FluidConsumer.WATER_CONSUMER_KEY, Material.AMETHYST_BLOCK, FluidConsumer.class);
-        RebarBlock.register(FluidProducer.LAVA_PRODUCER_KEY, Material.AMETHYST_BLOCK, FluidProducer.class);
-        RebarBlock.register(FluidProducer.WATER_PRODUCER_KEY, Material.AMETHYST_BLOCK, FluidProducer.class);
-        RebarBlock.register(FluidLimiter.KEY, Material.AMETHYST_BLOCK, FluidLimiter.class);
-        RebarBlock.register(FluidConnector.KEY, Material.AMETHYST_BLOCK, FluidConnector.class);
-        RebarBlock.register(BlockEventError.KEY, Material.TARGET, BlockEventError.class);
+        RebarBlock.register(RebarBlock.class, Material.AMETHYST_BLOCK, SIMPLE_BLOCK_KEY);
+        RebarBlock.register(BlockWithField.class, Material.AMETHYST_BLOCK, BlockWithField.KEY);
+        RebarBlock.register(TestRebarSimpleMultiblock.class, Material.AMETHYST_BLOCK, TestRebarSimpleMultiblock.KEY);
+        RebarBlock.register(TickingErrorBlock.class, Material.AMETHYST_BLOCK, TickingErrorBlock.KEY);
+        RebarBlock.register(TickingBlock.class, Material.AMETHYST_BLOCK, TickingBlock.KEY);
+        RebarBlock.register(FluidConsumer.class, Material.AMETHYST_BLOCK, FluidConsumer.LAVA_CONSUMER_KEY);
+        RebarBlock.register(FluidConsumer.class, Material.AMETHYST_BLOCK, FluidConsumer.WATER_CONSUMER_KEY);
+        RebarBlock.register(FluidProducer.class, Material.AMETHYST_BLOCK, FluidProducer.LAVA_PRODUCER_KEY);
+        RebarBlock.register(FluidProducer.class, Material.AMETHYST_BLOCK, FluidProducer.WATER_PRODUCER_KEY);
+        RebarBlock.register(FluidLimiter.class, Material.AMETHYST_BLOCK, FluidLimiter.KEY);
+        RebarBlock.register(FluidConnector.class, Material.AMETHYST_BLOCK, FluidConnector.KEY);
+        RebarBlock.register(BlockEventError.class, Material.TARGET, BlockEventError.KEY);
     }
 }
