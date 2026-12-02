@@ -36,7 +36,8 @@ import kotlin.math.PI
 
 class ElectricPortEntity : RebarEntity<ItemDisplay>, RemoveRebarEntityHandler, Listener, InteractableRebarItemDisplay {
 
-    val node: ElectricNode by lazy { ElectricityManager.getNodeById(entity.persistentDataContainer.get(nodeKey)!!)!! }
+    private val nodeId by lazy { entity.persistentDataContainer.get(nodeKey)!! }
+    val node: ElectricNode get() = ElectricityManager.getNodeById(nodeId)!!
 
     constructor(block: Block, port: ElectricPortSpec) : super(
         KEY,
@@ -81,9 +82,10 @@ class ElectricPortEntity : RebarEntity<ItemDisplay>, RemoveRebarEntityHandler, L
 
     @EventHandler
     private fun onNodeRemove(event: RebarElectricNodeRemoveEvent) {
-        if (event.node == node) {
+        if (!event.isUnload && event.node.id == nodeId) {
             dropConnectedWires()
         }
+        HandlerList.unregisterAll(this)
     }
 
     override fun onRemoved(event: EntityRemoveEvent, priority: EventPriority) {
