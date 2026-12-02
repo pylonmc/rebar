@@ -10,6 +10,7 @@ import io.github.pylonmc.rebar.block.BlockListener
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.ContributorConfig
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
+import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.entity.interfaces.InteractableRebarItemDisplay
 import io.github.pylonmc.rebar.i18n.customMiniMessage
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
@@ -1014,5 +1015,61 @@ fun targetSelectorToFunction(selector: String) = NmsAccessor.instance.targetSele
 const val FLUID_EPSILON = 1.0e-6
 
 fun Component.removeStyle(): Component = this.style(Style.empty()).children(this.children().map(Component::removeStyle))
+
+/**
+ * Consumes the item in the inventory and handles all the constant remainder operations.
+ *
+ * @see subtract
+ */
+@JvmName("consumeItem")
+@JvmOverloads
+fun xyz.xenondevs.invui.inventory.Inventory.consume(slot: Int, amount: Int = 1, replaceUseRemainder: Boolean = true) {
+    val item = getItem(slot) ?: return
+    setItem(null, slot, item.subtract(amount, replaceUseRemainder))
+}
+
+/**
+ * Consumes the item in the display and handles all the constant remainder operations.
+ *
+ * @see subtract
+ */
+@JvmName("consumeItem")
+@JvmOverloads
+fun ItemDisplay.consumeItem(amount: Int = 1, replaceUseRemainder: Boolean = true) {
+    setItemStack(itemStack.subtract(amount, replaceUseRemainder))
+}
+
+/**
+ * Handles all the constant remainder operations.
+ *
+ * When replaceUseRemainder is set to true (and by default it is true) and successfully
+ * found its remainder, this function ignores the amount argument and replace the
+ * remainder directly at the slot.
+ *
+ * When replaceUseRemainder is set to false, it simply subtracts the amount at the item
+ * argument.
+ */
+@JvmName("subtractItem")
+@JvmOverloads
+fun ItemStack.subtract(amount: Int = 1, replaceUseRemainder: Boolean = true) : ItemStack {
+    if (replaceUseRemainder && !RebarItem.isRebarItem(this)) {
+        // Some items like mushroom stew contain a use_remainder component
+        val ur = getData(DataComponentTypes.USE_REMAINDER)
+        if (ur != null) {
+            return ur.transformInto()
+        }
+
+        // But some items like lava bucket doesn't contain this component
+        val tp = type.asItemType()
+        if (tp != null) {
+            val cri = tp.craftingRemainingItem
+            if (cri != null) {
+                return cri.createItemStack()
+            }
+        }
+    }
+
+    return subtract(amount)
+}
 
 fun isRainingAt(position: BlockPosition): Boolean = NmsAccessor.instance.isRainingAt(position)
