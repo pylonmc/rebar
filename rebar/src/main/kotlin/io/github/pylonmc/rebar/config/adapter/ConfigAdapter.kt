@@ -155,7 +155,7 @@ interface ConfigAdapter<T> {
         @JvmField val BLOCK_TYPE_WRAPPER = KEYED.fromGetter { BlockTypeWrapper(it) }
         @JvmField val BLOCK_TAG = BlockTagConfigAdapter
 
-        @JvmField val MINI_MESSAGE = ConfigAdapter { customMiniMessage.deserialize(STRING.convert(it))!! }
+        @JvmField val MINI_MESSAGE = ConfigAdapter { customMiniMessage.deserialize(STRING.convert(it)) }
         // @formatter:on
 
         private inline fun <reified T : Number> numberAdapter(
