@@ -92,7 +92,7 @@ interface ElectricRebarBlock : EntityHolderRebarBlock {
         private fun onUnload(event: RebarBlockUnloadEvent) {
             if (event.rebarBlock !is ElectricRebarBlock) return
             for (node in electricBlocks.remove(event.rebarBlock).orEmpty().values) {
-                ElectricityManager.removeNode(node)
+                ElectricityManager.removeNode(node, true)
             }
         }
 
@@ -102,7 +102,7 @@ interface ElectricRebarBlock : EntityHolderRebarBlock {
             if (block !is ElectricRebarBlock) return
             for (node in electricBlocks.remove(block).orEmpty().values) {
                 node.disconnectAll()
-                ElectricityManager.removeNode(node)
+                ElectricityManager.removeNode(node, false)
             }
         }
     }
