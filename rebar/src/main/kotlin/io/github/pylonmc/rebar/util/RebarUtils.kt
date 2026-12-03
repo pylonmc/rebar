@@ -10,7 +10,6 @@ import io.github.pylonmc.rebar.block.BlockListener
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.ContributorConfig
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
-import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.entity.interfaces.InteractableRebarItemDisplay
 import io.github.pylonmc.rebar.i18n.customMiniMessage
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
@@ -1021,11 +1020,21 @@ fun Component.removeStyle(): Component = this.style(Style.empty()).children(this
  *
  * @see subtract
  */
-@JvmName("consumeItem")
 @JvmOverloads
-fun xyz.xenondevs.invui.inventory.Inventory.consume(slot: Int, amount: Int = 1, replaceUseRemainder: Boolean = true) {
+fun xyz.xenondevs.invui.inventory.Inventory.consumeItem(slot: Int, amount: Int = 1, replaceUseRemainder: Boolean = true) {
     val item = getItem(slot) ?: return
     setItem(null, slot, item.subtract(amount, replaceUseRemainder))
+}
+
+/**
+ * Consumes the item in the inventory and handles all the constant remainder operations, supressing any event handlers
+ *
+ * @see subtract
+ */
+@JvmOverloads
+fun xyz.xenondevs.invui.inventory.Inventory.consumeItemSuppressed(slot: Int, amount: Int = 1, replaceUseRemainder: Boolean = true) {
+    val item = getItem(slot) ?: return
+    setItem(UpdateReason.SUPPRESSED, slot, item.subtract(amount, replaceUseRemainder))
 }
 
 /**
