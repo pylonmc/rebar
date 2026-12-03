@@ -4,6 +4,7 @@ import com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent
 import com.mojang.brigadier.StringReader
 import com.mojang.brigadier.exceptions.CommandSyntaxException
 import io.github.pylonmc.rebar.Rebar
+import io.github.pylonmc.rebar.advancements.RebarAdvancement
 import io.github.pylonmc.rebar.async.PlayerScope
 import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.entity.packet.BlockTextureEntity
@@ -11,6 +12,7 @@ import io.github.pylonmc.rebar.i18n.PlayerTranslationHandler
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.item.RebarItemSchema
 import io.github.pylonmc.rebar.item.loot.LootTableResultBuilder
+import io.github.pylonmc.rebar.nms.advancements.AdvancementsAccessor.registerRebarAdvancements
 import io.github.pylonmc.rebar.nms.entity.BlockTextureEntityImpl
 import io.github.pylonmc.rebar.nms.inventory.KeyedContainerListener
 import io.github.pylonmc.rebar.nms.packet.PlayerPacketHandler
@@ -86,9 +88,9 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.math.max
 import kotlin.math.min
 import com.mojang.datafixers.util.Pair as NmsPair
-import net.minecraft.core.component.DataComponentType as NmsDataComponentType
 import net.minecraft.world.entity.EquipmentSlot as NmsEquipmentSlot
 import net.minecraft.world.item.ItemStack as NmsItemStack
+import net.minecraft.core.component.DataComponentType as NmsDataComponentType
 
 /**
  * Documentation is in [NmsAccessor].
@@ -236,6 +238,9 @@ object NmsAccessorImpl : NmsAccessor {
             }
         }
     }
+
+    override fun registerAdvancements(advancements: Collection<RebarAdvancement>)
+        = registerRebarAdvancements(advancements)
 
     override fun hasTracker(entity: Entity): Boolean {
         val id = entity.entityId
