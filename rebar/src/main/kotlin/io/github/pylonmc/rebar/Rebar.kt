@@ -454,8 +454,8 @@ object Rebar : JavaPlugin(), RebarAddon {
         val start = System.currentTimeMillis()
 
         for (addon in RebarRegistry.ADDONS) {
-            ConfigSection.fromResource(addon.javaPlugin, "tags/block.yml")?.let { loadTag(RebarRegistry.BLOCK_TAGS, it, ::RebarBlockTag) }
             ConfigSection.fromResource(addon.javaPlugin, "tags/item.yml")?.let { loadTag(RebarRegistry.ITEM_TAGS, it, ::RebarItemTag) }
+            ConfigSection.fromResource(addon.javaPlugin, "tags/block.yml")?.let { loadTag(RebarRegistry.BLOCK_TAGS, it, ::RebarBlockTag) }
         }
 
         val end = System.currentTimeMillis()

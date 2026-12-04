@@ -2,11 +2,8 @@ package io.github.pylonmc.rebar.registry.tag
 
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.item.RebarItemSchema
-import io.github.pylonmc.rebar.registry.RebarRegistry
-import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
-import org.bukkit.Tag
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.ItemType
 
@@ -40,24 +37,4 @@ class RebarItemTag(private val key: NamespacedKey, items: Set<ItemTypeWrapper>) 
     override fun isTagged(key: NamespacedKey): Boolean = ItemTypeWrapper(key) in items
     override fun getValues(): Set<ItemTypeWrapper> = items.toSet()
     override fun getKey(): NamespacedKey = key
-
-    @Suppress("unused")
-    companion object {
-        // @formatter:off
-        /**
-         * `rebar:rocks`:
-         * - [`#minecraft:base_stone_overworld`](https://minecraft.wiki/w/Block_tag_(Java_Edition)#base_stone_overworld)
-         * - `minecraft:cobblestone`
-         * - `minecraft:cobbled_deepslate`
-         * - `minecraft:blackstone`
-         */
-        @JvmField val ROCKS = RebarItemTag(
-            rebarKey("rocks"),
-            *Tag.BASE_STONE_OVERWORLD.values.toTypedArray(),
-            Material.COBBLESTONE,
-            Material.COBBLED_DEEPSLATE,
-            Material.BLACKSTONE
-        ).also { RebarRegistry.ITEM_TAGS.register(it) }
-        // @formatter:on
-    }
 }
