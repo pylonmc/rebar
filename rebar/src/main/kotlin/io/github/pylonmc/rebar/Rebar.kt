@@ -47,6 +47,7 @@ import io.github.pylonmc.rebar.recipe.logic.RecipeCompletion
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.registry.tag.AppendableTag
 import io.github.pylonmc.rebar.registry.tag.RebarBlockTag
+import io.github.pylonmc.rebar.registry.tag.RebarFluidTag
 import io.github.pylonmc.rebar.registry.tag.RebarItemTag
 import io.github.pylonmc.rebar.util.delayTicks
 import io.github.pylonmc.rebar.util.mergeResource
@@ -456,6 +457,7 @@ object Rebar : JavaPlugin(), RebarAddon {
         for (addon in RebarRegistry.ADDONS) {
             ConfigSection.fromResource(addon.javaPlugin, "tags/item.yml")?.let { loadTag(RebarRegistry.ITEM_TAGS, it, ::RebarItemTag) }
             ConfigSection.fromResource(addon.javaPlugin, "tags/block.yml")?.let { loadTag(RebarRegistry.BLOCK_TAGS, it, ::RebarBlockTag) }
+            ConfigSection.fromResource(addon.javaPlugin, "tags/fluid.yml")?.let { loadTag(RebarRegistry.FLUID_TAGS, it, ::RebarFluidTag) }
         }
 
         val end = System.currentTimeMillis()
