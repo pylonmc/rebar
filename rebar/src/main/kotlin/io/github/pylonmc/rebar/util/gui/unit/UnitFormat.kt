@@ -298,8 +298,7 @@ class UnitFormat @JvmOverloads constructor(
                 "-inf" -> FormattedValue.NegativeInfinity
                 else -> FormattedValue.Number(BigDecimal(value))
             }
-            val unitName = data["unit"].asString
-            val unitKey = NamespacedKey.fromString(unitName) ?: error("Invalid unit key: $unitName")
+            val unitKey = NamespacedKey.fromString(data["unit"].asString) ?: error("Invalid unit key: $unitName")
             val unitFormat = namedUnits[unitKey] ?: error("Unknown unit: $unitKey")
             val number: Component
             val prefix: MetricPrefix
