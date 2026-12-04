@@ -439,7 +439,7 @@ object Rebar : JavaPlugin(), RebarAddon {
                 }
                 tag
             } else {
-                tagCons(nsKey, emptySet())
+                tagCons(nsKey, emptySet()).also { registry.register(it) }
             }
 
             val list = config.getOrThrow(key, ConfigAdapter.SET.from(ConfigAdapter.NAMESPACED_KEY))
