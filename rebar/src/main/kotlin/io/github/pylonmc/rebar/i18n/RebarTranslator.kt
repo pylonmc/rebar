@@ -21,7 +21,6 @@ import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.*
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.Style
-import net.kyori.adventure.text.format.TextDecoration
 import net.kyori.adventure.translation.GlobalTranslator
 import net.kyori.adventure.translation.Translator
 import org.apache.commons.lang3.LocaleUtils
@@ -41,7 +40,9 @@ import java.io.File
 import java.text.MessageFormat
 import java.util.*
 import java.util.jar.JarFile
-import kotlin.io.path.*
+import kotlin.io.path.exists
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.nameWithoutExtension
 
 /**
  * The [Translator] for a given [RebarAddon]. This translator handles the translation of
@@ -164,16 +165,14 @@ class RebarTranslator private constructor(private val addon: RebarAddon) : Trans
     companion object : Listener {
         private val translators = mutableMapOf<NamespacedKey, RebarTranslator>()
 
-        private val originalNameKey = rebarKey("translation_original_name")
-        private val originalLoreKey = rebarKey("translation_original_lore")
-        private val originalTypeKey = rebarKey("translation_original_type")
+        private val originalNameKey = rebarKey("translation_original_name", RebarSerializers.COMPONENT)
+        private val originalLoreKey = rebarKey("translation_original_lore", RebarSerializers.LIST.listTypeFrom(RebarSerializers.COMPONENT))
+        private val originalTypeKey = rebarKey("translation_original_type", RebarSerializers.MATERIAL)
 
-        private val loreType = RebarSerializers.LIST.listTypeFrom(RebarSerializers.COMPONENT)
-
-        private val storyTextKey = rebarKey("story_text")
+        private val storyTextKey = rebarKey("story_text", RebarSerializers.BOOLEAN)
 
         @JvmStatic
-        var Player.storyText: Boolean by persistentData(storyTextKey, RebarSerializers.BOOLEAN, true)
+        var Player.storyText: Boolean by persistentData(storyTextKey, true)
 
         @JvmStatic
         @get:JvmName("getTranslatorForAddon")
@@ -204,14 +203,9 @@ class RebarTranslator private constructor(private val addon: RebarAddon) : Trans
             editData(DataComponentTypes.ITEM_NAME) {
                 if (!isRebarOrAddon(it)) return@editData it
 
-                editPersistentDataContainer { pdc -> pdc.set(originalNameKey, RebarSerializers.COMPONENT, it) }
+                editPersistentDataContainer { pdc -> pdc.set(originalNameKey, it) }
 
-                if (!persistentDataContainer.getOrDefault(
-                        ItemStackBuilder.disableNameHacksKey,
-                        RebarSerializers.BOOLEAN,
-                        false
-                    )
-                ) {
+                if (!persistentDataContainer.getOrDefault(ItemStackBuilder.disableNameHacksKey, false)) {
                     if (type == Material.PLAYER_HEAD) {
                         editData(DataComponentTypes.PROFILE) { profile ->
                             // Need to remove the name from the profile because it overrides item name
@@ -230,7 +224,7 @@ class RebarTranslator private constructor(private val addon: RebarAddon) : Trans
                         if (!oldStack.isDataOverridden(DataComponentTypes.ITEM_MODEL)) {
                             editData(DataComponentTypes.ITEM_MODEL) { oldStack.type.key }
                         }
-                        editPersistentDataContainer { pdc -> pdc.set(originalTypeKey, RebarSerializers.MATERIAL, oldStack.type) }
+                        editPersistentDataContainer { pdc -> pdc.set(originalTypeKey, oldStack.type) }
                     }
                 }
 
@@ -271,33 +265,7 @@ class RebarTranslator private constructor(private val addon: RebarAddon) : Trans
                         concatenatedArguments.addAll(line.arguments())
                     }
                     val translated = GlobalTranslator.render(line.withArguments(concatenatedArguments), locale)
-                    try {
-                        if (translated.plainText.isBlank()) return@flatMap emptyList()
-                    } catch (e: IllegalStateException) {
-                        val file = Rebar.dataPath.resolve("dump_${System.currentTimeMillis()}.txt")
-                        file.writeText("""
-                            this = $this
-                            arguments = ${arguments.map { "RebarArgument(name=${it.name}, value=${it.value.asComponent().inspect()})" }}
-                            player = $player
-                            locale = $locale
-                            lore = $lore
-                            originalLore = ${originalLore.map { it.inspect() }}
-                            rebarItemSchema = ${rebarItemSchema?.key}
-                            line = ${line.inspect()}
-                            concatenatedArguments = ${concatenatedArguments.map { it.asComponent().inspect() }}
-                            translated = ${translated.inspect()}
-                        """.trimIndent())
-                        Bukkit.broadcast(
-                            Component.text("EXTREMELY IMPORTANT PERSONAL MESSAGE FROM THE REBAR DEVELOPERS IN THE CONSOLE, READ IT NOW OR BE OBLITERATED")
-                                .color(NamedTextColor.RED)
-                                .decorate(TextDecoration.BOLD)
-                        )
-                        Rebar.logger.severe("Congratulations! You have found a bug that the Rebar developers have worked very hard to catch.")
-                        Rebar.logger.severe("So instead of working harder, they decided to test in production and get players to find it for them.")
-                        Rebar.logger.severe("Please attach the file found at ${file.absolutePathString()} to https://github.com/pylonmc/rebar/issues/922 (sending it in the Discord works too).")
-                        Rebar.logger.severe("And now back to our regularly scheduled error report.")
-                        throw e
-                    }
+                    if (translated.plainText.isBlank()) return@flatMap emptyList()
                     splitByNewlines(translated).flatMap {
                         wrapLine(it)
                     }
@@ -307,7 +275,7 @@ class RebarTranslator private constructor(private val addon: RebarAddon) : Trans
                     return
                 }
 
-                editPersistentDataContainer { pdc -> pdc.set(originalLoreKey, loreType, originalLore) }
+                editPersistentDataContainer { pdc -> pdc.set(originalLoreKey, originalLore) }
                 check(newLore.size <= 256) {
                     "Lore for item had too many lines ($locale) (256 lines max but had ${newLore.size}): ${newLore.map { it.plainText }}\\n"
                 }
@@ -322,9 +290,9 @@ class RebarTranslator private constructor(private val addon: RebarAddon) : Trans
         @JvmName("translateItem")
         @Suppress("UnstableApiUsage")
         fun ItemStack.untranslate() {
-            val originalName = persistentDataContainer.get(originalNameKey, RebarSerializers.COMPONENT)
-            val originalLore = persistentDataContainer.get(originalLoreKey, loreType)
-            val originalType = persistentDataContainer.get(originalTypeKey, RebarSerializers.MATERIAL)
+            val originalName = persistentDataContainer.get(originalNameKey)
+            val originalLore = persistentDataContainer.get(originalLoreKey)
+            val originalType = persistentDataContainer.get(originalTypeKey)
             if (originalName != null) {
                 setData(DataComponentTypes.ITEM_NAME, originalName)
                 editPersistentDataContainer { pdc -> pdc.remove(originalNameKey) }
