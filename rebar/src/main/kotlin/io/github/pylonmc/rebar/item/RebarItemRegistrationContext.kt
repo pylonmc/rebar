@@ -34,7 +34,7 @@ class RebarItemRegistrationContext private constructor(private val schema: Rebar
      *
      * The type of block defaults to the type of the item.
      */
-    fun withBlock(clazz: Class<out RebarBlock>) {
+    fun withBlock(clazz: Class<out RebarBlock>) = apply {
         RebarBlock.register(clazz, schema.createNewItemStack().type, schema.key)
         withBlock(schema.key)
     }
