@@ -32,7 +32,6 @@ import io.github.pylonmc.rebar.guide.pages.base.TabbedGuidePage
 import io.github.pylonmc.rebar.i18n.CreativeActionTranslationHandler
 import io.github.pylonmc.rebar.i18n.RebarTranslator
 import io.github.pylonmc.rebar.integration.WailaPlaceholders
-import io.github.pylonmc.rebar.item.RebarInventoryTicker
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.RebarItemListener
 import io.github.pylonmc.rebar.item.interfaces.*
@@ -284,7 +283,7 @@ object Rebar : JavaPlugin(), RebarAddon {
         WitchRebarEntityHandler.register(this)
         ZombifiedPiglinRebarEntityHandler.register(this)
 
-        Bukkit.getScheduler().runTaskTimer(this, RebarInventoryTicker(), 0, RebarConfig.INVENTORY_TICKER_BASE_RATE)
+        Bukkit.getScheduler().runTaskTimer(this, InventoryTickerRebarItem, 0, RebarConfig.INVENTORY_TICKER_BASE_RATE)
 
         if (RebarConfig.WailaConfig.ENABLED) {
             pm.registerEvents(Waila, this)
