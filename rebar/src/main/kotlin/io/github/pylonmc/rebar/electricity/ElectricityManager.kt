@@ -12,6 +12,8 @@ import kotlin.collections.ArrayDeque
 
 object ElectricityManager {
 
+    const val EPSILON = 1e-9
+
     private val networks = mutableSetOf<ElectricNetwork>()
 
     private val nodes = mutableMapOf<UUID, ElectricNode>()

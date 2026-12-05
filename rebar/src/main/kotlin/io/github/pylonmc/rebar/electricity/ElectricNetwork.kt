@@ -401,7 +401,7 @@ class ElectricNetwork {
     }
 }
 
-private infix fun Double.roughlyEquals(other: Double): Boolean = abs(this - other) < 1e-6
+private infix fun Double.roughlyEquals(other: Double): Boolean = abs(this - other) < ElectricityManager.EPSILON
 
 private operator fun <K> ObjectDoublePair<K>.component1(): K = this.key()
 private operator fun ObjectDoublePair<*>.component2(): Double = this.valueDouble()
