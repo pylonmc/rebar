@@ -143,14 +143,14 @@ open class RebarItem(val stack: ItemStack) : Keyed {
                 schema.createNewRebarItem()
             }
 
-            return RebarItemRegistrationContext(schema)
+            return RebarItemRegistrationContext.of(schema)
         }
 
         @JvmStatic
         fun register(itemClass: Class<out RebarItem>, template: ItemStack) =
             register(RebarItemSchema(itemClass, template))
 
-        inline fun <reified T: RebarItem>register(template: ItemStack) =
+        inline fun <reified T: RebarItem> register(template: ItemStack) =
             register(T::class.java, template)
 
         /**

@@ -34,6 +34,7 @@ class RebarItemSchema @JvmOverloads internal constructor(
 ) : Keyed, RegistryHandler {
 
     var rebarBlockKey: NamespacedKey? = rebarBlockKey
+        @JvmSynthetic
         internal set
 
     private val key = template.persistentDataContainer.get(rebarItemKeyKey, RebarSerializers.NAMESPACED_KEY)
