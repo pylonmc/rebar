@@ -600,6 +600,13 @@ class UnitFormat @JvmOverloads constructor(
             defaultPrefix = MetricPrefix.NONE
         )
 
+        @JvmField
+        val TIMES = UnitFormat(
+            Rebar,
+            "times",
+            abbrFormat = "vu"
+        )
+
         /**
          * Helper function that automatically formats a duration into `<days> <hours> <minutes> <seconds> <milliseconds>?`,
          * skipping any that are 0.

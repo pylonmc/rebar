@@ -640,3 +640,7 @@ unit:
   cycles_per_second:
     one: "cycle per second"
     other: "cycles per second"
+  times:
+    one: "times"
+    other: "times"
+    abbr: "x"
