@@ -15,6 +15,6 @@ object BlockChoiceConfigAdapter : ConfigAdapter<BlockChoice> {
 
         is List<*> -> ConfigAdapter.LIST.from(this).convert(value).fold(BlockChoice.empty(), BlockChoice::plus)
 
-        else -> throw IllegalArgumentException("Cannot convert $value to MultiblockComponent")
+        else -> throw IllegalArgumentException("Cannot convert $value to BlockChoice")
     }
 }
