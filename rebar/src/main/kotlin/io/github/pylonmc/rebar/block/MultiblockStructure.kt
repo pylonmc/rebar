@@ -109,19 +109,19 @@ class MultiblockStructure {
     }
 
     /**
-     * Accepts vanilla keys (`minecraft:grass`) or Rebar keys (`pylon:copper_block`)
+     * Accepts vanilla keys (`minecraft:grass`) or Rebar keys (`pylon:tin_block`)
      */
     fun add(x: Int, y: Int, z: Int, vararg keys: NamespacedKey)
             = add(null, x, y, z, *keys)
 
     /**
-     * Accepts vanilla keys (`minecraft:grass`) or Rebar keys (`pylon:copper_block`)
+     * Accepts vanilla keys (`minecraft:grass`) or Rebar keys (`pylon:tin_block`)
      */
     fun add(label: String?, position: Vector3i, vararg keys: NamespacedKey)
             = add(label, position.x, position.y, position.z, *keys)
 
     /**
-     * Accepts vanilla keys (`minecraft:grass`) or Rebar keys (`pylon:copper_block`)
+     * Accepts vanilla keys (`minecraft:grass`) or Rebar keys (`pylon:tin_block`)
      */
     fun add(position: Vector3i, vararg keys: NamespacedKey)
             = add(null, position, *keys)
