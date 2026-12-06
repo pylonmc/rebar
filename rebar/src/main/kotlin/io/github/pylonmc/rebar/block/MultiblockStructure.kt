@@ -9,7 +9,7 @@ import org.joml.Vector3i
 /**
  * Represents the structure of a [io.github.pylonmc.rebar.block.interfaces.SimpleRebarMultiblock]
  *
- * Add components using `add`. You can give components a label, which allows * them to be easily
+ * Add components using `add`. You can give components a label, which allows them to be easily
  * queried using [io.github.pylonmc.rebar.block.interfaces.SimpleRebarMultiblock.getMultiblockComponent].
  *
  * You can also use symmetry by calling [enableSymmetryX], [enableSymmetryY], and [enableSymmetryZ].
@@ -33,8 +33,7 @@ class MultiblockStructure {
     var symmetryZ: Boolean = false
         private set
 
-    @JvmOverloads
-    fun add(label: String? = null, x: Int, y: Int, z: Int, component: MultiblockComponent) = apply {
+    fun add(label: String?, x: Int, y: Int, z: Int, component: MultiblockComponent) = apply {
         val locations = calculateLocations(x, y, z)
         for (location in locations) {
             components[location] = component
@@ -54,62 +53,78 @@ class MultiblockStructure {
         }
     }
 
-    @JvmOverloads
-    fun add(label: String? = null, position: Vector3i, component: MultiblockComponent)
-        = add(label, position.x, position.y, position.z, component)
+    fun add(x: Int, y: Int, z: Int, component: MultiblockComponent)
+            = add(null, x, y, z, component)
 
-    @JvmOverloads
-    fun add(
-        label: String? = null,
-        x: Int,
-        y: Int,
-        z: Int,
-        blockDatas: List<BlockData>,
-        rebarItems: List<NamespacedKey>
-    ) = apply {
+    fun add(label: String?, position: Vector3i, component: MultiblockComponent)
+            = add(label, position.x, position.y, position.z, component)
+
+    fun add(position: Vector3i, component: MultiblockComponent)
+            = add(null, position, component)
+
+    fun add(label: String?, x: Int, y: Int, z: Int, blockDatas: List<BlockData>, rebarItems: List<NamespacedKey>) = apply {
         add(label, x, y, z, MultiblockComponent.of(blockDatas, rebarItems))
     }
 
-    @JvmOverloads
-    fun add(
-        label: String? = null,
-        position: Vector3i,
-        blockDatas: List<BlockData>,
-        rebarItems: List<NamespacedKey>
-    ) = add(label, position.x, position.y, position.z, blockDatas, rebarItems)
+    fun add(x: Int, y: Int, z: Int, blockDatas: List<BlockData>, rebarItems: List<NamespacedKey>)
+            = add(null, x, y, z, blockDatas, rebarItems)
 
-    @JvmOverloads
-    fun add(label: String? = null, x: Int, y: Int, z: Int, vararg materials: Material) = apply {
+    fun add(label: String?, position: Vector3i, blockDatas: List<BlockData>, rebarItems: List<NamespacedKey>)
+            = add(label, position.x, position.y, position.z, blockDatas, rebarItems)
+
+    fun add(position: Vector3i, blockDatas: List<BlockData>, rebarItems: List<NamespacedKey>)
+            = add(null, position, blockDatas, rebarItems)
+
+    fun add(label: String?, x: Int, y: Int, z: Int, vararg materials: Material) = apply {
         add(label, x, y, z, MultiblockComponent.of(*materials))
     }
 
-    @JvmOverloads
-    fun add(label: String? = null, position: Vector3i, vararg materials: Material)
-        = add(label, position.x, position.y, position.z, *materials)
+    fun add(x: Int, y: Int, z: Int, vararg materials: Material)
+            = add(null, x, y, z, *materials)
 
-    @JvmOverloads
-    fun add(label: String? = null, x: Int, y: Int, z: Int, vararg blockDatas: BlockData) = apply {
+    fun add(label: String?, position: Vector3i, vararg materials: Material)
+            = add(label, position.x, position.y, position.z, *materials)
+
+    fun add(position: Vector3i, vararg materials: Material)
+            = add(null, position, *materials)
+
+    fun add(label: String?, x: Int, y: Int, z: Int, vararg blockDatas: BlockData) = apply {
         add(label, x, y, z, MultiblockComponent.of(*blockDatas))
     }
 
-    @JvmOverloads
-    fun add(label: String? = null, position: Vector3i, vararg blockDatas: BlockData)
-        = add(label, position.x, position.y, position.z, *blockDatas)
+    fun add(x: Int, y: Int, z: Int, vararg blockDatas: BlockData)
+            = add(null, x, y, z, *blockDatas)
+
+    fun add(label: String?, position: Vector3i, vararg blockDatas: BlockData)
+            = add(label, position.x, position.y, position.z, *blockDatas)
+
+    fun add(position: Vector3i, vararg blockDatas: BlockData)
+            = add(null, position, *blockDatas)
 
     /**
-     * Accepts vanilla keys (`minecraft:grass`) or Rebar keys (`pylon:copper_block`)
+     * Accepts vanilla keys (`minecraft:grass`) or Rebar keys (`pylon:tin_block`)
      */
-    @JvmOverloads
-    fun add(label: String? = null, x: Int, y: Int, z: Int, vararg keys: NamespacedKey) = apply {
+    fun add(label: String?, x: Int, y: Int, z: Int, vararg keys: NamespacedKey) = apply {
         add(label, x, y, z, MultiblockComponent.of(*keys))
     }
 
     /**
      * Accepts vanilla keys (`minecraft:grass`) or Rebar keys (`pylon:copper_block`)
      */
-    @JvmOverloads
-    fun add(label: String? = null, position: Vector3i, vararg keys: NamespacedKey)
-        = add(label, position.x, position.y, position.z, *keys)
+    fun add(x: Int, y: Int, z: Int, vararg keys: NamespacedKey)
+            = add(null, x, y, z, *keys)
+
+    /**
+     * Accepts vanilla keys (`minecraft:grass`) or Rebar keys (`pylon:copper_block`)
+     */
+    fun add(label: String?, position: Vector3i, vararg keys: NamespacedKey)
+            = add(label, position.x, position.y, position.z, *keys)
+
+    /**
+     * Accepts vanilla keys (`minecraft:grass`) or Rebar keys (`pylon:copper_block`)
+     */
+    fun add(position: Vector3i, vararg keys: NamespacedKey)
+            = add(null, position, *keys)
 
     /**
      * Removes a multiblock component, including any labels.
@@ -156,6 +171,7 @@ class MultiblockStructure {
     fun disableSymmetryZ() = apply { symmetryZ = false }
 
     private fun labelFromLocation(location: Vector3i): String? {
+        MultiblockStructure().add(1, 2, 3, Material.ACACIA_BOAT)
         val labels = labels.filterValues { it == location }.keys
         return if (labels.isEmpty()) {
             null
