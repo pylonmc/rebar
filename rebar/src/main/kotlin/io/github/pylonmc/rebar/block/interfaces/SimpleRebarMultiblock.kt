@@ -158,7 +158,6 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
      * only a multiblock constructed facing in the specified direction will be considered valid.
      */
     val structure: MultiblockStructure
-        get() = MultiblockStructure()
 
     val components: Map<Vector3i, MultiblockComponent>
         get() = structure.components
@@ -204,6 +203,9 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
     fun getMultiblockBlock(label: String) =
         structure.labels[label]?.let { block.getRelative(getRotatedPosition(it)) }
 
+    fun getMultiblockBlockOrThrow(label: String) =
+        getMultiblockBlock(label) ?: throw IllegalArgumentException("The multiblock does not have a block labelled '$label'")
+
     fun getMultiblockComponent(position: Vector3i) =
         BlockStorage.get(getMultiblockBlock(position))
 
@@ -219,7 +221,7 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
     fun getMultiblockComponentOrThrow(position: Vector3i) =
         getMultiblockComponent(position) ?: throw IllegalStateException("There is no Rebar block at $position")
 
-    fun getMultiblockComponentOrThrow(label: String): RebarBlock? {
+    fun getMultiblockComponentOrThrow(label: String): RebarBlock {
         getMultiblockBlock(label) ?: throw IllegalArgumentException("The multiblock does not have a block labelled '$label'")
         return getMultiblockComponent(label) ?: throw IllegalArgumentException("The block labelled '$label' is not a Rebar block")
     }

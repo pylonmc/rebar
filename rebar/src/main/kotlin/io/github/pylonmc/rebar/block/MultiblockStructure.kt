@@ -55,6 +55,10 @@ class MultiblockStructure {
     }
 
     @JvmOverloads
+    fun add(label: String? = null, position: Vector3i, component: MultiblockComponent)
+        = add(label, position.x, position.y, position.z, component)
+
+    @JvmOverloads
     fun add(
         label: String? = null,
         x: Int,
@@ -67,14 +71,30 @@ class MultiblockStructure {
     }
 
     @JvmOverloads
+    fun add(
+        label: String? = null,
+        position: Vector3i,
+        blockDatas: List<BlockData>,
+        rebarItems: List<NamespacedKey>
+    ) = add(label, position.x, position.y, position.z, blockDatas, rebarItems)
+
+    @JvmOverloads
     fun add(label: String? = null, x: Int, y: Int, z: Int, vararg materials: Material) = apply {
         add(label, x, y, z, MultiblockComponent.of(*materials))
     }
 
     @JvmOverloads
+    fun add(label: String? = null, position: Vector3i, vararg materials: Material)
+        = add(label, position.x, position.y, position.z, *materials)
+
+    @JvmOverloads
     fun add(label: String? = null, x: Int, y: Int, z: Int, vararg blockDatas: BlockData) = apply {
         add(label, x, y, z, MultiblockComponent.of(*blockDatas))
     }
+
+    @JvmOverloads
+    fun add(label: String? = null, position: Vector3i, vararg blockDatas: BlockData)
+        = add(label, position.x, position.y, position.z, *blockDatas)
 
     /**
      * Accepts vanilla keys (`minecraft:grass`) or Rebar keys (`pylon:copper_block`)
@@ -83,6 +103,13 @@ class MultiblockStructure {
     fun add(label: String? = null, x: Int, y: Int, z: Int, vararg keys: NamespacedKey) = apply {
         add(label, x, y, z, MultiblockComponent.of(*keys))
     }
+
+    /**
+     * Accepts vanilla keys (`minecraft:grass`) or Rebar keys (`pylon:copper_block`)
+     */
+    @JvmOverloads
+    fun add(label: String? = null, position: Vector3i, vararg keys: NamespacedKey)
+        = add(label, position.x, position.y, position.z, *keys)
 
     /**
      * Removes a multiblock component, including any labels.
@@ -98,6 +125,13 @@ class MultiblockStructure {
     }
 
     /**
+     * Removes a multiblock component, including any labels.
+     *
+     * Respects origin and symmetry settings.
+     */
+    fun remove(position: Vector3i) = remove(position.x, position.y, position.z)
+
+    /**
      * Sets where all subsequent [add] calls should be relative to.
      *
      * Also affects lines of symmetry.
@@ -105,6 +139,13 @@ class MultiblockStructure {
     fun setOrigin(x: Int, y: Int, z: Int) = apply {
         origin = Vector3i(x, y, z)
     }
+
+    /**
+     * Sets where all subsequent [add] calls should be relative to.
+     *
+     * Also affects lines of symmetry.
+     */
+    fun setOrigin(position: Vector3i) = setOrigin(position.x, position.y, position.z)
 
     fun enableSymmetryX() = apply { symmetryX = true }
     fun enableSymmetryY() = apply { symmetryY = true }
