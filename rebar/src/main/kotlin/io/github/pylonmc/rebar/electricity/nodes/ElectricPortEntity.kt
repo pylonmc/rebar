@@ -85,7 +85,6 @@ class ElectricPortEntity : RebarEntity<ItemDisplay>, RemoveRebarEntityHandler, L
         if (!event.isUnload && event.node.id == nodeId) {
             dropConnectedWires()
         }
-        HandlerList.unregisterAll(this)
     }
 
     override fun onRemoved(event: EntityRemoveEvent, priority: EventPriority) {
