@@ -651,8 +651,8 @@ class UnitFormat @JvmOverloads constructor(
                 )
                 isEmpty = false
             }
-            val seconds = duration.toSecondsPart()
-            if (seconds > 0 || (!useMillis && isEmpty)) {
+            val seconds = duration.toSecondsPart() + if (useMillis) 0.0 else duration.toMillisPart() * 0.001
+            if (seconds > 0) {
                 if (!isEmpty) {
                     component = component.append(Component.text(" "))
                 }
