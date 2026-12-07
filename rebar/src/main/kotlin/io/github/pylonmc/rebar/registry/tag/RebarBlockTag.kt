@@ -13,7 +13,7 @@ import org.bukkit.block.data.BlockData
  * For items, see [RebarItemTag].
  */
 class RebarBlockTag(private val key: NamespacedKey, blocks: Set<BlockTypeWrapper>) : AppendableTag<BlockTypeWrapper> {
-    constructor(key: NamespacedKey, vararg materials: Material) : this(key, materials.map { BlockTypeWrapper.Companion(it) }.toSet())
+    constructor(key: NamespacedKey, vararg materials: Material) : this(key, materials.map { BlockTypeWrapper(it) }.toSet())
 
     private val blocks = blocks.toMutableSet()
 
@@ -21,20 +21,20 @@ class RebarBlockTag(private val key: NamespacedKey, blocks: Set<BlockTypeWrapper
         blocks.add(value)
     }
 
-    fun add(material: Material) = add(BlockTypeWrapper.Companion(material))
+    fun add(material: Material) = add(BlockTypeWrapper(material))
 
-    fun add(blockData: BlockData) = add(BlockTypeWrapper.Companion(blockData))
+    fun add(blockData: BlockData) = add(BlockTypeWrapper(blockData))
 
-    fun add(schema: RebarBlockSchema) = add(BlockTypeWrapper.Companion(schema))
+    fun add(schema: RebarBlockSchema) = add(BlockTypeWrapper(schema))
 
-    override fun add(key: NamespacedKey) = add(BlockTypeWrapper.Companion(key))
+    override fun add(key: NamespacedKey) = add(BlockTypeWrapper(key))
 
     override fun isTagged(block: BlockTypeWrapper): Boolean = block in blocks
-    fun isTagged(material: Material): Boolean = BlockTypeWrapper.Companion(material) in blocks
-    fun isTagged(blockType: BlockType): Boolean = BlockTypeWrapper.Companion(blockType) in blocks
-    fun isTagged(blockData: BlockData): Boolean = BlockTypeWrapper.Companion(blockData) in blocks
-    fun isTagged(schema: RebarBlockSchema): Boolean = BlockTypeWrapper.Companion(schema) in blocks
-    override fun isTagged(key: NamespacedKey): Boolean = BlockTypeWrapper.Companion(key) in blocks
+    fun isTagged(material: Material): Boolean = BlockTypeWrapper(material) in blocks
+    fun isTagged(blockType: BlockType): Boolean = BlockTypeWrapper(blockType) in blocks
+    fun isTagged(blockData: BlockData): Boolean = BlockTypeWrapper(blockData) in blocks
+    fun isTagged(schema: RebarBlockSchema): Boolean = BlockTypeWrapper(schema) in blocks
+    override fun isTagged(key: NamespacedKey): Boolean = BlockTypeWrapper(key) in blocks
     override fun getValues(): Set<BlockTypeWrapper> = blocks.toSet()
     override fun getKey(): NamespacedKey = key
 }
