@@ -15,12 +15,13 @@ import org.joml.Vector3i
  *
  * You can also use symmetry by calling [enableSymmetryX], [enableSymmetryY], and [enableSymmetryZ].
  * All subsequent [add] calls will then be mirrored accordingly. You can disable symmetry again
- * by called [disableSymmetryX], [disableSymmetryY], and [disableSymmetryZ].
+ * by called [disableSymmetryX], [disableSymmetryY], and [disableSymmetryZ]. Symmetry does not
+ * affect [BlockData] (like stair directions).
  *
  * Note: The origin and symmetry only affect subsequent components added, they do not affect
  * components already added.
  */
-class MultiblockStructure {
+class MultiblockStructure : Cloneable {
 
     val components: MutableMap<Vector3i, MultiblockComponent> = mutableMapOf()
     val labels: MutableMap<String, Vector3i> = mutableMapOf()
