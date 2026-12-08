@@ -41,7 +41,7 @@ class MultiblockStructure internal constructor(
     var symmetryZ: Boolean = symmetryZ
         private set
 
-    override fun clone() = MultiblockStructure(components, labels)
+    override fun clone() = MultiblockStructure(components, labels, origin, symmetryX, symmetryY, symmetryZ)
 
     fun add(label: String?, x: Int, y: Int, z: Int, component: MultiblockComponent) = apply {
         check(x != 0 || y != 0 || z != 0) { "You cannot add a multiblock component at the origin" }
