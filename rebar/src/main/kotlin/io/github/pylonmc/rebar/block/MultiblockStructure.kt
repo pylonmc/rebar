@@ -1,16 +1,17 @@
 package io.github.pylonmc.rebar.block
 
 import io.github.pylonmc.rebar.block.interfaces.SimpleRebarMultiblock.MultiblockComponent
+import io.github.pylonmc.rebar.block.interfaces.SimpleRebarMultiblock
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.block.data.BlockData
 import org.joml.Vector3i
 
 /**
- * Represents the structure of a [io.github.pylonmc.rebar.block.interfaces.SimpleRebarMultiblock]
+ * Represents the structure of a [SimpleRebarMultiblock]
  *
  * Add components using `add`. You can give components a label, which allows them to be easily
- * queried using [io.github.pylonmc.rebar.block.interfaces.SimpleRebarMultiblock.getMultiblockComponent].
+ * queried using [SimpleRebarMultiblock.getMultiblockComponent].
  *
  * You can also use symmetry by calling [enableSymmetryX], [enableSymmetryY], and [enableSymmetryZ].
  * All subsequent [add] calls will then be mirrored accordingly. You can disable symmetry again
@@ -63,8 +64,8 @@ class MultiblockStructure {
     fun add(position: Vector3i, component: MultiblockComponent)
             = add(null, position, component)
 
-    fun add(label: String?, x: Int, y: Int, z: Int, blockDatas: List<BlockData>, rebarItems: List<NamespacedKey>) = apply {
-        add(label, x, y, z, MultiblockComponent.of(blockDatas, rebarItems))
+    fun add(label: String?, x: Int, y: Int, z: Int, blockDatas: List<BlockData>, rebarBlocks: List<NamespacedKey>) = apply {
+        add(label, x, y, z, MultiblockComponent.of(blockDatas, rebarBlocks))
     }
 
     fun add(x: Int, y: Int, z: Int, blockDatas: List<BlockData>, rebarItems: List<NamespacedKey>)

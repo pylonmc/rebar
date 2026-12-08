@@ -124,8 +124,8 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
         companion object {
 
             @JvmStatic
-            fun of(blockDatas: List<BlockData>, rebarItems: List<NamespacedKey>) = MultiblockComponent(
-                blockDatas, rebarItems
+            fun of(blockDatas: List<BlockData>, rebarBlocks: List<NamespacedKey>) = MultiblockComponent(
+                blockDatas, rebarBlocks
             )
 
             @JvmStatic
