@@ -31,8 +31,6 @@ class RebarItemRegistrationContext private constructor(private val schema: Rebar
 
     /**
      * Registers a block with the same key as the item and sets it as the item's placed block.
-     *
-     * The type of block defaults to the type of the item.
      */
     fun withBlock(clazz: Class<out RebarBlock>) = apply {
         RebarBlock.register(clazz, schema.createNewItemStack().type, schema.key)
