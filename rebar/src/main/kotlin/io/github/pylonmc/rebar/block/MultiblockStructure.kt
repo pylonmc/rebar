@@ -34,6 +34,7 @@ class MultiblockStructure {
         private set
 
     fun add(label: String?, x: Int, y: Int, z: Int, component: MultiblockComponent) = apply {
+        check(x != 0 || y != 0 || z != 0) { "You cannot add a multiblock component at the origin" }
         val locations = calculateLocations(x, y, z)
         for (location in locations) {
             components[location] = component
@@ -171,7 +172,6 @@ class MultiblockStructure {
     fun disableSymmetryZ() = apply { symmetryZ = false }
 
     private fun labelFromLocation(location: Vector3i): String? {
-        MultiblockStructure().add(1, 2, 3, Material.ACACIA_BOAT)
         val labels = labels.filterValues { it == location }.keys
         return if (labels.isEmpty()) {
             null
