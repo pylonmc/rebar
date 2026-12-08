@@ -63,18 +63,19 @@ internal object MultiblockCache : Listener {
 
         override fun run() {
             for (multiblockPosition in dirtyMultiblocks) {
-                checkMultiblock(multiblockPosition)
+                validateMultiblock(multiblockPosition)
             }
             dirtyMultiblocks.clear()
         }
     }
 
-    fun checkMultiblock(multiblockPosition: BlockPosition) {
+    fun validateMultiblock(multiblockPosition: BlockPosition) {
         try {
             // For a multiblock to be formed, it must be fully loaded
-            val multiblock = BlockStorage.getAs<RebarMultiblock>(multiblockPosition)
+            val multiblock = BlockStorage.getAs<RebarMultiblock>(multiblockPosition) ?: return
+
             if (multiblockPosition !in fullyLoadedMultiblocks) {
-                if (formedMultiblocks.remove(multiblockPosition) && multiblock != null) {
+                if (formedMultiblocks.remove(multiblockPosition)) {
                     try {
                         multiblock.onMultiblockUnformed(true)
                     } finally {
@@ -84,7 +85,7 @@ internal object MultiblockCache : Listener {
                 return
             }
 
-            if (multiblock != null && multiblock.checkFormed()) {
+            if (multiblock.checkFormed()) {
                 if (formedMultiblocks.add(multiblockPosition)) {
                     try {
                         multiblock.onMultiblockFormed()
@@ -99,7 +100,7 @@ internal object MultiblockCache : Listener {
                     }
                 }
             } else {
-                if (formedMultiblocks.remove(multiblockPosition) && multiblock != null) {
+                if (formedMultiblocks.remove(multiblockPosition)) {
                     try {
                         multiblock.onMultiblockUnformed(false)
                     } finally {
@@ -117,7 +118,7 @@ internal object MultiblockCache : Listener {
     @JvmSynthetic
     internal fun isFormed(multiblock: RebarMultiblock): Boolean {
         if (dirtyMultiblocks.remove(multiblock.block.position)) {
-            checkMultiblock(multiblock.block.position)
+            validateMultiblock(multiblock.block.position)
         }
         return multiblock.block.position in formedMultiblocks
     }
