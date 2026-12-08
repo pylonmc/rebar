@@ -21,19 +21,27 @@ import org.joml.Vector3i
  * Note: The origin and symmetry only affect subsequent components added, they do not affect
  * components already added.
  */
-class MultiblockStructure : Cloneable {
+class MultiblockStructure internal constructor(
+    val components: MutableMap<Vector3i, MultiblockComponent>,
+    val labels: MutableMap<String, Vector3i>,
+    origin: Vector3i = Vector3i(),
+    symmetryX: Boolean = false,
+    symmetryY: Boolean = false,
+    symmetryZ: Boolean = false,
+) : Cloneable {
 
-    val components: MutableMap<Vector3i, MultiblockComponent> = mutableMapOf()
-    val labels: MutableMap<String, Vector3i> = mutableMapOf()
+    constructor() : this(mutableMapOf(), mutableMapOf())
 
-    var origin: Vector3i = Vector3i()
+    var origin: Vector3i = origin
         private set
-    var symmetryX: Boolean = false
+    var symmetryX: Boolean = symmetryX
         private set
-    var symmetryY: Boolean = false
+    var symmetryY: Boolean = symmetryY
         private set
-    var symmetryZ: Boolean = false
+    var symmetryZ: Boolean = symmetryZ
         private set
+
+    override fun clone() = MultiblockStructure(components, labels)
 
     fun add(label: String?, x: Int, y: Int, z: Int, component: MultiblockComponent) = apply {
         check(x != 0 || y != 0 || z != 0) { "You cannot add a multiblock component at the origin" }
@@ -165,11 +173,11 @@ class MultiblockStructure : Cloneable {
      */
     fun setOrigin(position: Vector3i) = setOrigin(position.x, position.y, position.z)
 
-    fun enableSymmetryX() = apply { symmetryX = true }
+    fun enableSymmetryX() = apply { this.symmetryX = true }
     fun enableSymmetryY() = apply { symmetryY = true }
     fun enableSymmetryZ() = apply { symmetryZ = true }
 
-    fun disableSymmetryX() = apply { symmetryX = false }
+    fun disableSymmetryX() = apply { this.symmetryX = false }
     fun disableSymmetryY() = apply { symmetryY = false }
     fun disableSymmetryZ() = apply { symmetryZ = false }
 
@@ -185,7 +193,7 @@ class MultiblockStructure : Cloneable {
     private fun calculateLocations(x: Int, y: Int, z: Int): List<Vector3i> {
         val locations = mutableListOf(Vector3i(x, y, z))
 
-        if (symmetryX) {
+        if (this@MultiblockStructure.symmetryX) {
             for (location in locations.toList()) {
                 locations.add(Vector3i(-location.x, location.y, location.z))
             }
