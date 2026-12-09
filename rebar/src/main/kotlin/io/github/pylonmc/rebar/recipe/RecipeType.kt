@@ -1,7 +1,10 @@
 package io.github.pylonmc.rebar.recipe
 
+import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.recipe.vanilla.*
 import io.github.pylonmc.rebar.registry.RebarRegistry
+import io.github.pylonmc.rebar.util.delayTicks
+import kotlinx.coroutines.launch
 import org.bukkit.Bukkit
 import org.bukkit.Keyed
 import org.bukkit.NamespacedKey
@@ -70,6 +73,15 @@ open class RecipeType<T : RebarRecipe>(private val key: NamespacedKey) : Keyed, 
     companion object {
         private val recipeRegisterQueue = mutableSetOf<Recipe>()
         private val recipeUnregisterQueue = mutableSetOf<NamespacedKey>()
+
+        init {
+            Rebar.scope.launch {
+                while (true) {
+                    processRecipeQueue()
+                    delayTicks(1)
+                }
+            }
+        }
 
         /**
          * Key: `minecraft:blasting`
