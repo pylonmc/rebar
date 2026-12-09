@@ -173,11 +173,11 @@ class MultiblockStructure internal constructor(
      */
     fun setOrigin(position: Vector3i) = setOrigin(position.x, position.y, position.z)
 
-    fun enableSymmetryX() = apply { this.symmetryX = true }
+    fun enableSymmetryX() = apply { symmetryX = true }
     fun enableSymmetryY() = apply { symmetryY = true }
     fun enableSymmetryZ() = apply { symmetryZ = true }
 
-    fun disableSymmetryX() = apply { this.symmetryX = false }
+    fun disableSymmetryX() = apply { symmetryX = false }
     fun disableSymmetryY() = apply { symmetryY = false }
     fun disableSymmetryZ() = apply { symmetryZ = false }
 
@@ -193,7 +193,7 @@ class MultiblockStructure internal constructor(
     private fun calculateLocations(x: Int, y: Int, z: Int): List<Vector3i> {
         val locations = mutableListOf(Vector3i(x, y, z))
 
-        if (this@MultiblockStructure.symmetryX) {
+        if (symmetryX) {
             for (location in locations.toList()) {
                 locations.add(Vector3i(-location.x, location.y, location.z))
             }
