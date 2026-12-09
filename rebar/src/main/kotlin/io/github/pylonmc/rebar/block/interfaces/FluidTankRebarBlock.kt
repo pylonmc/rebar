@@ -67,6 +67,16 @@ interface FluidTankRebarBlock : FluidRebarBlock {
         get() = fluidType?.let { FluidWithAmount(it, fluidAmount) }
 
     /**
+     * Ignoring fluid types and amounts, returns true if the tank can currently have fluid piped into it
+     */
+    fun canInput() = true
+
+    /**
+     * Ignoring fluid types and amounts, returns true if the tank can currently have fluid piped out of it
+     */
+    fun canOutput() = true
+
+    /**
      * The amount of space remaining in the tank
      */
     val fluidSpaceRemaining: Double
@@ -187,8 +197,8 @@ interface FluidTankRebarBlock : FluidRebarBlock {
     fun removeFluid(amount: Double): Boolean
             = setFluid(fluidAmount - amount)
 
-    override fun fluidAmountRequested(fluid: RebarFluid): Double{
-        if (!isAllowedFluid(fluid)) {
+    override fun fluidAmountRequested(fluid: RebarFluid): Double {
+        if (!canInput() || !isAllowedFluid(fluid)) {
             return 0.0
         }
 
@@ -203,6 +213,7 @@ interface FluidTankRebarBlock : FluidRebarBlock {
     }
 
     override fun getSuppliedFluids(): List<Pair<RebarFluid, Double>> {
+        if (!canOutput()) return emptyList()
         val fluidData = this.fluidData // local variable to save calling fluidData getter multiple times
         return if (fluidData.fluid == null) {
             emptyList()
