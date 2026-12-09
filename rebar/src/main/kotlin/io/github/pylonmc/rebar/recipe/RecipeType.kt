@@ -1,63 +1,75 @@
 package io.github.pylonmc.rebar.recipe
 
-import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.recipe.vanilla.*
 import io.github.pylonmc.rebar.registry.RebarRegistry
-import io.github.pylonmc.rebar.util.delayTicks
-import kotlinx.coroutines.launch
 import org.bukkit.Bukkit
 import org.bukkit.Keyed
 import org.bukkit.NamespacedKey
 import org.bukkit.inventory.*
+import java.util.*
 
 /**
  * Serves as a registry and container for recipes of a specific type.
  *
- * Iteration order will be the order in which recipes were added unless overridden. You should
- * never assume that the list of recipes is static, as recipes may be added or removed at any time.
+ * Iteration order will be defined by [comparator]. You should never assume that the list
+ * of recipes is static, as recipes may be added or removed at any time.
  */
 open class RecipeType<T : RebarRecipe>(private val key: NamespacedKey) : Keyed, Iterable<T> {
 
-    protected open val registeredRecipes = LinkedHashMap<NamespacedKey, T>()
-    val recipes: Collection<T>
-        get() = registeredRecipes.values
+    private val internalRecipes = mutableListOf<T>()
+    private val recipesByKey = mutableMapOf<NamespacedKey, T>()
 
-    fun hasRecipe(key: NamespacedKey) = registeredRecipes.containsKey(key)
+    /**
+     * Override this to sort recipes differently, for example if you need to disambiguate recipes with similar inputs.
+     * By default, sorts recipes by their keys.
+     * The comparator must never change after the first call to [addRecipe].
+     */
+    protected open val comparator: Comparator<in T> = compareBy { it.key.toString() }
 
-    fun getRecipe(key: NamespacedKey): T? = registeredRecipes[key]
+    val recipes: List<T>
+        get() = Collections.unmodifiableList(internalRecipes)
+
+    fun hasRecipe(key: NamespacedKey) = key in recipesByKey
+
+    fun getRecipe(key: NamespacedKey): T? = recipesByKey[key]
 
     fun getRecipeOrThrow(key: NamespacedKey): T {
-        return registeredRecipes[key] ?: throw NoSuchElementException("No recipe found for key $key in ${this.key}")
+        return recipesByKey[key] ?: throw NoSuchElementException("No recipe found for key $key in ${this.key}")
     }
 
-    open fun addRecipe(recipe: T) {
-        registeredRecipes[recipe.key] = recipe
+    fun addRecipe(recipe: T) {
+        if (recipe.key in recipesByKey) return
+        var index = internalRecipes.binarySearch(recipe, comparator)
+        if (index < 0) {
+            index = -index - 1
+        }
+        internalRecipes.add(index, recipe)
+        recipesByKey[recipe.key] = recipe
+        onRecipeAdd(recipe)
     }
 
-    open fun removeRecipe(recipe: NamespacedKey) {
-        registeredRecipes.remove(recipe)
+    protected open fun onRecipeAdd(recipe: T) {}
+
+    fun removeRecipe(recipe: NamespacedKey) {
+        internalRecipes.removeAll { it.key == recipe }
+        recipesByKey.remove(recipe)?.let(::onRecipeRemove)
     }
+
+    protected open fun onRecipeRemove(recipe: T) {}
 
     fun register() {
         RebarRegistry.RECIPE_TYPES.register(this)
     }
 
-    fun stream() = registeredRecipes.values.stream()
+    fun stream() = recipes.stream()
 
-    override fun iterator(): Iterator<T> = registeredRecipes.values.iterator()
+    override fun iterator() = recipes.iterator()
 
     override fun getKey(): NamespacedKey = key
 
     companion object {
         private val recipeRegisterQueue = mutableSetOf<Recipe>()
         private val recipeUnregisterQueue = mutableSetOf<NamespacedKey>()
-
-        private val registerRecipeJob = Rebar.scope.launch {
-            while (true) {
-                processRecipeQueue()
-                delayTicks(1)
-            }
-        }
 
         /**
          * Key: `minecraft:blasting`
