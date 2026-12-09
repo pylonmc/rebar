@@ -994,7 +994,8 @@ fun HumanEntity.addToInventoryOrDrop(prioritizeMainHand: Boolean = false, vararg
         } else {
             val first = items.first()
             if (mainHand.isSimilar(first) && mainHand.amount < mainHand.maxStackSize) {
-                val toAdd = min(mainHand.amount + first.amount, mainHand.maxStackSize)
+                val newAmount = min(mainHand.amount + first.amount, mainHand.maxStackSize)
+                val toAdd = newAmount - mainHand.amount
                 mainHand.add(toAdd)
                 first.subtract(toAdd)
             }
