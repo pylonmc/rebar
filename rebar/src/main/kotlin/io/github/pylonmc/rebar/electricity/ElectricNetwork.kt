@@ -76,8 +76,10 @@ class ElectricNetwork {
      * When called, routes power from producers to consumers and acceptors (respecting the requirements of consumers
      * and the limits of edges), updates the power state of consumers, and calls handlers on producers and acceptors
      * with the amount of power produced/accepted.
+     *
+     * Returns a task to run after all networks have ticked.
      */
-    fun tick() {
+    fun tick(): Runnable {
         // consumer tick
         val changed = if (snapshot == null) {
             distributePowerToConsumers()
@@ -92,15 +94,16 @@ class ElectricNetwork {
 
         distributePowerToAcceptors(remainingPower, disconnectedEdges, edgeLoads)
 
-        // update tick
-        for ((producer, remaining) in remainingPower) {
-            val taken = (producer.power - remaining) * POWER_ADJUSTMENT
-            if (taken roughlyEquals 0.0) continue // prevent floating point errors from producing phantom power
-            producer.powerTakeHandler.accept(taken)
-        }
+        return {
+            for ((producer, remaining) in remainingPower) {
+                val taken = (producer.power - remaining) * POWER_ADJUSTMENT
+                if (taken roughlyEquals 0.0) continue // prevent floating point errors from producing phantom power
+                producer.powerTakeHandler.accept(taken)
+            }
 
-        for (consumer in changed) {
-            consumer.whenPowerChanges.accept(consumer.isPowered)
+            for (consumer in changed) {
+                consumer.whenPowerChanges.accept(consumer.isPowered)
+            }
         }
     }
 

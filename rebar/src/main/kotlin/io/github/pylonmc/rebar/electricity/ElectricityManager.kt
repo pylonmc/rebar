@@ -62,7 +62,7 @@ object ElectricityManager {
      * Only exposed for testing purposes
      */
     @JvmStatic
-    @Deprecated("For testing purposes only")
+    @Deprecated("Exposed for testing purposes only")
     fun clear() {
         for (node in nodes.values.toList()) {
             removeNode(node, false)
@@ -73,10 +73,14 @@ object ElectricityManager {
      * Only exposed for testing purposes
      */
     @JvmStatic
-    @Deprecated("For testing purposes only")
+    @Deprecated("Exposed for testing purposes only")
     fun tick() {
+        val tasks = mutableListOf<Runnable>()
         for (network in networks) {
-            network.tick()
+            tasks.add(network.tick())
+        }
+        for (task in tasks) {
+            task.run()
         }
     }
 
