@@ -1,5 +1,6 @@
 package io.github.pylonmc.rebar.test.block;
 
+import io.github.pylonmc.rebar.block.MultiblockStructure;
 import io.github.pylonmc.rebar.block.RebarBlock;
 import io.github.pylonmc.rebar.block.interfaces.SimpleRebarMultiblock;
 import io.github.pylonmc.rebar.block.context.BlockCreateContext;
@@ -8,12 +9,13 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.jetbrains.annotations.NotNull;
-import org.joml.Vector3i;
-
-import java.util.Map;
 
 
 public class TestRebarSimpleMultiblock extends RebarBlock implements SimpleRebarMultiblock {
+
+    public static final MultiblockStructure STRUCTURE = new MultiblockStructure()
+            .add(1, 1, 4, TestBlocks.SIMPLE_BLOCK_KEY)
+            .add(2, -1, 0, TestBlocks.SIMPLE_BLOCK_KEY);
 
     public static final NamespacedKey KEY = RebarTest.key("simple_multiblock");
 
@@ -28,10 +30,7 @@ public class TestRebarSimpleMultiblock extends RebarBlock implements SimpleRebar
     }
 
     @Override
-    public @NotNull Map<Vector3i, MultiblockComponent> getComponents() {
-        return Map.of(
-                new Vector3i(1, 1, 4), MultiblockComponent.of(TestBlocks.SIMPLE_BLOCK_KEY),
-                new Vector3i(2, -1, 0), MultiblockComponent.of(TestBlocks.SIMPLE_BLOCK_KEY)
-        );
+    public @NotNull MultiblockStructure getStructure() {
+        return STRUCTURE;
     }
 }
