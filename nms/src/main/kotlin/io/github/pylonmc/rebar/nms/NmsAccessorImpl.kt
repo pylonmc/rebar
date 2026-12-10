@@ -486,4 +486,8 @@ object NmsAccessorImpl : NmsAccessor {
             nmsTable.getRandomItems(lootParams)
         }.map(CraftItemStack::asBukkitMirror)
     }
+
+    override fun hasNeighborRedstoneSignal(world: World, x: Int, y: Int, z: Int): Boolean {
+        return (world as CraftWorld).handle.hasNeighborSignal(BlockPos(x, y, z))
+    }
 }

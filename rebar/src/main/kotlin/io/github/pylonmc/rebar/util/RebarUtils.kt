@@ -1050,3 +1050,5 @@ fun ItemStack.subtract(amount: Int = 1, replaceUseRemainder: Boolean = true) : I
 
     return subtract(amount)
 }
+
+fun Block.hasNeighborRedstoneSignal() = NmsAccessor.instance.hasNeighborRedstoneSignal(world, x, y, z)
