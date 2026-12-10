@@ -48,6 +48,7 @@ class ElectricConsumerNode private constructor(
 
     /**
      * Called with the new state of [isPowered] whenever it changes. Previous handlers are overwritten.
+     * Code inside is safe to modify the network, as this is run after network update.
      */
     fun onPowerChange(action: BooleanConsumer) {
         whenPowerChanges = action
