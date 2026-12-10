@@ -39,7 +39,7 @@ sealed interface ItemTypeWrapper : Keyed {
     }
 
     companion object {
-        @JvmStatic
+        @JvmField
         val AIR = ItemTypeWrapper(Material.AIR)
 
         @JvmStatic
