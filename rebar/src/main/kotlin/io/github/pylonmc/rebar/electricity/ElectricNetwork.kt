@@ -5,10 +5,7 @@ import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.electricity.nodes.*
 import io.github.pylonmc.rebar.util.rebarKey
 import io.github.pylonmc.rebar.world.storage
-import it.unimi.dsi.fastutil.objects.Object2DoubleMap
-import it.unimi.dsi.fastutil.objects.Object2DoubleOpenHashMap
-import it.unimi.dsi.fastutil.objects.ObjectDoubleMutablePair
-import it.unimi.dsi.fastutil.objects.ObjectDoublePair
+import it.unimi.dsi.fastutil.objects.*
 import org.bukkit.World
 import java.util.PriorityQueue
 import java.util.UUID
@@ -82,8 +79,10 @@ class ElectricNetwork {
      */
     fun tick() {
         // consumer tick
-        if (snapshot == null) {
+        val changed = if (snapshot == null) {
             distributePowerToConsumers()
+        } else {
+            emptyList()
         }
 
         // acceptor tick
@@ -93,17 +92,26 @@ class ElectricNetwork {
 
         distributePowerToAcceptors(remainingPower, disconnectedEdges, edgeLoads)
 
-        // producer tick
+        // update tick
         for ((producer, remaining) in remainingPower) {
             val taken = (producer.power - remaining) * POWER_ADJUSTMENT
             if (taken roughlyEquals 0.0) continue // prevent floating point errors from producing phantom power
             producer.powerTakeHandler.accept(taken)
         }
+
+        for (consumer in changed) {
+            consumer.whenPowerChanges.accept(consumer.isPowered)
+        }
     }
 
-    private fun distributePowerToConsumers() {
+    /**
+     * Returns the consumers that have had their power state changed
+     */
+    private fun distributePowerToConsumers(): List<ElectricConsumerNode> {
+        val originalPowers = Object2BooleanOpenHashMap<ElectricConsumerNode>()
         val validConsumers = Object2DoubleOpenHashMap<ElectricConsumerNode>()
         for (consumer in consumers) {
+            originalPowers.put(consumer, consumer.isPowered)
             val power = consumer.requiredPower
             if (power roughlyEquals 0.0) {
                 consumer.isPowered = true
@@ -183,6 +191,8 @@ class ElectricNetwork {
             surplusProducers,
             hasUnpoweredConsumers
         )
+
+        return consumers.filter { it.isPowered != originalPowers.getBoolean(it) }
     }
 
     // see https://pylonmc.github.io/documentation/internals/electricity/#consumer-snapshots

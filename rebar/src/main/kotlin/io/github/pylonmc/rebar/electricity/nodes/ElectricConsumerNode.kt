@@ -40,12 +40,11 @@ class ElectricConsumerNode private constructor(
      */
     var isPowered: Boolean = false
         @JvmSynthetic
-        internal set(value) {
-            field = value
-            whenPowerChanges.accept(value)
-        }
+        internal set
 
-    private var whenPowerChanges = BooleanConsumer {}
+    @get:JvmSynthetic
+    internal var whenPowerChanges = BooleanConsumer {}
+        private set
 
     /**
      * Called with the new state of [isPowered] whenever it changes. Previous handlers are overwritten.
