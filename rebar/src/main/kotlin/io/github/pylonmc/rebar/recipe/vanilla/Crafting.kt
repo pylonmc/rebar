@@ -16,9 +16,6 @@ import org.bukkit.inventory.*
 import org.bukkit.inventory.recipe.CraftingBookCategory
 import xyz.xenondevs.invui.gui.Gui
 import xyz.xenondevs.invui.item.Item
-import kotlin.collections.iterator
-import kotlin.collections.mutableMapOf
-import kotlin.collections.toMutableMap
 import kotlin.math.max
 import kotlin.math.min
 
@@ -219,7 +216,7 @@ data class CraftingRecipeShape private constructor(
             var bottom = 0
             
             for ((row, line) in pattern.withIndex()) {
-                val lastIngredient = line.indexOfLast { it != ' ' }.let { if (it == -1) 0 else it }
+                val lastIngredient = line.indexOfLast { it != ' ' }
                 val firstIngredient = line.indexOfFirst { it != ' ' }.let { if (it == -1) line.length else it }
                 left = min(left, firstIngredient)
                 right = max(right, lastIngredient)
