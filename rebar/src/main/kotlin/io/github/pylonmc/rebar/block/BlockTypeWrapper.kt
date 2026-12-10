@@ -61,7 +61,7 @@ sealed interface BlockTypeWrapper : Keyed {
     }
 
     companion object {
-        @JvmStatic
+        @JvmField
         val AIR = BlockTypeWrapper(Material.AIR)
 
         @JvmStatic

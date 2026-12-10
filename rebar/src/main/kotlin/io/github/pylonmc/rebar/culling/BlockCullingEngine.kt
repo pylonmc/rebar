@@ -12,6 +12,7 @@ import io.github.pylonmc.rebar.culling.PlayerCullingJob.Companion.cullingBoundin
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.nms.NmsAccessor
 import io.github.pylonmc.rebar.util.Octree
+import io.github.pylonmc.rebar.util.Octree.Companion.getOctreeBounds
 import io.github.pylonmc.rebar.util.delayTicks
 import io.github.pylonmc.rebar.util.getOrSupply
 import io.github.pylonmc.rebar.util.pdc
@@ -41,7 +42,6 @@ import org.bukkit.event.world.ChunkUnloadEvent
 import org.bukkit.event.world.WorldLoadEvent
 import org.bukkit.event.world.WorldUnloadEvent
 import org.bukkit.util.BoundingBox
-import org.bukkit.util.Vector
 import org.jetbrains.annotations.ApiStatus
 import java.lang.invoke.MethodHandles
 import java.time.Duration
@@ -214,24 +214,15 @@ object BlockCullingEngine : Listener {
         }
     }
 
-    val World.octreeBounds: BoundingBox
-        get() {
-            val border = this.worldBorder
-            return BoundingBox.of(
-                Vector(border.center.x - border.size / 2, this.minHeight.toDouble(), border.center.z - border.size / 2),
-                Vector(border.center.x + border.size / 2, this.maxHeight.toDouble(), border.center.z + border.size / 2)
-            )
-        }
-
     @JvmSynthetic
     internal fun getOctree(world: World, octrees: MutableMap<UUID, Octree<RebarBlock>>): Octree<RebarBlock> {
         check(RebarConfig.CullingEngineConfig.ENABLED) { "Tried to access BlockCullingEngine octree while engine is disabled" }
         return octrees.getOrPut(world.uid) {
             Octree(
-                bounds = world.octreeBounds,
+                bounds = world.getOctreeBounds(),
                 depth = 0,
                 entryStrategy = { BoundingBox.of(it.block) },
-                storeOutOfBoundsEntries = true
+                autoResize = true
             )
         }
     }
@@ -271,16 +262,18 @@ object BlockCullingEngine : Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     private fun onWorldBorderChangeSize(event: WorldBorderBoundsChangeEvent) {
         Bukkit.getScheduler().runTask(Rebar) { _ ->
-            getOctree(event.world, blockTextureOctrees).resize(event.world.octreeBounds)
-            getOctree(event.world, culledBlockOctrees).resize(event.world.octreeBounds)
+            // We specify newSize because if it's a world border change over time, if we just query the current world border we will only get the current size,
+            // as its being interpolated, not the new final size.
+            getOctree(event.world, blockTextureOctrees).resize(event.world.getOctreeBounds(event.newSize))
+            getOctree(event.world, culledBlockOctrees).resize(event.world.getOctreeBounds(event.newSize))
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     private fun onWorldBorderChangeCenter(event: WorldBorderCenterChangeEvent) {
         Bukkit.getScheduler().runTask(Rebar) { _ ->
-            getOctree(event.world, blockTextureOctrees).resize(event.world.octreeBounds)
-            getOctree(event.world, culledBlockOctrees).resize(event.world.octreeBounds)
+            getOctree(event.world, blockTextureOctrees).resize(event.world.getOctreeBounds())
+            getOctree(event.world, culledBlockOctrees).resize(event.world.getOctreeBounds())
         }
     }
 
