@@ -4,7 +4,6 @@ package io.github.pylonmc.rebar.i18n
 
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.util.gui.unit.MetricPrefix
-import io.github.pylonmc.rebar.util.gui.unit.UnitFormat
 import io.github.pylonmc.rebar.util.removeStyle
 import io.papermc.paper.registry.RegistryAccess
 import io.papermc.paper.registry.RegistryKey
@@ -40,7 +39,7 @@ import org.bukkit.NamespacedKey
  * - `<guideinsn></guideinsn>` - Applies a purple styling (0xc907f4), used for guide instructions
  * - `<story></story>` - Applies a light purple italic styling (0xcc9bf2), used for story text
  * - `<attr></attr>` - Applies a cyan styling (0xa9d9e8), used for attributes
- * - `<unit:\[prefix\]:[unit]></unit>` - Formats a **constant** number as a unit, with an optional metric prefix
+ * - `<unit:\[prefix\]:\[unit\]></unit>` - Formats a **constant** number as a unit, with an optional metric prefix; the unit is a namespaced key and may span 2 arguments (e.g., `<unit:rebar:blocks>`, `<unit:kilo:rebar:blocks>`)
  * - `<nbsp></nbsp>` - Replaces spaces with non-breaking spaces ( ), useful for preventing line breaks in lore
  * - `<item:\[item_name\]>` - Renders the translated name of a vanilla/Rebar item (e.g., `<item:stone>` → "Stone", `<item:pylon:loupe>` → "Loupe")
  * - `<fluid:\[fluid_name\]` - Renders the translated name of a vanilla/Rebar fluid (e.g., `<item:water>` → "Water", `<item:pylon:steam>` → "Steam")
@@ -104,14 +103,31 @@ private fun star(args: ArgumentQueue, @Suppress("unused") ctx: Context): Tag {
 
 private fun unit(args: ArgumentQueue, @Suppress("unused") ctx: Context): Tag {
     val args = args.iterator().asSequence().toList()
-    val (prefix, unitName) = when (args.size) {
-        2 -> enumValueOf<MetricPrefix>(args[0].value().uppercase()) to args[1].value()
-        1 -> null to args[0].value()
-        else -> throw ctx.newException("Expected 1 or 2 arguments, got ${args.size}")
+    var prefix: MetricPrefix? = null
+    // MiniMessage splits arguments on ':', so a namespaced key spans 2 arguments;
+    // 2 arguments are ambiguous between <namespace:key> and <prefix> <key>
+    val unitName = when (args.size) {
+        1 -> args[0].value()
+        2 -> {
+            val key = NamespacedKey.fromString("${args[0].value()}:${args[1].value()}")
+            if (key != null && key in RebarRegistry.UNITS) {
+                key.toString()
+            } else {
+                prefix = MetricPrefix.entries.firstOrNull { it.name == args[0].value().uppercase() }
+                    ?: throw ctx.newException("Invalid metric prefix: ${args[0].value()}")
+                args[1].value()
+            }
+        }
+        3 -> {
+            prefix = MetricPrefix.entries.firstOrNull { it.name == args[0].value().uppercase() }
+                ?: throw ctx.newException("Invalid metric prefix: ${args[0].value()}")
+            "${args[1].value()}:${args[2].value()}"
+        }
+        else -> throw ctx.newException("Expected 1, 2, or 3 arguments, got ${args.size}")
     }
     val unitKey = NamespacedKey.fromString(unitName)
         ?: throw ctx.newException("Invalid unit key: $unitName")
-    val unit = UnitFormat.namedUnits[unitKey]
+    val unit = RebarRegistry.UNITS[unitKey]
         ?: throw ctx.newException("No such unit: $unitName")
     return Replacing {
         val content = PlainTextComponentSerializer.plainText().serialize(it).trim()

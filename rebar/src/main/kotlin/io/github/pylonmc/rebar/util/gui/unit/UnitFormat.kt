@@ -9,7 +9,6 @@ import com.google.gson.JsonPrimitive
 import com.ibm.icu.number.NumberFormatter
 import com.ibm.icu.text.PluralRules
 import io.github.pylonmc.rebar.Rebar
-import io.github.pylonmc.rebar.addon.RebarAddon
 import io.github.pylonmc.rebar.i18n.ContextualComponentRenderer
 import io.github.pylonmc.rebar.i18n.RebarTranslator
 import io.github.pylonmc.rebar.i18n.RebarTranslator.Companion.translator
@@ -22,6 +21,7 @@ import net.kyori.adventure.text.format.Style
 import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
 import net.kyori.adventure.translation.GlobalTranslator
+import org.bukkit.Keyed
 import org.bukkit.NamespacedKey
 import org.jetbrains.annotations.ApiStatus
 import java.math.BigDecimal
@@ -48,19 +48,20 @@ import java.util.*
  */
 
 class UnitFormat @JvmOverloads constructor(
-    val key: NamespacedKey,
+    private val key: NamespacedKey,
     val forms: Map<PluralForm, Component>,
     val abbreviation: Component? = null,
     val format: String = "v u",
     val abbrFormat: String = "v u",
     val defaultPrefix: MetricPrefix = MetricPrefix.NONE,
     val defaultStyle: Style = Style.empty()
-) {
+) : Keyed {
+
+    override fun getKey(): NamespacedKey = key
 
     /**
-     * @param addon The addon this unit is tied to.
      * @param key The key of this unit. Proper plural forms will be constructed as `<key.namespace>.unit.<key.key>.<plural_keyword>` (see [PluralForm.keyword]).
-     * The unit will have an abbreviation if the [addon]'s [RebarTranslator] can translate `<key.namespace>.unit.<key.key>.abbr` in the addon's default language.
+     * The unit will have an abbreviation if the owning addon's [RebarTranslator] can translate `<key.namespace>.unit.<key.key>.abbr` in the addon's default language.
      * @param format The format string that is used as the base into which the value and unit are substituted. The string has 2 placeholders:
      * `v`, which is replaced with the value, and `u`, with is replaced with the unabbreviated unit name. For example, the default format string is `"v u"`.
      * `v` is replaced with the value (ex 3 to make `"3 u"`), and `u` is replaced with the unit (ex `"3 seggans"`)
@@ -73,7 +74,6 @@ class UnitFormat @JvmOverloads constructor(
      */
     @JvmOverloads
     constructor(
-        addon: RebarAddon,
         key: NamespacedKey,
         format: String = "v u",
         abbrFormat: String = "v u",
@@ -83,7 +83,10 @@ class UnitFormat @JvmOverloads constructor(
         key = key,
         forms = PluralForm.entries.associateWith { Component.translatable("${key.namespace}.unit.${key.key}.${it.keyword}") },
         abbreviation = Component.translatable("${key.namespace}.unit.${key.key}.abbr")
-            .takeIf { addon.translator.canTranslate(it.key(), addon.defaultLanguage) },
+            .takeIf {
+                val addon = RebarRegistry.ADDONS.firstOrNull { a -> a.key.namespace == key.namespace }
+                addon != null && addon.translator.canTranslate(it.key(), addon.defaultLanguage)
+            },
         format = format,
         abbrFormat = abbrFormat,
         defaultPrefix = defaultPrefix,
@@ -91,7 +94,7 @@ class UnitFormat @JvmOverloads constructor(
     )
 
     init {
-        namedUnits[key] = this
+        RebarRegistry.UNITS.register(this)
     }
 
     /**
@@ -298,8 +301,9 @@ class UnitFormat @JvmOverloads constructor(
                 "-inf" -> FormattedValue.NegativeInfinity
                 else -> FormattedValue.Number(BigDecimal(value))
             }
-            val unitKey = NamespacedKey.fromString(data["unit"].asString) ?: error("Invalid unit key: $unitName")
-            val unitFormat = namedUnits[unitKey] ?: error("Unknown unit: $unitKey")
+            val unitKey = NamespacedKey.fromString(data["unit"].asString)
+                ?: error("Invalid unit key: ${data["unit"].asString}")
+            val unitFormat = RebarRegistry.UNITS[unitKey] ?: error("Unknown unit: $unitKey")
             val number: Component
             val prefix: MetricPrefix
             val plural: PluralForm
@@ -428,40 +432,32 @@ class UnitFormat @JvmOverloads constructor(
 
     companion object {
 
-        @JvmSynthetic
-        internal val namedUnits = mutableMapOf<NamespacedKey, UnitFormat>()
-
         @JvmField
         val BLOCKS = UnitFormat(
-            Rebar,
             rebarKey("blocks"),
             defaultStyle = Style.style(TextColor.color(0x1eaa56))
         )
 
         @JvmField
         val BLOCKS_PER_SECOND = UnitFormat(
-            Rebar,
             rebarKey("blocks_per_second"),
             defaultStyle = Style.style(TextColor.color(0x1eaa56))
         )
 
         @JvmField
         val CHUNKS = UnitFormat(
-            Rebar,
             rebarKey("chunks"),
             defaultStyle = Style.style(TextColor.color(0x136D37))
         )
 
         @JvmField
         val HEARTS = UnitFormat(
-            Rebar,
             rebarKey("hearts"),
             defaultStyle = Style.style(TextColor.color(0xdb3b43))
         )
 
         @JvmField
         val PERCENT = UnitFormat(
-            Rebar,
             rebarKey("percent"),
             defaultStyle = Style.empty(),
             abbrFormat = "vu"
@@ -469,21 +465,18 @@ class UnitFormat @JvmOverloads constructor(
 
         @JvmField
         val RESEARCH_POINTS = UnitFormat(
-            Rebar,
             rebarKey("research_points"),
             defaultStyle = Style.style(TextColor.color(0x70da65))
         )
 
         @JvmField
         val CELSIUS = UnitFormat(
-            Rebar,
             rebarKey("celsius"),
             defaultStyle = Style.style(TextColor.color(0xe27f41))
         )
 
         @JvmField
         val MILLIBUCKETS = UnitFormat(
-            Rebar,
             rebarKey("buckets"),
             defaultStyle = Style.style(TextColor.color(0xe3835f2)),
             defaultPrefix = MetricPrefix.MILLI
@@ -491,7 +484,6 @@ class UnitFormat @JvmOverloads constructor(
 
         @JvmField
         val MILLIBUCKETS_PER_SECOND = UnitFormat(
-            Rebar,
             rebarKey("buckets_per_second"),
             defaultStyle = Style.style(TextColor.color(0xe3835f2)),
             defaultPrefix = MetricPrefix.MILLI
@@ -499,7 +491,6 @@ class UnitFormat @JvmOverloads constructor(
 
         @JvmField
         val MILLIBUCKETS_PER_ITEM = UnitFormat(
-            Rebar,
             rebarKey("buckets_per_item"),
             defaultStyle = Style.style(TextColor.color(0xe3835f2)),
             defaultPrefix = MetricPrefix.MILLI
@@ -507,35 +498,30 @@ class UnitFormat @JvmOverloads constructor(
 
         @JvmField
         val DAYS = UnitFormat(
-            Rebar,
             rebarKey("days"),
             defaultStyle = Style.style(TextColor.color(0xc9c786))
         )
 
         @JvmField
         val HOURS = UnitFormat(
-            Rebar,
             rebarKey("hours"),
             defaultStyle = Style.style(TextColor.color(0xc9c786))
         )
 
         @JvmField
         val MINUTES = UnitFormat(
-            Rebar,
             rebarKey("minutes"),
             defaultStyle = Style.style(TextColor.color(0xc9c786))
         )
 
         @JvmField
         val SECONDS = UnitFormat(
-            Rebar,
             rebarKey("seconds"),
             defaultStyle = Style.style(TextColor.color(0xc9c786)),
         )
 
         @JvmField
         val JOULES = UnitFormat(
-            Rebar,
             rebarKey("joules"),
             defaultStyle = Style.style(TextColor.color(0xF2A900)),
             defaultPrefix = MetricPrefix.NONE
@@ -543,7 +529,6 @@ class UnitFormat @JvmOverloads constructor(
 
         @JvmField
         val WATTS = UnitFormat(
-            Rebar,
             rebarKey("watts"),
             defaultStyle = Style.style(TextColor.color(0xF2A900)),
             defaultPrefix = MetricPrefix.NONE
@@ -551,42 +536,36 @@ class UnitFormat @JvmOverloads constructor(
 
         @JvmField
         val EXPERIENCE = UnitFormat(
-            Rebar,
             rebarKey("experience"),
             defaultStyle = Style.style(TextColor.color(0xb2e01a))
         )
 
         @JvmField
         val EXPERIENCE_PER_SECOND = UnitFormat(
-            Rebar,
             rebarKey("experience_per_second"),
             defaultStyle = Style.style(TextColor.color(0xb2e01a))
         )
 
         @JvmField
         val ITEMS = UnitFormat(
-            Rebar,
             rebarKey("items"),
             defaultStyle = Style.style(TextColor.color(0x09e2c2))
         )
 
         @JvmField
         val ITEMS_PER_SECOND = UnitFormat(
-            Rebar,
             rebarKey("items_per_second"),
             defaultStyle = Style.style(TextColor.color(0x09e2c2))
         )
 
         @JvmField
         val STACKS = UnitFormat(
-            Rebar,
             rebarKey("stacks"),
             defaultStyle = Style.style(TextColor.color(0x44d2e2))
         )
 
         @JvmField
         val CYCLES = UnitFormat(
-            Rebar,
             rebarKey("cycles"),
             defaultStyle = Style.style(TextColor.color(0xb672bf)),
             defaultPrefix = MetricPrefix.NONE
@@ -594,7 +573,6 @@ class UnitFormat @JvmOverloads constructor(
 
         @JvmField
         val CYCLES_PER_SECOND = UnitFormat(
-            Rebar,
             rebarKey("cycles_per_second"),
             defaultStyle = Style.style(TextColor.color(0xb672bf)),
             defaultPrefix = MetricPrefix.NONE
