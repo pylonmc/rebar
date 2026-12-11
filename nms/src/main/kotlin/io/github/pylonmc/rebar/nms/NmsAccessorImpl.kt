@@ -493,6 +493,10 @@ object NmsAccessorImpl : NmsAccessor {
         }.map(CraftItemStack::asBukkitMirror)
     }
 
+    override fun hasNeighborRedstoneSignal(world: World, x: Int, y: Int, z: Int): Boolean {
+        return (world as CraftWorld).handle.hasNeighborSignal(BlockPos(x, y, z))
+    }
+
     override fun targetSelectorToFunction(selector: String): Function<CommandSender, List<Entity>> {
         val reader = StringReader(selector)
         val parsed = try {

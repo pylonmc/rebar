@@ -162,6 +162,8 @@ interface NmsAccessor {
      */
     fun getRandomItems(world: World, contextSet: NamespacedKey, lootTable: LootTable, optionalRandomLootSeed: Long?, lootContext: LootTableResultBuilder): Collection<ItemStack>
 
+    fun hasNeighborRedstoneSignal(world: World, x: Int, y: Int, z: Int): Boolean
+
     /**
      * @see io.github.pylonmc.rebar.util.targetSelectorToFunction
      */

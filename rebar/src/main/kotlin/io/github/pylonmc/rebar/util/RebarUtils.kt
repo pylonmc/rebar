@@ -1083,3 +1083,5 @@ fun ItemStack.subtract(amount: Int = 1, replaceUseRemainder: Boolean = true) : I
 }
 
 fun isRainingAt(position: BlockPosition): Boolean = NmsAccessor.instance.isRainingAt(position)
+
+fun Block.hasNeighborRedstoneSignal() = NmsAccessor.instance.hasNeighborRedstoneSignal(world, x, y, z)

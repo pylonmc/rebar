@@ -3,6 +3,7 @@ package io.github.pylonmc.rebar.block
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.registry.RebarRegistry
+import io.github.pylonmc.rebar.registry.tag.RebarBlockTag
 import org.bukkit.*
 import org.bukkit.block.Block
 import org.bukkit.block.BlockType
@@ -60,7 +61,7 @@ sealed interface BlockTypeWrapper : Keyed {
     }
 
     companion object {
-        @JvmStatic
+        @JvmField
         val AIR = BlockTypeWrapper(Material.AIR)
 
         @JvmStatic

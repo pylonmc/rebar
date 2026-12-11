@@ -2,6 +2,7 @@ package io.github.pylonmc.rebar.block.interfaces
 
 import io.github.pylonmc.rebar.block.BlockStorage
 import io.github.pylonmc.rebar.block.BlockTypeWrapper
+import io.github.pylonmc.rebar.block.MultiblockStructure
 import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.event.RebarBlockPlaceEvent
@@ -121,8 +122,8 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
         companion object {
 
             @JvmStatic
-            fun of(blockDatas: List<BlockData>, rebarItems: List<NamespacedKey>) = MultiblockComponent(
-                blockDatas, rebarItems
+            fun of(blockDatas: List<BlockData>, rebarBlocks: List<NamespacedKey>) = MultiblockComponent(
+                blockDatas, rebarBlocks
             )
 
             @JvmStatic
@@ -164,12 +165,15 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
     }
 
     /**
-     * The positions and corresponding components of the multiblock.
+     * The structure of the multiblock.
      *
-     * Any rotation of these components will be considered valid, unless setFacing has been called, in which case
+     * Any rotation of the structure will be considered valid, unless setFacing has been called, in which case
      * only a multiblock constructed facing in the specified direction will be considered valid.
      */
+    val structure: MultiblockStructure
+
     val components: Map<Vector3i, MultiblockComponent>
+        get() = structure.components
 
     /**
      * Whether the multiblock will override its components' WAILAs with its own. True by default.
@@ -211,22 +215,48 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
     val maxCorner: Vector3i
         get() = Vector3i(horizontalRadius, components.keys.maxOf { it.y }, horizontalRadius)
 
-    fun getRotatedPosition(position: Vector3i) = rotateVectorToFace(position, facing)
+    fun getRotatedPosition(position: Vector3i) =
+        rotateVectorToFace(position, facing)
 
-    fun getMultiblockBlock(position: Vector3i) = block.getRelative(getRotatedPosition(position))
+    fun getMultiblockBlock(position: Vector3i) =
+        block.getRelative(getRotatedPosition(position))
+
+    fun getMultiblockBlock(label: String) =
+        structure.labels[label]?.let { block.getRelative(getRotatedPosition(it)) }
+
+    fun getMultiblockBlockOrThrow(label: String) =
+        getMultiblockBlock(label) ?: throw IllegalArgumentException("The multiblock does not have a block labelled '$label'")
 
     fun getMultiblockComponent(position: Vector3i) =
         BlockStorage.get(getMultiblockBlock(position))
 
+    fun getMultiblockComponent(label: String) =
+        BlockStorage.get(getMultiblockBlock(label))
+
     fun <T> getMultiblockComponent(clazz: Class<T>, position: Vector3i) =
         BlockStorage.getAs(clazz, getMultiblockBlock(position))
+
+    fun <T> getMultiblockComponent(clazz: Class<T>, label: String) =
+        BlockStorage.getAs(clazz, getMultiblockBlock(label))
 
     fun getMultiblockComponentOrThrow(position: Vector3i) =
         getMultiblockComponent(position) ?: throw IllegalStateException("There is no Rebar block at $position")
 
-    fun <T> getMultiblockComponentOrThrow(clazz: Class<T>, position: Vector3i) =
-        getMultiblockComponent(clazz, position)
+    fun getMultiblockComponentOrThrow(label: String): RebarBlock {
+        getMultiblockBlock(label) ?: throw IllegalArgumentException("The multiblock does not have a block labelled '$label'")
+        return getMultiblockComponent(label) ?: throw IllegalArgumentException("The block labelled '$label' is not a Rebar block")
+    }
+
+    fun <T> getMultiblockComponentOrThrow(clazz: Class<T>, position: Vector3i): T {
+        return getMultiblockComponent(clazz, position)
             ?: throw IllegalStateException("There is no Rebar block at $position or it is not of type $clazz")
+    }
+
+    fun <T> getMultiblockComponentOrThrow(clazz: Class<T>, label: String): T {
+        getMultiblockBlock(label) ?: throw IllegalArgumentException("The multiblock does not have a block labelled $label")
+        getMultiblockComponent(label) ?: throw IllegalArgumentException("The block labelled '$label' is not a Rebar block")
+        return getMultiblockComponent(clazz, label) ?: throw IllegalArgumentException("The block labelled '$label' is not of type ${clazz.simpleName}")
+    }
 
     override val chunksOccupied: Set<ChunkPosition>
         get() {
