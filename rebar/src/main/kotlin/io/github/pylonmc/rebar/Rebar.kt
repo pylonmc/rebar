@@ -33,7 +33,6 @@ import io.github.pylonmc.rebar.guide.pages.base.TabbedGuidePage
 import io.github.pylonmc.rebar.i18n.CreativeActionTranslationHandler
 import io.github.pylonmc.rebar.i18n.RebarTranslator
 import io.github.pylonmc.rebar.integration.WailaPlaceholders
-import io.github.pylonmc.rebar.item.RebarInventoryTicker
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.RebarItemListener
 import io.github.pylonmc.rebar.item.interfaces.*
@@ -71,7 +70,10 @@ import org.jetbrains.annotations.ApiStatus
 import xyz.xenondevs.invui.InvUI
 import xyz.xenondevs.invui.i18n.Languages
 import java.util.*
-import kotlin.io.path.*
+import kotlin.io.path.exists
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.nameWithoutExtension
 
 /**
  * The one and only Rebar plugin!
@@ -176,6 +178,7 @@ object Rebar : JavaPlugin(), RebarAddon {
         pm.registerEvents(FluidTankRebarBlock, this)
         pm.registerEvents(GhostBlockHolderRebarBlock, this)
         pm.registerEvents(GuiRebarBlock, this)
+        pm.registerEvents(ConfirmationDialogGuiRebarBlock, this)
         pm.registerEvents(LogisticRebarBlock, this)
         pm.registerEvents(ProcessorRebarBlock, this)
         pm.registerEvents(RecipeProcessorRebarBlock, this)
@@ -283,7 +286,7 @@ object Rebar : JavaPlugin(), RebarAddon {
         WitchRebarEntityHandler.register(this)
         ZombifiedPiglinRebarEntityHandler.register(this)
 
-        Bukkit.getScheduler().runTaskTimer(this, RebarInventoryTicker(), 0, RebarConfig.INVENTORY_TICKER_BASE_RATE)
+        Bukkit.getScheduler().runTaskTimer(this, InventoryTickerRebarItem, 0, RebarConfig.INVENTORY_TICKER_BASE_RATE)
 
         if (RebarConfig.WailaConfig.ENABLED) {
             pm.registerEvents(Waila, this)
@@ -368,27 +371,17 @@ object Rebar : JavaPlugin(), RebarAddon {
 
     private fun loadRecipes() {
         val start = System.currentTimeMillis()
-
         logger.info("Loading recipes...")
-        for (type in RebarRegistry.RECIPE_TYPES) {
-            if (type !is ConfigurableRecipeType) continue
+
+        for (type in RebarRegistry.RECIPE_TYPES.filterIsInstance<ConfigurableRecipeType<*>>().sortedByDescending { it.priority }) {
             for (addon in RebarRegistry.ADDONS) {
                 val config = ConfigSection.fromResource(addon.javaPlugin, type.filePath) ?: continue
                 type.loadFromConfig(config)
             }
-        }
-
-        val recipesDir = dataPath.resolve("recipes")
-        if (recipesDir.exists()) {
-            for (recipeDir in recipesDir.listDirectoryEntries()) {
-                if (!recipeDir.isDirectory()) continue
-                val namespace = recipeDir.nameWithoutExtension
-                for (recipePath in recipeDir.listDirectoryEntries()) {
-                    if (!recipePath.isRegularFile() || recipePath.extension != "yml" || recipePath.extension != "yaml") continue
-                    val key = NamespacedKey(namespace, recipePath.nameWithoutExtension)
-                    val type = RebarRegistry.RECIPE_TYPES[key] as? ConfigurableRecipeType ?: continue
-                    type.loadFromConfig(ConfigSection.fromOrThrow(recipePath))
-                }
+            val externalFile = dataPath.resolve(type.filePath)
+            if (externalFile.exists()) {
+                val config = ConfigSection.fromOrThrow(externalFile)
+                type.loadFromConfig(config)
             }
         }
 

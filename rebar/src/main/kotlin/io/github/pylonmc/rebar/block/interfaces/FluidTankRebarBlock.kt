@@ -61,6 +61,12 @@ interface FluidTankRebarBlock : FluidRebarBlock {
             get() = fluidData.amount
 
     /**
+     * The fluid type and amount, as a [FluidWithAmount]
+     */
+    val fluidWithAmount: FluidWithAmount?
+        get() = fluidType?.let { FluidWithAmount(it, fluidAmount) }
+
+    /**
      * The amount of space remaining in the tank
      */
     val fluidSpaceRemaining: Double
@@ -162,6 +168,15 @@ interface FluidTankRebarBlock : FluidRebarBlock {
         setFluidType(fluid)
         return addFluid(amount)
     }
+
+    /**
+     * Adds to the tank only if the new amount of fluid is greater
+     * than zero and fits in the tank. Also sets the fluid type to
+     * the specified type.
+     *
+     * @return true only if the tank was added to successfully
+     */
+    fun addFluid(fluidWithAmount: FluidWithAmount): Boolean = addFluid(fluidWithAmount.fluid, fluidWithAmount.amount)
 
     /**
      * Removes from the tank only if the new amount of fluid is greater

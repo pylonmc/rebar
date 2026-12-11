@@ -10,7 +10,6 @@ import io.github.pylonmc.rebar.block.BlockListener
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.ContributorConfig
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
-import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.entity.interfaces.InteractableRebarItemDisplay
 import io.github.pylonmc.rebar.i18n.customMiniMessage
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
@@ -410,7 +409,7 @@ inline fun <T : Any> ItemStack.editDataOrSet(
  *
  * @param value The value to set. If this is null, the key will be removed from the container
  */
-fun <P, C : Any> PersistentDataContainer.setNullable(key: NamespacedKey, type: PersistentDataType<P, C>, value: C?) {
+fun <C : Any> PersistentDataContainer.setNullable(key: NamespacedKey, type: PersistentDataType<*, C>, value: C?) {
     if (value != null) {
         set(key, type, value)
     } else {
@@ -985,11 +984,33 @@ fun ItemStack.hasOneDurabilityLeft(): Boolean {
     return !hasData(DataComponentTypes.UNBREAKABLE) && damage == maxDamage - 1
 }
 
-fun Player.addToInventoryOrDrop(vararg items: ItemStack) {
-    for (item in inventory.addItem(*items).values) {
+@JvmOverloads
+fun HumanEntity.addToInventoryOrDrop(prioritizeMainHand: Boolean = false, vararg items: ItemStack) {
+    val items = items.toMutableList()
+    if (prioritizeMainHand && items.isNotEmpty()) {
+        val mainHand = inventory.itemInMainHand
+        if (mainHand.isEmpty) {
+            inventory.setItemInMainHand(items.removeFirst())
+        } else {
+            val first = items.first()
+            if (mainHand.isSimilar(first) && mainHand.amount < mainHand.maxStackSize) {
+                val newAmount = min(mainHand.amount + first.amount, mainHand.maxStackSize)
+                val toAdd = newAmount - mainHand.amount
+                mainHand.add(toAdd)
+                first.subtract(toAdd)
+            }
+        }
+    }
+    for (item in inventory.addItem(*items.toTypedArray()).values) {
         location.world.dropItemNaturally(location, item)
     }
 }
+
+/**
+ * Parses an [entity target selector](https://minecraft.wiki/w/Target_selectors) and returns a function that can be used to get entities by that selector.
+ * Prefer over [Bukkit.selectEntities] to avoid reparsing the selector every time.
+ */
+fun targetSelectorToFunction(selector: String) = NmsAccessor.instance.targetSelectorToFunction(selector)
 
 const val FLUID_EPSILON = 1.0e-6
 
@@ -1000,11 +1021,21 @@ fun Component.removeStyle(): Component = this.style(Style.empty()).children(this
  *
  * @see subtract
  */
-@JvmName("consumeItem")
 @JvmOverloads
-fun xyz.xenondevs.invui.inventory.Inventory.consume(slot: Int, amount: Int = 1, replaceUseRemainder: Boolean = true) {
+fun xyz.xenondevs.invui.inventory.Inventory.consumeItem(slot: Int, amount: Int = 1, replaceUseRemainder: Boolean = true) {
     val item = getItem(slot) ?: return
     setItem(null, slot, item.subtract(amount, replaceUseRemainder))
+}
+
+/**
+ * Consumes the item in the inventory and handles all the constant remainder operations, supressing any event handlers
+ *
+ * @see subtract
+ */
+@JvmOverloads
+fun xyz.xenondevs.invui.inventory.Inventory.consumeItemSuppressed(slot: Int, amount: Int = 1, replaceUseRemainder: Boolean = true) {
+    val item = getItem(slot) ?: return
+    setItem(UpdateReason.SUPPRESSED, slot, item.subtract(amount, replaceUseRemainder))
 }
 
 /**
@@ -1050,5 +1081,7 @@ fun ItemStack.subtract(amount: Int = 1, replaceUseRemainder: Boolean = true) : I
 
     return subtract(amount)
 }
+
+fun isRainingAt(position: BlockPosition): Boolean = NmsAccessor.instance.isRainingAt(position)
 
 fun Block.hasNeighborRedstoneSignal() = NmsAccessor.instance.hasNeighborRedstoneSignal(world, x, y, z)

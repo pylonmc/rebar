@@ -50,12 +50,12 @@ class ElectricPortEntity : RebarEntity<ItemDisplay>, RemoveRebarEntityHandler, L
                     // to get proper lighting, so we spawn it there and offset it back.
                     // everything after the - is just offsetting it back further so it won't stick out
                     .translate(
-                        port.face.direction.multiply(port.radius * -0.01 - SCALE / 2 * 0.99).add(port.offset)
+                        port.face.direction.multiply(port.radius * -0.01 - SCALE / 2 * 0.99)
                             .toVector3d()
                     )
                     .scale(SCALE)
             )
-            .build(block.location.toCenterLocation().add(port.face.direction.multiply(port.radius * 1.01)))
+            .build(block.location.toCenterLocation().add(port.face.direction.multiply(port.radius * 1.01)).add(port.offset))
     ) {
         entity.persistentDataContainer.set(nodeKey, port.node.id)
 

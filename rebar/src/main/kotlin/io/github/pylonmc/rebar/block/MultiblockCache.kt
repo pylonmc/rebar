@@ -288,6 +288,11 @@ internal object MultiblockCache : Listener {
         onBlockModified(event.toBlock)
     }
 
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    private fun blockSpread(event: BlockSpreadEvent) {
+        onBlockModified(event.block)
+    }
+
     // Currently will cancel only if a multiblock with the moved block as a component is fully loaded
     // This is an annoying consequence of this event not giving us the updated block states...
     // Otherwise, we would be able to handle blocks being moved by pistons and not have to cancel

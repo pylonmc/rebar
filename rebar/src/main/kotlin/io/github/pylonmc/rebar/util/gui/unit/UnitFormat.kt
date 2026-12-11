@@ -312,11 +312,7 @@ class UnitFormat @JvmOverloads constructor(
                     }
 
                     val value = value.value
-                    var usedValue = value.round(MathContext(sigFigs ?: value.precision(), RoundingMode.HALF_UP))
-                    usedValue = usedValue.setScale(decimalPlaces ?: value.scale(), RoundingMode.HALF_UP)
-                    if (!forceDecimalPlaces) {
-                        usedValue = usedValue.stripTrailingZeros()
-                    }
+                    var usedValue = value
 
                     prefix = if (selectedPrefix == null) {
                         val exponent = value.precision() - value.scale() - if (value.signum() == 0) 0 else 1
@@ -326,6 +322,12 @@ class UnitFormat @JvmOverloads constructor(
                         prefix
                     } else {
                         selectedPrefix
+                    }
+
+                    usedValue = usedValue.round(MathContext(sigFigs ?: value.precision(), RoundingMode.HALF_UP))
+                    usedValue = usedValue.setScale(decimalPlaces ?: value.scale(), RoundingMode.HALF_UP)
+                    if (!forceDecimalPlaces) {
+                        usedValue = usedValue.stripTrailingZeros()
                     }
 
                     val formatted = NumberFormatter.withLocale(locale).format(usedValue)
@@ -598,6 +600,13 @@ class UnitFormat @JvmOverloads constructor(
             defaultPrefix = MetricPrefix.NONE
         )
 
+        @JvmField
+        val TIMES = UnitFormat(
+            Rebar,
+            "times",
+            abbrFormat = "vu"
+        )
+
         /**
          * Helper function that automatically formats a duration into `<days> <hours> <minutes> <seconds> <milliseconds>?`,
          * skipping any that are 0.
@@ -642,8 +651,8 @@ class UnitFormat @JvmOverloads constructor(
                 )
                 isEmpty = false
             }
-            val seconds = duration.toSecondsPart()
-            if (seconds > 0 || (!useMillis && isEmpty)) {
+            val seconds = duration.toSecondsPart() + if (useMillis) 0.0 else duration.toMillisPart() * 0.001
+            if (seconds > 0) {
                 if (!isEmpty) {
                     component = component.append(Component.text(" "))
                 }
