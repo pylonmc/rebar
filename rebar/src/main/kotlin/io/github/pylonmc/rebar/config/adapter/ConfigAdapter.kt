@@ -9,6 +9,7 @@ import net.kyori.adventure.sound.Sound
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
 import org.bukkit.Registry
+import org.bukkit.util.Vector
 import org.joml.*
 import java.lang.reflect.Type
 import java.util.*
@@ -88,6 +89,11 @@ interface ConfigAdapter<T> {
             val list = (it as List<*>).filterIsInstance<Double>()
             check(list.size == 3) { "List must be of size 3" }
             Vector3d(list[0], list[1], list[2])
+        }
+        @JvmField val BUKKIT_VECTOR = ConfigAdapter {
+            val list = (it as List<*>).filterIsInstance<Double>()
+            check(list.size == 3) { "List must be of size 3" }
+            Vector(list[0], list[1], list[2])
         }
 
         /**
