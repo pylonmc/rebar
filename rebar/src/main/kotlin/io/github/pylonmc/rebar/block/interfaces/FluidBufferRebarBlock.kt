@@ -4,8 +4,8 @@ import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.event.RebarBlockDeserializeEvent
 import io.github.pylonmc.rebar.event.RebarBlockSerializeEvent
 import io.github.pylonmc.rebar.event.RebarBlockUnloadEvent
+import io.github.pylonmc.rebar.fluid.FluidManager
 import io.github.pylonmc.rebar.fluid.RebarFluid
-import io.github.pylonmc.rebar.util.FLUID_EPSILON
 import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -114,7 +114,7 @@ interface FluidBufferRebarBlock : FluidRebarBlock {
      */
     @ApiStatus.NonExtendable
     fun canSetFluid(fluid: RebarFluid, amount: Double): Boolean =
-        fluid in fluidBuffers && amount >= 0 && amount <= fluidData(fluid).capacity + FLUID_EPSILON
+        fluid in fluidBuffers && amount >= 0 && amount <= fluidData(fluid).capacity + FluidManager.EPSILON
 
     /**
      * Sets a fluid buffer only if the new amount of fluid is greater
