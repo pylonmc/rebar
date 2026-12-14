@@ -6,6 +6,7 @@ import io.github.pylonmc.rebar.event.RebarBlockSerializeEvent
 import io.github.pylonmc.rebar.event.RebarBlockUnloadEvent
 import io.github.pylonmc.rebar.fluid.FluidManager
 import io.github.pylonmc.rebar.fluid.RebarFluid
+import io.github.pylonmc.rebar.recipe.ingredient.FluidWithAmount
 import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -141,6 +142,15 @@ interface FluidBufferRebarBlock : FluidRebarBlock {
     fun addFluid(fluid: RebarFluid, amount: Double): Boolean {
         return setFluid(fluid, fluidData(fluid).amount + amount)
     }
+
+    /**
+     * Adds to a fluid buffer only if the new amount of fluid is greater
+     * than or equal to zero and fits in the buffer.
+     *
+     * @return true only if the buffer was added to successfully
+     */
+    @ApiStatus.NonExtendable
+    fun addFluid(fluidWithAmount: FluidWithAmount): Boolean = addFluid(fluidWithAmount.fluid, fluidWithAmount.amount)
 
     /**
      * Removes from a fluid buffer only if the new amount of fluid is greater
