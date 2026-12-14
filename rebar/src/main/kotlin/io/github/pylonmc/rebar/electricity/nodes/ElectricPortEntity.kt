@@ -154,6 +154,6 @@ class ElectricPortEntity : RebarEntity<ItemDisplay>, RemoveRebarEntityHandler, L
         @JvmField
         val KEY = rebarKey("electric_port")
 
-        const val SCALE = 0.19
+        const val SCALE = 0.178
     }
 }

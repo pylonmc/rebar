@@ -20,7 +20,6 @@ import io.github.pylonmc.rebar.util.Either
 import io.github.pylonmc.rebar.util.minus
 import io.github.pylonmc.rebar.util.rebarKey
 import net.kyori.adventure.text.Component
-import org.bukkit.Bukkit
 import org.bukkit.FluidCollisionMode
 import org.bukkit.GameMode
 import org.bukkit.Location
@@ -85,7 +84,7 @@ class WireEntity : RebarEntity<ItemDisplay>, RemoveRebarEntityHandler, Interacta
 
     fun setWireItem(wireItem: WireRebarItem) {
         this.wire = (wireItem as RebarItem).schema
-        entity.setItemStack(ItemStackBuilder.of(wireItem.displayMaterial).addCustomModelDataString("wire").build())
+        entity.setItemStack(ItemStackBuilder.of(wireItem.displayMaterial).addCustomModelDataString("${wire.key}/wire").build())
     }
 
     val isHeldByPlayer: Boolean get() = otherEnd is Either.Left
