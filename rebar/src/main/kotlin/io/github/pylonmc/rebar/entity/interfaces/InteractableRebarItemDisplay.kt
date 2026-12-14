@@ -22,8 +22,9 @@ import org.bukkit.event.block.Action
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.world.WorldLoadEvent
 import org.jetbrains.annotations.ApiStatus
-import org.joml.Matrix4fc
-import org.joml.Vector3fc
+import org.joml.Matrix4d
+import org.joml.Matrix4dc
+import org.joml.Vector3dc
 import java.lang.ref.WeakReference
 import java.util.*
 import java.util.concurrent.ThreadLocalRandom
@@ -42,10 +43,10 @@ interface InteractableRebarItemDisplay : BinaryBvhTree.Element {
     val entity: ItemDisplay
 
     @get:ApiStatus.NonExtendable
-    override val boundingBoxTransform: Matrix4fc get() = boxes[entity.uniqueId]!!
+    override val boundingBoxTransform: Matrix4dc get() = boxes[entity.uniqueId]!!
 
     @get:ApiStatus.NonExtendable
-    override val position: Vector3fc get() = positions[entity.uniqueId]!!
+    override val position: Vector3dc get() = positions[entity.uniqueId]!!
 
     /**
      * Call when the transformation or location of the entity has changed, in order to notify the interaction system about it
@@ -53,9 +54,9 @@ interface InteractableRebarItemDisplay : BinaryBvhTree.Element {
     @ApiStatus.NonExtendable
     fun notifyTransformUpdated() {
         val id = entity.uniqueId
-        val entityTransform = entity.transformation.toMatrix()
+        val entityTransform = Matrix4d(entity.transformation.toMatrix())
         val transformChanged = entityTransform != boundingBoxTransform
-        val entityPosition = entity.location.toVector().toVector3f()
+        val entityPosition = entity.location.toVector().toVector3d()
         var world = worlds[id]!!
         val positionChanged = entityPosition != position || entity.world != world
 
@@ -76,8 +77,8 @@ interface InteractableRebarItemDisplay : BinaryBvhTree.Element {
     companion object : Listener {
         private val trees = WeakHashMap<World, ReadWriteLockableReference<BinaryBvhTree<InteractableRebarItemDisplay>>>()
 
-        private val boxes = mutableMapOf<UUID, Matrix4fc>()
-        private val positions = mutableMapOf<UUID, Vector3fc>()
+        private val boxes = mutableMapOf<UUID, Matrix4dc>()
+        private val positions = mutableMapOf<UUID, Vector3dc>()
         private val worlds = mutableMapOf<UUID, World>()
 
         /**
@@ -85,7 +86,7 @@ interface InteractableRebarItemDisplay : BinaryBvhTree.Element {
          * length equal to [direction]
          */
         @JvmStatic
-        fun getClosestIntersectedEntity(world: World, origin: Vector3fc, direction: Vector3fc):Pair<InteractableRebarItemDisplay, Vector3fc>? {
+        fun getClosestIntersectedEntity(world: World, origin: Vector3dc, direction: Vector3dc): Pair<InteractableRebarItemDisplay, Vector3dc>? {
             val tree = trees[world] ?: return null
             return tree.read { it.getClosestIntersection(origin, direction) }
         }
@@ -105,9 +106,9 @@ interface InteractableRebarItemDisplay : BinaryBvhTree.Element {
             val entity = event.rebarEntity as? InteractableRebarItemDisplay ?: return
             val world = entity.entity.world
             val id = entity.entity.uniqueId
-            boxes[id] = entity.entity.transformation.toMatrix()
+            boxes[id] = Matrix4d(entity.entity.transformation.toMatrix())
             worlds[id] = world
-            positions[id] = entity.entity.location.toVector().toVector3f()
+            positions[id] = entity.entity.location.toVector().toVector3d()
             trees[world]!!.write { it.get().insert(entity) }
         }
 
