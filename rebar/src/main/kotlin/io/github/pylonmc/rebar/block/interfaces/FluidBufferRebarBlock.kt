@@ -46,7 +46,7 @@ interface FluidBufferRebarBlock : FluidRebarBlock {
      */
     val buffers: Set<RebarFluid>
         @ApiStatus.NonExtendable
-        get() = fluidBuffers.keys
+        get() = Collections.unmodifiableSet(fluidBuffers.keys)
 
     /**
      * Creates a fluid buffer with the specified fluid type and capacity
