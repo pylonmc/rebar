@@ -1026,14 +1026,14 @@ fun xyz.xenondevs.invui.inventory.Inventory.consumeItem(slot: Int, amount: Int =
 }
 
 /**
- * Consumes the item in the inventory and handles all the constant remainder operations, supressing any event handlers
+ * Consumes the item in the inventory and handles all the constant remainder operations, consuming with a [MachineUpdateReason]
  *
  * @see subtract
  */
 @JvmOverloads
-fun xyz.xenondevs.invui.inventory.Inventory.consumeItemSuppressed(slot: Int, amount: Int = 1, replaceUseRemainder: Boolean = true) {
+fun xyz.xenondevs.invui.inventory.Inventory.consumeItemMachine(slot: Int, amount: Int = 1, replaceUseRemainder: Boolean = true) {
     val item = getItem(slot) ?: return
-    setItem(UpdateReason.SUPPRESSED, slot, item.subtract(amount, replaceUseRemainder))
+    setItem(MachineUpdateReason, slot, item.subtract(amount, replaceUseRemainder))
 }
 
 /**
