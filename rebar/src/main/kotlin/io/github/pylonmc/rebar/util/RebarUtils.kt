@@ -1033,7 +1033,7 @@ fun xyz.xenondevs.invui.inventory.Inventory.consumeItem(slot: Int, amount: Int =
 @JvmOverloads
 fun xyz.xenondevs.invui.inventory.Inventory.consumeItemMachine(slot: Int, amount: Int = 1, replaceUseRemainder: Boolean = true) {
     val item = getItem(slot) ?: return
-    setItem(MachineUpdateReason, slot, item.subtract(amount, replaceUseRemainder))
+    setItem(MachineUpdateReason(), slot, item.subtract(amount, replaceUseRemainder))
 }
 
 /**
