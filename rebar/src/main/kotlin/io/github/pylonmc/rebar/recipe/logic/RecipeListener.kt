@@ -189,7 +189,6 @@ internal object RebarRecipeListener : Listener {
         val matchedRecipe = RecipeMatchingService.matchCookingRecipe(rebarType, e.source, furnace.inventory.result, originalRecipe)
         if (matchedRecipe != null) {
             e.totalCookTime = matchedRecipe.cookingTime
-            NmsAccessor.instance.setFurnaceRecipeCache(block, matchedRecipe.key)
         }
     }
 
@@ -213,8 +212,7 @@ internal object RebarRecipeListener : Listener {
         }
 
         val block = e.block
-        val blockState = block.getState(false)
-        val result = when(blockState) {
+        val result = when(val blockState = block.getState(false)) {
             is Furnace -> blockState.inventory.result
             is Campfire -> null
             else -> {
@@ -226,9 +224,6 @@ internal object RebarRecipeListener : Listener {
         val matchedRecipe = RecipeMatchingService.matchCookingRecipe(rebarType, e.source, result, originalRecipe)
         if (matchedRecipe != null) {
             e.result = matchedRecipe.result.item.clone()
-            if (blockState is Furnace) {
-                NmsAccessor.instance.setFurnaceRecipeCache(e.block, matchedRecipe.key)
-            }
             return
         }
 
@@ -264,10 +259,7 @@ internal object RebarRecipeListener : Listener {
         val matchedRecipe = RecipeMatchingService.matchCookingRecipe(rebarType, source, result, null)
         if (matchedRecipe == null) {
             e.isCancelled = true
-            return
         }
-
-        NmsAccessor.instance.setFurnaceRecipeCache(block, matchedRecipe.key)
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
