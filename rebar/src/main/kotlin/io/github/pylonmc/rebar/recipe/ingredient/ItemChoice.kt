@@ -27,7 +27,7 @@ class ItemChoice internal constructor(
     @get:JvmSynthetic
     internal val internalChoices: List<InternalItemChoice>,
     val amount: Int,
-) : FluidOrItemChoice {
+) : FluidOrItemChoice, Predicate<ItemStack> {
 
     val exampleItems: List<ItemStack> = internalChoices.map { it.exampleItem.apply { amount = this@ItemChoice.amount } }
 
@@ -54,6 +54,8 @@ class ItemChoice internal constructor(
     fun matches(slot: LogisticSlot)
             = slot.getAmount() >= amount && matchesIgnoringAmount(slot)
 
+    override fun test(stack: ItemStack) = matches(stack)
+
     override fun button() = ItemButton.of(this)
 
     /**
@@ -77,7 +79,7 @@ class ItemChoice internal constructor(
         }
 
         // TODO: Awaiting paper PR to support multiple example stacks.
-        return RecipeChoice.predicateChoice(Predicate { matches(it) }, exampleItems.first())
+        return RecipeChoice.predicateChoice(this, exampleItems.first())
     }
 
     /**
