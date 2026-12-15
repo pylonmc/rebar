@@ -7,10 +7,8 @@ import io.github.pylonmc.rebar.recipe.ingredient.FluidOrItemChoice
 import io.github.pylonmc.rebar.recipe.vanilla.CraftingRebarRecipe
 import io.github.pylonmc.rebar.recipe.vanilla.CookingRebarRecipe
 import io.github.pylonmc.rebar.recipe.vanilla.CraftingInput
-import io.github.pylonmc.rebar.recipe.vanilla.DummyCookingRebarRecipe
 import io.github.pylonmc.rebar.recipe.vanilla.SmithingRebarRecipe
 import io.github.pylonmc.rebar.recipe.vanilla.VanillaRecipeType
-import org.bukkit.Keyed
 import org.bukkit.Material
 import org.bukkit.inventory.BlastingRecipe
 import org.bukkit.inventory.CampfireRecipe
@@ -68,17 +66,10 @@ object RecipeMatchingService {
     @JvmStatic
     fun matchCraftingRecipe(input: CraftingInput, possibleRecipe: Recipe? = null, lastRecipe: CraftingRebarRecipe? = null): CraftingRebarRecipe? {
         if (possibleRecipe != null) {
-            var possibleRebarRecipe = when(possibleRecipe) {
+            val possibleRebarRecipe = when(possibleRecipe) {
                 is ShapedRecipe -> RecipeType.VANILLA_SHAPED.getRecipe(possibleRecipe.key)
                 is ShapelessRecipe -> RecipeType.VANILLA_SHAPELESS.getRecipe(possibleRecipe.key)
                 else -> null
-            }
-
-            if (possibleRebarRecipe == null && possibleRecipe is Keyed) {
-                val dummyRecipe = RecipeType.DUMMY_CRAFTING.getRecipe(possibleRecipe.key)
-                if (dummyRecipe != null) {
-                    possibleRebarRecipe = dummyRecipe.realRecipe
-                }
             }
 
             if (possibleRebarRecipe != null && possibleRebarRecipe.matches(input)) {
@@ -118,20 +109,14 @@ object RecipeMatchingService {
      * @return The matched [CookingRebarRecipe] or null if none was found
      */
     @JvmStatic
-    fun matchCookingRecipe(type: VanillaRecipeType<out CookingRebarRecipe, DummyCookingRebarRecipe>, input: ItemStack?, output: ItemStack?, possibleRecipe: CookingRecipe<*>?, lastRecipe: CookingRebarRecipe? = null): CookingRebarRecipe? {
+    fun matchCookingRecipe(type: VanillaRecipeType<out CookingRebarRecipe>, input: ItemStack?, output: ItemStack?, possibleRecipe: CookingRecipe<*>?, lastRecipe: CookingRebarRecipe? = null): CookingRebarRecipe? {
         if (possibleRecipe != null) {
-            var possibleRebarRecipe = when(possibleRecipe) {
+            val possibleRebarRecipe = when(possibleRecipe) {
                 is CampfireRecipe -> RecipeType.VANILLA_CAMPFIRE.getRecipe(possibleRecipe.key)
                 is FurnaceRecipe -> RecipeType.VANILLA_SMELTING.getRecipe(possibleRecipe.key)
                 is SmokingRecipe -> RecipeType.VANILLA_SMOKING.getRecipe(possibleRecipe.key)
                 is BlastingRecipe -> RecipeType.VANILLA_BLASTING.getRecipe(possibleRecipe.key)
                 else -> null
-            }
-            if (possibleRebarRecipe == null) {
-                val dummyRecipe = RecipeType.DUMMY_COOKING.getRecipe(possibleRecipe.key)
-                if (dummyRecipe != null) {
-                    possibleRebarRecipe = dummyRecipe.realRecipe
-                }
             }
 
             if (possibleRebarRecipe != null && possibleRebarRecipe.matches(input, output)) {
@@ -172,17 +157,10 @@ object RecipeMatchingService {
     @JvmStatic
     fun matchSmithingRecipe(template: ItemStack?, base: ItemStack?, addition: ItemStack?, possibleRecipe: Recipe?, lastRecipe: SmithingRebarRecipe? = null): SmithingRebarRecipe? {
         if (possibleRecipe != null) {
-            var possibleRebarRecipe = when(possibleRecipe) {
+            val possibleRebarRecipe = when(possibleRecipe) {
                 is SmithingTransformRecipe -> RecipeType.VANILLA_SMITHING_TRANSFORM.getRecipe(possibleRecipe.key)
                 is SmithingTrimRecipe -> RecipeType.VANILLA_SMITHING_TRIM.getRecipe(possibleRecipe.key)
                 else -> null
-            }
-
-            if (possibleRebarRecipe == null && possibleRecipe is Keyed) {
-                val dummyRecipe = RecipeType.DUMMY_SMITHING.getRecipe(possibleRecipe.key)
-                if (dummyRecipe != null) {
-                    possibleRebarRecipe = dummyRecipe.realRecipe
-                }
             }
 
             if (possibleRebarRecipe != null && possibleRebarRecipe.matches(template, base, addition)) {
