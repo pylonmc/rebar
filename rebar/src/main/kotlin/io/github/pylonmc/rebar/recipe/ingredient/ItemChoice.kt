@@ -126,9 +126,7 @@ class ItemChoice internal constructor(
         fun addFuzzy(type: ItemTypeWrapper, components: Set<DataComponentType>) = if (components.isEmpty()) {
             addFuzzy(type)
         } else {
-            add(type.createItemStack()) { stack ->
-                type.matches(stack) && stack.hasDefaultComponents(components)
-            }
+            add(type.createItemStack(), PartialDefaultComponentsPredicate(type, components))
         }
 
         /**
@@ -139,9 +137,7 @@ class ItemChoice internal constructor(
         fun addFuzzy(type: ItemTypeWrapper, components: Map<DataComponentType, Any?>) = if (components.isEmpty()) {
             addFuzzy(type)
         } else {
-            add(type.createItemStack()) { stack ->
-                type.matches(stack) && stack.matchesComponents(components)
-            }
+            add(type.createItemStack(), PartialComponentsPredicate(type, components))
         }
 
         /**
@@ -152,9 +148,7 @@ class ItemChoice internal constructor(
         fun addFuzzy(stack: ItemStack) = apply {
             val type = ItemTypeWrapper(stack)
             val components = stack.overriddenComponents(false)
-            add(stack.asOne()) { stack ->
-                type.matches(stack) && stack.matchesComponents(components)
-            }
+            add(stack.asOne(), PartialComponentsPredicate(type, components))
         }
 
         /**
@@ -162,9 +156,7 @@ class ItemChoice internal constructor(
          *
          * Checks that the components of any item being compared are the default ones for this [type].
          */
-        fun addExact(type: ItemTypeWrapper) = add(type.createItemStack()) { stack ->
-            type.matches(stack) && stack.isDefaultComponents
-        }
+        fun addExact(type: ItemTypeWrapper) = add(type.createItemStack(), DefaultComponentsPredicate(type))
 
         /**
          * Matches stacks containing at least [amount] of the given [type].
@@ -175,9 +167,7 @@ class ItemChoice internal constructor(
         fun addExact(type: ItemTypeWrapper, componentsToIgnore: Set<DataComponentType>) = if (componentsToIgnore.isEmpty()) {
             addExact(type)
         } else {
-            add(type.createItemStack()) { stack ->
-                type.matches(stack) && stack.overriddenDataTypes().subtract(componentsToIgnore).isEmpty()
-            }
+            add(type.createItemStack(), NonDefaultComponentsPredicate(type, componentsToIgnore))
         }
 
         /**
@@ -189,14 +179,13 @@ class ItemChoice internal constructor(
         @JvmOverloads
         fun addExact(stack: ItemStack, componentsToIgnore: Set<DataComponentType> = emptySet()) = apply {
             val type = ItemTypeWrapper(stack)
-            val components = stack.overriddenComponents(true).filterKeys { it !in componentsToIgnore }
-            if (components.isEmpty()) {
-                addFuzzy(type)
-            } else {
-                add(stack.asOne()) { stack ->
-                    type.matches(stack) && stack.componentsEqual(components)
-                }
+            if (stack.isDefaultComponents) {
+                addExact(type, componentsToIgnore)
+                return@apply
             }
+
+            val components = stack.overriddenComponents(true).filterKeys { it !in componentsToIgnore }
+            add(stack.asOne(), ExactComponentsPredicate(type, components))
         }
 
         fun build() = ItemChoice(internalChoices, amount)
@@ -205,6 +194,36 @@ class ItemChoice internal constructor(
     private class ItemTypePredicate(val type: ItemTypeWrapper) : Predicate<ItemStack> {
         override fun test(stack: ItemStack): Boolean {
             return type.matches(stack)
+        }
+    }
+
+    private class DefaultComponentsPredicate(val type: ItemTypeWrapper) : Predicate<ItemStack> {
+        override fun test(stack: ItemStack): Boolean {
+            return type.matches(stack) && stack.isDefaultComponents
+        }
+    }
+
+    private class PartialDefaultComponentsPredicate(val type: ItemTypeWrapper, val components: Set<DataComponentType>) : Predicate<ItemStack> {
+        override fun test(stack: ItemStack): Boolean {
+            return type.matches(stack) && stack.hasDefaultComponents(components)
+        }
+    }
+
+    private class NonDefaultComponentsPredicate(val type: ItemTypeWrapper, val componentsToIgnore: Set<DataComponentType>) : Predicate<ItemStack> {
+        override fun test(stack: ItemStack): Boolean {
+            return type.matches(stack) && stack.overriddenDataTypes().subtract(componentsToIgnore).isEmpty()
+        }
+    }
+
+    private class PartialComponentsPredicate(val type: ItemTypeWrapper, val components: Map<DataComponentType, Any?>) : Predicate<ItemStack> {
+        override fun test(stack: ItemStack): Boolean {
+            return type.matches(stack) && stack.matchesComponents(components)
+        }
+    }
+
+    private class ExactComponentsPredicate(val type: ItemTypeWrapper, val components: Map<DataComponentType, Any?>) : Predicate<ItemStack> {
+        override fun test(stack: ItemStack): Boolean {
+            return type.matches(stack) && stack.componentsEqual(components)
         }
     }
 

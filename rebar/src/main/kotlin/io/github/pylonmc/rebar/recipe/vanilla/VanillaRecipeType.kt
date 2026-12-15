@@ -2,6 +2,7 @@ package io.github.pylonmc.rebar.recipe.vanilla
 
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
+import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.recipe.ConfigurableRecipeType
 import io.github.pylonmc.rebar.recipe.ingredient.ItemChoice
 import io.github.pylonmc.rebar.recipe.RebarRecipe
@@ -91,11 +92,12 @@ internal fun RecipeChoice.toItemChoice(): ItemChoice {
         }.build()
 
         is RecipeChoice.PredicateChoice -> ItemChoice.Builder().apply {
-            // possibly also PR to paper to expose the predicate for this choice instead of having to use the test method
-            // which causes a hard reference to the original RecipeChoice
+            // TODO: Update this when the multiple example stacks is merged to use the exposed predicate instead of a lambda against test,
+            //  currently this will get very messy debug wise depending on how back and forth this goes.
 
             // TODO: also possibly support multiple example stacks per one predicate? Soon PredicateChoice will support multiple examples
             // so unless we want to add an internal choice per example stack all with the same predicate, we should probably support multiple examples here too
+
             addPredicate(this@toItemChoice.itemStack, this@toItemChoice::test)
         }.build()
 

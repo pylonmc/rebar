@@ -3,12 +3,11 @@ package io.github.pylonmc.rebar.recipe.vanilla
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.guide.button.ItemButton
+import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.recipe.ingredient.FluidOrItem
-import io.github.pylonmc.rebar.recipe.ingredient.FluidOrItemChoice
 import io.github.pylonmc.rebar.recipe.ingredient.ItemChoice
 import io.github.pylonmc.rebar.util.gui.GuiItems
 import io.github.pylonmc.rebar.util.isSymmetrical
-import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.inventory.*
@@ -181,6 +180,53 @@ data class CraftingRecipeShape private constructor(
     }
 
     companion object {
+        class Builder {
+            private val key = mutableMapOf<Char, ItemChoice?>()
+            private val pattern = mutableListOf<String>()
+
+            fun pattern(vararg lines: String) = apply {
+                pattern.clear()
+                pattern.addAll(lines)
+            }
+
+            fun setIngredient(char: Char, ingredient: ItemChoice?) = apply {
+                key[char] = ingredient
+            }
+
+            fun fuzzyIngredient(char: Char, ingredient: Material) = apply {
+                key[char] = ItemChoice.fuzzy(ItemTypeWrapper(ingredient))
+            }
+
+            fun fuzzyIngredient(char: Char, ingredient: ItemTypeWrapper) = apply {
+                key[char] = ItemChoice.fuzzy(ingredient)
+            }
+
+            fun fuzzyIngredient(char: Char, ingredient: ItemStack) = apply {
+                key[char] = ItemChoice.fuzzy(ingredient)
+            }
+
+            fun exactIngredient(char: Char, ingredient: Material) = apply {
+                key[char] = ItemChoice.exact(ItemTypeWrapper(ingredient))
+            }
+
+            fun exactIngredient(char: Char, ingredient: ItemTypeWrapper) = apply {
+                key[char] = ItemChoice.exact(ingredient)
+            }
+
+            fun exactIngredient(char: Char, ingredient: ItemStack) = apply {
+                key[char] = ItemChoice.exact(ingredient)
+            }
+
+            fun build(): CraftingRecipeShape {
+                return of(key, pattern)
+            }
+        }
+
+        @JvmStatic
+        fun builder(): Builder {
+            return Builder()
+        }
+
         /**
          * Converts a [key] and [pattern] into a [CraftingRecipeShape]
          *
@@ -327,7 +373,8 @@ class ShapedRebarRecipe @JvmOverloads constructor(
                 FluidOrItem.of(recipe.result),
                 recipe.category,
                 recipe.group,
-                recipe.key
+                recipe.key,
+                recipe
             )
         }
     }
