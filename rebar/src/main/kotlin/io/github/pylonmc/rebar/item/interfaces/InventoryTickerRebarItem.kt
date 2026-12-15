@@ -4,6 +4,7 @@ import io.github.pylonmc.rebar.config.RebarConfig
 import io.github.pylonmc.rebar.item.RebarItem
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
+import org.jetbrains.annotations.ApiStatus
 
 /**
  * An item should implement this interface to tick when a player has the item in their inventory
@@ -21,6 +22,10 @@ interface InventoryTickerRebarItem {
      * [onTick] will be called at [baseTickInterval] * [RebarConfig.INVENTORY_TICKER_BASE_RATE]
      */
     val baseTickInterval: Long
+
+    val secondsPerTick: Double
+        @ApiStatus.NonExtendable
+        get() = (baseTickInterval * RebarConfig.INVENTORY_TICKER_BASE_RATE) / 20.0
 
     companion object : Runnable {
         private var count = 0L
