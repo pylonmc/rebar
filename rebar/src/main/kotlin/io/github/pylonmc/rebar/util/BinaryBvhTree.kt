@@ -52,7 +52,7 @@ class BinaryBvhTree<E : BinaryBvhTree.Element> : Collection<E> {
 
                 is Branch -> {
                     val intersectionDist = node.boundingBox.rayIntersection(origin, direction)
-                    if (intersectionDist in 0.0..1.0 && (closest == null || direction * intersectionDist isCloserThan closest!!.second)) {
+                    if (intersectionDist in 0.0..1.0) {
                         closest(node.left)
                         closest(node.right)
                     }
