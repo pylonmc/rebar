@@ -26,6 +26,11 @@ public class TickingBlock extends RebarBlock implements TickingRebarBlock {
     }
 
     @Override
+    public void postInitialise() {
+        setTickInterval(1);
+    }
+
+    @Override
     public void tick() {
         ticks++;
     }
