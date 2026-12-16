@@ -2,6 +2,7 @@ package io.github.pylonmc.rebar.config.adapter
 
 import io.github.pylonmc.rebar.block.BlockTypeWrapper
 import io.github.pylonmc.rebar.fluid.properties.FluidTemperature
+import io.github.pylonmc.rebar.i18n.customMiniMessage
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.util.RandomizedSound
@@ -54,38 +55,41 @@ interface ConfigAdapter<T> {
 
         @JvmField val CONFIG_SECTION = ConfigSectionConfigAdapter
         @JvmField val UUID = UUIDConfigAdapter
-        @JvmField val NAMESPACED_KEY = ConfigAdapter { NamespacedKey.fromString(STRING.convert(it))!! }
+        @JvmField val NAMESPACED_KEY = ConfigAdapter {
+            val string = STRING.convert(it)
+            NamespacedKey.fromString(string) ?: throw IllegalArgumentException("Not a valid namespaced key: $string")
+        }
         @JvmField val MATERIAL = KEYED.fromRegistry(Registry.MATERIAL)
         @JvmField val BLOCK_DATA = ConfigAdapter { Bukkit.createBlockData(STRING.convert(it)) }
         @JvmField val LOCALE = ConfigAdapter { Locale.of(STRING.convert(it)) }
 
         @JvmField val VECTOR_2I = ConfigAdapter {
-            val list = (it as List<*>).filterIsInstance<Int>()
+            val list = LIST.from(INTEGER).convert(it)
             check(list.size == 2) { "List must be of size 2" }
             Vector2i(list[0], list[1])
         }
         @JvmField val VECTOR_2F = ConfigAdapter {
-            val list = (it as List<*>).filterIsInstance<Float>()
+            val list = LIST.from(FLOAT).convert(it)
             check(list.size == 2) { "List must be of size 2" }
             Vector2f(list[0], list[1])
         }
         @JvmField val VECTOR_2D = ConfigAdapter {
-            val list = (it as List<*>).filterIsInstance<Double>()
+            val list = LIST.from(DOUBLE).convert(it)
             check(list.size == 2) { "List must be of size 2" }
             Vector2d(list[0], list[1])
         }
         @JvmField val VECTOR_3I = ConfigAdapter {
-            val list = (it as List<*>).filterIsInstance<Int>()
+            val list = LIST.from(INTEGER).convert(it)
             check(list.size == 3) { "List must be of size 3" }
             Vector3i(list[0], list[1], list[2])
         }
         @JvmField val VECTOR_3F = ConfigAdapter {
-            val list = (it as List<*>).filterIsInstance<Float>()
+            val list = LIST.from(FLOAT).convert(it)
             check(list.size == 3) { "List must be of size 3" }
             Vector3f(list[0], list[1], list[2])
         }
         @JvmField val VECTOR_3D = ConfigAdapter {
-            val list = (it as List<*>).filterIsInstance<Double>()
+            val list = LIST.from(DOUBLE).convert(it)
             check(list.size == 3) { "List must be of size 3" }
             Vector3d(list[0], list[1], list[2])
         }
@@ -150,6 +154,8 @@ interface ConfigAdapter<T> {
 
         @JvmField val BLOCK_TYPE_WRAPPER = KEYED.fromGetter { BlockTypeWrapper(it) }
         @JvmField val BLOCK_TAG = BlockTagConfigAdapter
+
+        @JvmField val MINI_MESSAGE = ConfigAdapter { customMiniMessage.deserialize(STRING.convert(it)) }
         // @formatter:on
 
         private inline fun <reified T : Number> numberAdapter(

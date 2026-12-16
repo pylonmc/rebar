@@ -475,6 +475,9 @@ guide:
     info: "Info"
     machine_recipes: "Machine recipes"
 
+ok: "Ok"
+cancel: "Cancel"
+
 unit:
   prefix:
     quetta:
@@ -637,3 +640,7 @@ unit:
   cycles_per_second:
     one: "cycle per second"
     other: "cycles per second"
+  times:
+    one: "times"
+    other: "times"
+    abbr: "x"

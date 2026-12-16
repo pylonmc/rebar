@@ -6,7 +6,9 @@ import io.github.pylonmc.rebar.block.BlockListener
 import io.github.pylonmc.rebar.block.BlockListener.logEventHandleErr
 import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.block.RebarBlockSchema
+import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.RebarConfig
+import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.event.*
 import io.github.pylonmc.rebar.util.createChildContext
@@ -14,6 +16,7 @@ import io.github.pylonmc.rebar.util.delayTicks
 import io.github.pylonmc.rebar.util.position.position
 import io.github.pylonmc.rebar.util.rebarKey
 import kotlinx.coroutines.*
+import org.bukkit.Keyed
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
@@ -36,7 +39,7 @@ import java.util.*
  * implemented methods for other interfaces error) more than [RebarConfig.ALLOWED_BLOCK_ERRORS] times,
  * the block will be turned into a phantom block.
  */
-interface TickingRebarBlock {
+interface TickingRebarBlock : Keyed {
 
     private val tickingData: TickingBlockData
         get() = tickingBlocks.getOrPut(this) {
@@ -76,6 +79,13 @@ interface TickingRebarBlock {
      */
     fun setTickInterval(tickInterval: Int) {
         tickingData.tickInterval = tickInterval
+    }
+
+    /**
+     * Calls [setTickInterval] with the integer value found in this block's configuration at the key `tick-interval`
+     */
+    fun setTickIntervalFromConfig() {
+        setTickInterval(ConfigSection.fromSettings(key).getOrThrow("tick-interval", ConfigAdapter.INTEGER))
     }
 
     /**

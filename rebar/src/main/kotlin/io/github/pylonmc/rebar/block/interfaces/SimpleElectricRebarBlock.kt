@@ -24,30 +24,7 @@ interface SimpleElectricRebarBlock : ElectricRebarBlock {
      */
     @ApiStatus.NonExtendable
     fun createSimpleElectricPort(type: ElectricNodeType, face: BlockFace, radius: Double) {
-        val node = when (type) {
-            ElectricNodeType.CONNECTOR -> ElectricConnectorNode(
-                "connector_${electricNodes.count { it is ElectricConnectorNode }}",
-                block.position
-            )
-
-            ElectricNodeType.PRODUCER -> ElectricProducerNode(
-                "producer_${electricNodes.count { it is ElectricProducerNode }}",
-                block.position,
-                0.0
-            )
-
-            ElectricNodeType.CONSUMER -> ElectricConsumerNode(
-                "consumer_${electricNodes.count { it is ElectricConsumerNode }}",
-                block.position,
-                0.0
-            )
-
-            ElectricNodeType.ACCEPTOR -> ElectricAcceptorNode(
-                "acceptor_${electricNodes.count { it is ElectricAcceptorNode }}",
-                block.position,
-            )
-        }
-        addElectricPort(ElectricPortSpec(node, face, radius = radius))
+        addElectricPort(ElectricPortSpec(createSimpleElectricNode(type), face, radius = radius))
     }
 
     /**
@@ -55,6 +32,34 @@ interface SimpleElectricRebarBlock : ElectricRebarBlock {
      */
     @ApiStatus.NonExtendable
     fun createSimpleElectricPort(type: ElectricNodeType, face: BlockFace) = createSimpleElectricPort(type, face, 0.5)
+
+    /**
+     * Creates a "default" electric node from the given type, with a name given as specified in the doc for this class
+     */
+    @ApiStatus.NonExtendable
+    fun createSimpleElectricNode(type: ElectricNodeType) = when (type) {
+        ElectricNodeType.CONNECTOR -> ElectricConnectorNode(
+            "connector_${electricNodes.count { it is ElectricConnectorNode }}",
+            block.position
+        )
+
+        ElectricNodeType.PRODUCER -> ElectricProducerNode(
+            "producer_${electricNodes.count { it is ElectricProducerNode }}",
+            block.position,
+            0.0
+        )
+
+        ElectricNodeType.CONSUMER -> ElectricConsumerNode(
+            "consumer_${electricNodes.count { it is ElectricConsumerNode }}",
+            block.position,
+            0.0
+        )
+
+        ElectricNodeType.ACCEPTOR -> ElectricAcceptorNode(
+            "acceptor_${electricNodes.count { it is ElectricAcceptorNode }}",
+            block.position,
+        )
+    }
 
     @ApiStatus.NonExtendable
     override fun <T : ElectricNode> addElectricNode(node: T): T {

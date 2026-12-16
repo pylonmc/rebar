@@ -5,10 +5,7 @@ import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.electricity.nodes.*
 import io.github.pylonmc.rebar.util.rebarKey
 import io.github.pylonmc.rebar.world.storage
-import it.unimi.dsi.fastutil.objects.Object2DoubleMap
-import it.unimi.dsi.fastutil.objects.Object2DoubleOpenHashMap
-import it.unimi.dsi.fastutil.objects.ObjectDoubleMutablePair
-import it.unimi.dsi.fastutil.objects.ObjectDoublePair
+import it.unimi.dsi.fastutil.objects.*
 import org.bukkit.World
 import java.util.PriorityQueue
 import java.util.UUID
@@ -79,11 +76,15 @@ class ElectricNetwork {
      * When called, routes power from producers to consumers and acceptors (respecting the requirements of consumers
      * and the limits of edges), updates the power state of consumers, and calls handlers on producers and acceptors
      * with the amount of power produced/accepted.
+     *
+     * Returns a task to run after all networks have ticked.
      */
-    fun tick() {
+    fun tick(): Runnable {
         // consumer tick
-        if (snapshot == null) {
+        val changed = if (snapshot == null) {
             distributePowerToConsumers()
+        } else {
+            emptyList()
         }
 
         // acceptor tick
@@ -93,17 +94,27 @@ class ElectricNetwork {
 
         distributePowerToAcceptors(remainingPower, disconnectedEdges, edgeLoads)
 
-        // producer tick
-        for ((producer, remaining) in remainingPower) {
-            val taken = (producer.power - remaining) * POWER_ADJUSTMENT
-            if (taken roughlyEquals 0.0) continue // prevent floating point errors from producing phantom power
-            producer.powerTakeHandler.accept(taken)
+        return {
+            for ((producer, remaining) in remainingPower) {
+                val taken = (producer.power - remaining) * POWER_ADJUSTMENT
+                if (taken roughlyEquals 0.0) continue // prevent floating point errors from producing phantom power
+                producer.powerTakeHandler.accept(taken)
+            }
+
+            for (consumer in changed) {
+                consumer.whenPowerChanges.accept(consumer.isPowered)
+            }
         }
     }
 
-    private fun distributePowerToConsumers() {
+    /**
+     * Returns the consumers that have had their power state changed
+     */
+    private fun distributePowerToConsumers(): List<ElectricConsumerNode> {
+        val originalPowers = Object2BooleanOpenHashMap<ElectricConsumerNode>()
         val validConsumers = Object2DoubleOpenHashMap<ElectricConsumerNode>()
         for (consumer in consumers) {
+            originalPowers.put(consumer, consumer.isPowered)
             val power = consumer.requiredPower
             if (power roughlyEquals 0.0) {
                 consumer.isPowered = true
@@ -124,10 +135,8 @@ class ElectricNetwork {
         var edgeLoads: Object2DoubleMap<Edge> = Object2DoubleOpenHashMap()
         var disconnectedEdges = setOf<Edge>()
         for (consumer in consumers.sortedBy { it.requiredPower }) {
-            // A consumer is all-or-nothing. Its trial routing must not
-            // decrease the authoritative producer surplus until the ENTIRE
-            // required power has been delivered. Otherwise rejected loads
-            // are still billed to producers and starve later consumers.
+            // All-or-nothing consumer admission: trial paths may not debit
+            // real producers until the entire consumer load has been funded.
             val tentativeProducers = sortedProducers.mapTo(mutableListOf()) {
                 ObjectDoubleMutablePair(it.key(), it.valueDouble())
             }
@@ -156,8 +165,7 @@ class ElectricNetwork {
                     val loadResult = calculateLoadOnEdges(path, currentEdgeLoads, min(produced, powerLeft))
                     val powerDelivered = min(loadResult.finalPower, powerLeft)
                     if (powerDelivered roughlyEquals 0.0) {
-                        // A path exists but all its edges may be saturated.
-                        // Do not loop 100,000 times without useful progress.
+                        // Saturated wire or zero-delivery path: never spin.
                         noPath++
                         continue
                     }
@@ -174,14 +182,14 @@ class ElectricNetwork {
                 }
 
                 if (noPath == tentativeProducers.size || !progressed) {
-                    // No usable path (or no progress on a saturated wire).
+                    // No eligible path or no useful power delivered.
                     break
                 }
             }
 
             if (powerLeft roughlyEquals 0.0) {
-                // Only a fully funded consumer commits its temporary
-                // producer deductions and wire usage to this network tick.
+                // Commit the producer deductions only after full funding.
+                // Seggan's later onPowerChange callbacks are preserved.
                 for (i in sortedProducers.indices) {
                     sortedProducers[i].value(tentativeProducers[i].valueDouble())
                 }
@@ -203,6 +211,8 @@ class ElectricNetwork {
             surplusProducers,
             hasUnpoweredConsumers
         )
+
+        return consumers.filter { it.isPowered != originalPowers.getBoolean(it) }
     }
 
     // see https://pylonmc.github.io/documentation/internals/electricity/#consumer-snapshots
@@ -221,18 +231,15 @@ class ElectricNetwork {
     ) {
         if (acceptors.isEmpty() || surplusPower.isEmpty()) return
         check(POWER_ADJUSTMENT > 0.0 && POWER_ADJUSTMENT.isFinite()) {
-            "Electricity tick interval must produce a positive finite energy conversion"
+            "Electricity tick interval must have a positive finite conversion"
         }
 
         var committedEdgeLoads = edgeLoads
-        // An acceptor may repeatedly accept a tiny fraction of each offer.
-        // Bound the number of fair-share rounds rather than monopolizing a
-        // server tick. Unused power remains with the producer.
+        // Bound repeated partial acceptors to 64 fair-share rounds to avoid
+        // monopolizing the main server tick. Unspent energy stays with sources.
         repeat(64) {
             var anyAccepted = false
             for (acceptor in acceptors) {
-                // This is WATTS, not interval energy. Bound each acceptor's
-                // round to a fair fraction of currently unused producer power.
                 var remainingWatts = surplusPower.sumOf { it.valueDouble() } / acceptors.size
                 if (remainingWatts roughlyEquals 0.0) continue
                 for (pair in surplusPower) {
@@ -240,14 +247,15 @@ class ElectricNetwork {
                     val (producer, surplusWatts) = pair
                     if (surplusWatts roughlyEquals 0.0) continue
                     val path = findBestPath(producer, acceptor, disconnectedEdges) ?: continue
-
                     val offeredLoad = calculateLoadOnEdges(
                         path, committedEdgeLoads, min(surplusWatts, remainingWatts)
                     )
                     val offeredWatts = offeredLoad.finalPower
                     if (offeredWatts roughlyEquals 0.0) continue
+
+                    // Rebar's acceptor callback receives interval ENERGY,
+                    // whereas producers and wire capacities are WATTS.
                     val offeredEnergy = offeredWatts * POWER_ADJUSTMENT
-                    // The callback is explicitly interval-scaled ENERGY.
                     val acceptedEnergy = acceptor.handler.onAccept(offeredEnergy)
                     check(acceptedEnergy.isFinite() && acceptedEnergy >= 0.0 &&
                             acceptedEnergy <= offeredEnergy + 1e-6) {
@@ -255,14 +263,14 @@ class ElectricNetwork {
                     }
                     if (acceptedEnergy roughlyEquals 0.0) break
 
-                    // Convert accepted ENERGY back into WATTS before
-                    // deducting producer surplus and accounting for wires.
                     val acceptedWatts = min(acceptedEnergy / POWER_ADJUSTMENT, offeredWatts)
+                    // Account for the accepted fraction of wire load, not
+                    // the offered amount that may have been refused.
                     val committedLoad = calculateLoadOnEdges(
                         path, committedEdgeLoads, acceptedWatts
                     )
                     check(committedLoad.finalPower roughlyEquals acceptedWatts) {
-                        "Electric acceptor receipt exceeds available wire capacity"
+                        "Electric acceptor receipt exceeds wire capacity"
                     }
                     pair.value((surplusWatts - acceptedWatts).coerceAtLeast(0.0))
                     committedEdgeLoads = committedLoad.currents
@@ -433,7 +441,7 @@ class ElectricNetwork {
     }
 }
 
-private infix fun Double.roughlyEquals(other: Double): Boolean = abs(this - other) < 1e-6
+private infix fun Double.roughlyEquals(other: Double): Boolean = abs(this - other) < ElectricityManager.EPSILON
 
 private operator fun <K> ObjectDoublePair<K>.component1(): K = this.key()
 private operator fun ObjectDoublePair<*>.component2(): Double = this.valueDouble()

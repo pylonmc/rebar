@@ -7,6 +7,9 @@ import org.bukkit.Registry
 import org.bukkit.Tag
 import org.bukkit.block.Block
 import org.bukkit.block.data.BlockData
+import org.jetbrains.annotations.Contract
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.contract
 
 // TODO maybe switch MultiblockComponent to use this?
 class BlockChoice private constructor(
@@ -14,7 +17,11 @@ class BlockChoice private constructor(
     val rebarBlocks: Set<NamespacedKey>,
 ) {
 
-    fun matches(block: Block): Boolean {
+    @OptIn(ExperimentalContracts::class)
+    @Contract("null -> false")
+    fun matches(block: Block?): Boolean {
+        contract { returns(true) implies (block != null) }
+        if (block == null) return false
         val rebarBlock = BlockStorage.get(block)
         if (rebarBlock != null) return rebarBlock.key in rebarBlocks
         val blockData = block.blockData
