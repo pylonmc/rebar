@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - master
-      - fix/rebar047-electricity-conservation-20261215
     paths:
       - 'rebar/**'
       - 'test/**'
