@@ -100,6 +100,7 @@ public class RebarTest extends JavaPlugin implements RebarAddon {
         tests.add(new MergeElectricNetworkTest());
         tests.add(new SeriesConsumerElectricNetworkTest());
         tests.add(new AcceptorElectricNetworkTest());
+        tests.add(new EnergyConservationElectricNetworkTest());
 
         tests.add(new BinaryBvhTreeTest());
 
