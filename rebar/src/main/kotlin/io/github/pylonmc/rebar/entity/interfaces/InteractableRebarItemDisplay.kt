@@ -17,6 +17,7 @@ import org.bukkit.World
 import org.bukkit.entity.ItemDisplay
 import org.bukkit.event.Event
 import org.bukkit.event.EventHandler
+import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.block.Action
 import org.bukkit.event.player.PlayerInteractEvent
@@ -111,7 +112,7 @@ interface InteractableRebarItemDisplay : BinaryBvhTree.Element {
             trees[world]!!.write { it.get().insert(entity) }
         }
 
-        @EventHandler
+        @EventHandler(priority = EventPriority.MONITOR)
         private fun onRebarEntityRemove(event: RebarEntityRemoveEvent) {
             val entity = event.rebarEntity as? InteractableRebarItemDisplay ?: return
             val world = entity.entity.world
@@ -122,7 +123,7 @@ interface InteractableRebarItemDisplay : BinaryBvhTree.Element {
             positions.remove(id)
         }
 
-        @EventHandler
+        @EventHandler(priority = EventPriority.MONITOR)
         private fun onRebarEntityUnload(event: RebarEntityUnloadEvent) {
             val entity = event.rebarEntity as? InteractableRebarItemDisplay ?: return
             val world = entity.entity.world

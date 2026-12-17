@@ -176,10 +176,10 @@ class WireEntity : RebarEntity<ItemDisplay>, RemoveRebarEntityHandler, Interacta
 
         if (otherEnd != null) {
             val pdc = entity.persistentDataContainer
-            pdc.set(portKey, port.node.id)
+            pdc.set(portKey, port.nodeId)
             pdc.set(portLocKey, port.location)
 
-            pdc.set(otherEndKey, otherEnd.node.id)
+            pdc.set(otherEndKey, otherEnd.nodeId)
             pdc.set(otherEndLocKey, otherEnd.location)
 
             pdc.set(itemKey, wire)
@@ -252,7 +252,7 @@ class WireEntity : RebarEntity<ItemDisplay>, RemoveRebarEntityHandler, Interacta
         TOO_LONG(Component.translatable("rebar.message.wiring.too_long", RebarArgument.of("blocks", RebarConfig.WIRING_MAX_LENGTH)))
     }
 
-    class ConnectedPort(private val nodeId: UUID, val location: Location) {
+    class ConnectedPort(val nodeId: UUID, val location: Location) {
         constructor(node: ElectricNode, location: Location) : this(node.id, location)
         val node by lazy { ElectricityManager.getNodeById(nodeId)!! }
     }
