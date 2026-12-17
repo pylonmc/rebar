@@ -6,20 +6,17 @@ import io.github.pylonmc.rebar.logistics.slot.LogisticSlot
 import io.github.pylonmc.rebar.recipe.logic.RebarRecipeListener
 import io.github.pylonmc.rebar.recipe.logic.RecipeMatchingService
 import io.github.pylonmc.rebar.recipe.vanilla.BukkitRebarRecipe
-import io.github.pylonmc.rebar.recipe.vanilla.DummyBukkitRebarRecipe
 import io.github.pylonmc.rebar.util.componentsEqual
 import io.github.pylonmc.rebar.util.hasDefaultComponents
 import io.github.pylonmc.rebar.util.isDefaultComponents
 import io.github.pylonmc.rebar.util.matchesComponents
 import io.github.pylonmc.rebar.util.overriddenComponents
 import io.github.pylonmc.rebar.util.overriddenDataTypes
-import io.papermc.paper.block.BlockPredicate.predicate
 import io.papermc.paper.datacomponent.DataComponentType
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.RecipeChoice
 import org.jetbrains.annotations.Contract
 import java.util.function.Predicate
-
 
 /**
  * Represents an item being used in a recipe.
@@ -30,18 +27,15 @@ class ItemChoice internal constructor(
     @get:JvmSynthetic
     internal val internalChoices: List<InternalItemChoice>,
     val amount: Int,
-) : FluidOrItemChoice {
+) : FluidOrItemChoice, Predicate<ItemStack> {
 
-    val representativeItems: List<ItemStack> = internalChoices.map { it.representativeItem.apply { amount = this@ItemChoice.amount } }
+    val exampleItems: List<ItemStack> = internalChoices.map { it.exampleItem.apply { amount = this@ItemChoice.amount } }
 
     internal class InternalItemChoice(
-        val wrapper: ItemTypeWrapper,
-        val predicate: Predicate<ItemStack>? = null,
-        var representativeItem: ItemStack = wrapper.createItemStack()
+        val exampleItem: ItemStack,
+        val predicate: Predicate<ItemStack>,
     ) {
-        fun matches(stack: ItemStack?): Boolean
-                = stack != null && wrapper.matches(stack) && predicate?.test(stack) ?: true
-
+        fun matches(stack: ItemStack?): Boolean = stack != null && predicate.test(stack)
         fun matches(slot: LogisticSlot) = matches(slot.getItemStack())
     }
 
@@ -60,6 +54,8 @@ class ItemChoice internal constructor(
     fun matches(slot: LogisticSlot)
             = slot.getAmount() >= amount && matchesIgnoringAmount(slot)
 
+    override fun test(stack: ItemStack) = matches(stack)
+
     override fun button() = ItemButton.of(this)
 
     /**
@@ -77,36 +73,13 @@ class ItemChoice internal constructor(
             return RecipeChoice.empty()
         }
 
-        val allUnmodifiedMaterials = internalChoices.all { it.wrapper is ItemTypeWrapper.Vanilla && it.predicate == null }
+        val allUnmodifiedMaterials = internalChoices.all { it.predicate is ItemTypePredicate && it.predicate.type is ItemTypeWrapper.Vanilla }
         if (allUnmodifiedMaterials) {
-            return RecipeChoice.MaterialChoice(internalChoices.map { (it.wrapper as ItemTypeWrapper.Vanilla).material })
+            return RecipeChoice.MaterialChoice(internalChoices.map { ((it.predicate as ItemTypePredicate).type as ItemTypeWrapper.Vanilla).material })
         }
 
-        // TODO: see if we can PR to paper to allow multiple example stacks with predicateChoice, for now going to use exactChoice still
-        return RecipeChoice.exactChoice(representativeItems)
-    }
-
-    /**
-     * Returns a [RecipeChoice] for use in a [DummyBukkitRebarRecipe]
-     *
-     * This is an intentionally simplified choice so vanilla minecraft can always match against it
-     * even when the [representative recipe choice][toRepresentativeRecipeChoice] cannot be matched
-     * when its [ItemChoice] can be.
-     *
-     * After vanilla minecraft matches against this [RecipeChoice] we take over and correct
-     * it using the [ItemChoice].
-     *
-     * @see RecipeMatchingService
-     * @see RebarRecipeListener
-     */
-    @JvmSynthetic
-    internal fun toDummyRecipeChoice(): RecipeChoice {
-        return RecipeChoice.MaterialChoice(internalChoices.map {
-            when(val type = it.wrapper) {
-                is ItemTypeWrapper.Vanilla -> type.material
-                is ItemTypeWrapper.Rebar -> type.item.getOriginalTemplate().type
-            }
-        })
+        // TODO: Awaiting paper PR to support multiple example stacks.
+        return RecipeChoice.predicateChoice(this, exampleItems.first())
     }
 
     /**
@@ -121,27 +94,30 @@ class ItemChoice internal constructor(
 
         private fun add(internalChoice: InternalItemChoice) = apply { internalChoices.add(internalChoice) }
 
-        /**
-         * Matches stacks of [type] which match the given [predicate]
-         *
-         * Checks that the components of any item being compared are the default ones for this [type].
-         */
-        private fun add(type: ItemTypeWrapper, predicate: Predicate<ItemStack>? = null) = add(
-            InternalItemChoice(type, predicate)
+        private fun add(exampleItem: ItemStack, predicate: Predicate<ItemStack>) = add(
+            InternalItemChoice(exampleItem, predicate)
         )
 
-        private fun setLastRepresentativeItem(item: ItemStack) = apply {
-            if (internalChoices.isNotEmpty()) {
-                internalChoices.last().representativeItem = item.asOne()
-            }
-        }
+        /**
+         * Matches the stack that passes [predicate], and uses [exampleType] for the example stack.
+         */
+        fun addPredicate(exampleType: ItemTypeWrapper, predicate: Predicate<ItemStack>) = add(
+            InternalItemChoice(exampleType.createItemStack(), predicate)
+        )
+
+        /**
+         * Matches the stack that passes [predicate], and uses [exampleStack] for the example stack.
+         */
+        fun addPredicate(exampleStack: ItemStack, predicate: Predicate<ItemStack>) = add(
+            InternalItemChoice(exampleStack, predicate)
+        )
 
         /**
          * Matches stacks of the given [type].
          *
          * Does not check that the components of any item being compared are the default ones for this [type].
          */
-        fun addFuzzy(type: ItemTypeWrapper) = add(type)
+        fun addFuzzy(type: ItemTypeWrapper) = add(type.createItemStack(), ItemTypePredicate(type))
 
         /**
          * Matches stacks of the given [type].
@@ -152,33 +128,29 @@ class ItemChoice internal constructor(
         fun addFuzzy(type: ItemTypeWrapper, components: Set<DataComponentType>) = if (components.isEmpty()) {
             addFuzzy(type)
         } else {
-            add(type) { stack ->
-                stack.hasDefaultComponents(components)
-            }
+            add(type.createItemStack(), PartialDefaultComponentsPredicate(type, components))
         }
 
         /**
-         * Matches stacks containing at least [amount] of the given [type].
+         * Matches stacks containing at least [amount] of the given [stack].
          *
          * Checks that the provided [components] of any item being compared match the corresponding value.
          */
         fun addFuzzy(type: ItemTypeWrapper, components: Map<DataComponentType, Any?>) = if (components.isEmpty()) {
             addFuzzy(type)
         } else {
-            add(type) { stack ->
-                stack.matchesComponents(components)
-            }
+            add(type.createItemStack(), PartialComponentsPredicate(type, components))
         }
 
         /**
          * Matches stacks containing at least [amount] of the given [stack]'s type
          *
-         * Only checks the provided [stack]'s overriden components of any item being compared
+         * Only checks the provided [stack]'s overridden components of any item being compared
          */
         fun addFuzzy(stack: ItemStack) = apply {
+            val type = ItemTypeWrapper(stack)
             val components = stack.overriddenComponents(false)
-            addFuzzy(ItemTypeWrapper.Companion(stack), components)
-            setLastRepresentativeItem(stack)
+            add(stack.asOne(), PartialComponentsPredicate(type, components))
         }
 
         /**
@@ -186,9 +158,7 @@ class ItemChoice internal constructor(
          *
          * Checks that the components of any item being compared are the default ones for this [type].
          */
-        fun addExact(type: ItemTypeWrapper) = add(type) {
-            stack -> stack.isDefaultComponents
-        }
+        fun addExact(type: ItemTypeWrapper) = add(type.createItemStack(), DefaultComponentsPredicate(type))
 
         /**
          * Matches stacks containing at least [amount] of the given [type].
@@ -199,9 +169,7 @@ class ItemChoice internal constructor(
         fun addExact(type: ItemTypeWrapper, componentsToIgnore: Set<DataComponentType>) = if (componentsToIgnore.isEmpty()) {
             addExact(type)
         } else {
-            add(type) {
-                    stack -> stack.overriddenDataTypes().subtract(componentsToIgnore).isEmpty()
-            }
+            add(type.createItemStack(), NonDefaultComponentsPredicate(type, componentsToIgnore))
         }
 
         /**
@@ -212,18 +180,53 @@ class ItemChoice internal constructor(
          */
         @JvmOverloads
         fun addExact(stack: ItemStack, componentsToIgnore: Set<DataComponentType> = emptySet()) = apply {
-            val components = stack.overriddenComponents(true).filterKeys { it !in componentsToIgnore }
-            if (components.isEmpty()) {
-                addFuzzy(ItemTypeWrapper.Companion(stack))
-            } else {
-                add(ItemTypeWrapper.Companion(stack)) { stack ->
-                    stack.componentsEqual(components)
-                }
-                setLastRepresentativeItem(stack)
+            val type = ItemTypeWrapper(stack)
+            if (stack.isDefaultComponents) {
+                addExact(type, componentsToIgnore)
+                return@apply
             }
+
+            val components = stack.overriddenComponents(true).filterKeys { it !in componentsToIgnore }
+            add(stack.asOne(), ExactComponentsPredicate(type, components))
         }
 
         fun build() = ItemChoice(internalChoices, amount)
+    }
+
+    private class ItemTypePredicate(val type: ItemTypeWrapper) : Predicate<ItemStack> {
+        override fun test(stack: ItemStack): Boolean {
+            return type.matches(stack)
+        }
+    }
+
+    private class DefaultComponentsPredicate(val type: ItemTypeWrapper) : Predicate<ItemStack> {
+        override fun test(stack: ItemStack): Boolean {
+            return type.matches(stack) && stack.isDefaultComponents
+        }
+    }
+
+    private class PartialDefaultComponentsPredicate(val type: ItemTypeWrapper, val components: Set<DataComponentType>) : Predicate<ItemStack> {
+        override fun test(stack: ItemStack): Boolean {
+            return type.matches(stack) && stack.hasDefaultComponents(components)
+        }
+    }
+
+    private class NonDefaultComponentsPredicate(val type: ItemTypeWrapper, val componentsToIgnore: Set<DataComponentType>) : Predicate<ItemStack> {
+        override fun test(stack: ItemStack): Boolean {
+            return type.matches(stack) && stack.overriddenDataTypes().subtract(componentsToIgnore).isEmpty()
+        }
+    }
+
+    private class PartialComponentsPredicate(val type: ItemTypeWrapper, val components: Map<DataComponentType, Any?>) : Predicate<ItemStack> {
+        override fun test(stack: ItemStack): Boolean {
+            return type.matches(stack) && stack.matchesComponents(components)
+        }
+    }
+
+    private class ExactComponentsPredicate(val type: ItemTypeWrapper, val components: Map<DataComponentType, Any?>) : Predicate<ItemStack> {
+        override fun test(stack: ItemStack): Boolean {
+            return type.matches(stack) && stack.componentsEqual(components)
+        }
     }
 
     companion object {
@@ -239,6 +242,18 @@ class ItemChoice internal constructor(
 
         @JvmStatic
         fun builder(): Builder = Builder()
+
+        /**
+         * Matches the stack that passes [predicate], and uses [exampleType] for the example stack.
+         */
+        @JvmStatic
+        fun predicate(exampleType: ItemTypeWrapper, predicate: Predicate<ItemStack>) = builder().addPredicate(exampleType, predicate).build()
+
+        /**
+         * Matches the stack that passes [predicate], and uses [exampleStack] for the example stack.
+         */
+        @JvmStatic
+        fun predicate(exampleStack: ItemStack, predicate: Predicate<ItemStack>) = builder().addPredicate(exampleStack, predicate).build()
 
         /**
          * Matches stacks of the given [type].
@@ -268,7 +283,7 @@ class ItemChoice internal constructor(
         /**
          * Matches stacks containing at least [amount] of the given [stack]'s type
          *
-         * Only checks the provided [stack]'s overriden components of any item being compared
+         * Only checks the provided [stack]'s overridden components of any item being compared
          */
         @JvmStatic
         fun fuzzy(stack: ItemStack) = builder().addFuzzy(stack).build()

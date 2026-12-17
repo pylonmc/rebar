@@ -4,36 +4,17 @@ import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.guide.button.ItemButton
 import io.github.pylonmc.rebar.recipe.ingredient.FluidOrItem
-import io.github.pylonmc.rebar.recipe.ingredient.FluidOrItemChoice
 import io.github.pylonmc.rebar.recipe.ingredient.ItemChoice
-import io.github.pylonmc.rebar.recipe.vanilla.DummyBukkitRebarRecipe.Companion.dummyKey
 import io.github.pylonmc.rebar.util.gui.GuiItems
-import io.github.pylonmc.rebar.util.rebarKey
 import io.papermc.paper.registry.RegistryAccess
 import io.papermc.paper.registry.RegistryKey
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.inventory.ItemStack
-import org.bukkit.inventory.SmithingRecipe
 import org.bukkit.inventory.SmithingTransformRecipe
 import org.bukkit.inventory.SmithingTrimRecipe
 import org.bukkit.inventory.meta.trim.TrimPattern
 import xyz.xenondevs.invui.gui.Gui
-
-/**
- * The dummy form of [SmithingRebarRecipe]
- * @see DummySmithingRecipeType
- * @see DummyBukkitRebarRecipe
- */
-class DummySmithingRebarRecipe(
-    val realRecipe: SmithingRebarRecipe,
-    override val bukkitRecipe: SmithingRecipe
-) : DummyBukkitRebarRecipe {
-    override val inputs = emptyList<FluidOrItemChoice>()
-    override val results = emptyList<FluidOrItem>()
-    override fun display() = null
-    override fun getKey() = bukkitRecipe.key
-}
 
 /**
  * A generic rebar smithing recipe.
@@ -133,16 +114,10 @@ class SmithingTrimRebarRecipe @JvmOverloads constructor(
 }
 
 /**
- * The dummy holder of all [DummySmithingRebarRecipe]
- * @see DummyRecipeType
- */
-object DummySmithingRecipeType : DummyRecipeType<DummySmithingRebarRecipe>(rebarKey("dummy_smithing"))
-
-/**
  * Key: `minecraft:smithing_transform`
  * @see SmithingTransformRebarRecipe
  */
-object SmithingTransformRecipeType : VanillaRecipeType<SmithingTransformRebarRecipe, DummySmithingRebarRecipe>("smithing_transform", DummySmithingRecipeType) {
+object SmithingTransformRecipeType : VanillaRecipeType<SmithingTransformRebarRecipe>("smithing_transform") {
     override fun loadRecipe(key: NamespacedKey, section: ConfigSection): SmithingTransformRebarRecipe {
         val template = section.getOrThrow("template", ConfigAdapter.ITEM_CHOICE)
         val base = section.getOrThrow("base", ConfigAdapter.ITEM_CHOICE)
@@ -151,25 +126,13 @@ object SmithingTransformRecipeType : VanillaRecipeType<SmithingTransformRebarRec
         val copyData = section.get("copydata", ConfigAdapter.BOOLEAN, true)
         return SmithingTransformRebarRecipe(template, base, addition, result, copyData, key)
     }
-
-    override fun createDummyRecipeFor(recipe: SmithingTransformRebarRecipe): DummySmithingRebarRecipe {
-        return DummySmithingRebarRecipe(
-            recipe, SmithingTransformRecipe(
-                dummyKey(recipe.key), recipe.bukkitRecipe.result,
-                recipe.template.toDummyRecipeChoice(),
-                recipe.base.toDummyRecipeChoice(),
-                recipe.addition.toDummyRecipeChoice(),
-                recipe.copyDataComponents
-            )
-        )
-    }
 }
 
 /**
  * Key: `minecraft:smithing_trim`
  * @see SmithingTrimRebarRecipe
  */
-object SmithingTrimRecipeType : VanillaRecipeType<SmithingTrimRebarRecipe, DummySmithingRebarRecipe>("smithing_trim", DummySmithingRecipeType) {
+object SmithingTrimRecipeType : VanillaRecipeType<SmithingTrimRebarRecipe>("smithing_trim") {
     private val TRIM_PATTERN_ADAPTER = ConfigAdapter.KEYED.fromRegistry(
         RegistryAccess.registryAccess().getRegistry(RegistryKey.TRIM_PATTERN)
     )
@@ -180,16 +143,5 @@ object SmithingTrimRecipeType : VanillaRecipeType<SmithingTrimRebarRecipe, Dummy
         val addition = section.getOrThrow("addition", ConfigAdapter.ITEM_CHOICE)
         val pattern = section.getOrThrow("pattern", TRIM_PATTERN_ADAPTER)
         return SmithingTrimRebarRecipe(template, base, addition, pattern, key)
-    }
-
-    override fun createDummyRecipeFor(recipe: SmithingTrimRebarRecipe): DummySmithingRebarRecipe {
-        return DummySmithingRebarRecipe(
-            recipe, SmithingTrimRecipe(
-                dummyKey(recipe.key), recipe.template.toRepresentativeRecipeChoice(),
-                recipe.base.toRepresentativeRecipeChoice(),
-                recipe.addition.toRepresentativeRecipeChoice(),
-                recipe.trimPattern
-            )
-        )
     }
 }
