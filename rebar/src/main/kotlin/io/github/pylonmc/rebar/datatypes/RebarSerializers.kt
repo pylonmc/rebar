@@ -69,6 +69,9 @@ object RebarSerializers {
     val PAIR = PairPersistentDataType
 
     @JvmField
+    val BIG_DECIMAL = BigDecimalPersistentDataType
+
+    @JvmField
     val NAMESPACED_KEY = NamespacedKeyPersistentDataType
 
     @JvmField
