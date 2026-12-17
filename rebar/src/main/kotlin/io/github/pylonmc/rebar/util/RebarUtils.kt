@@ -635,6 +635,20 @@ fun findClosestPointToOtherPointOnLine(p: Vector3f, p1: Vector3f, d1: Vector3f):
 }
 
 /**
+ * @param p The point
+ * @param p1 The starting point of the line
+ * @param d1 The direction of the line
+ *
+ * @return Supposing the equation of the line is p1 + t*d1, returns the t representing the closest point
+ *
+ * @see <a href="https://math.stackexchange.com/questions/1905533/find-perpendicular-distance-from-point-to-line-in-3d">https://math.stackexchange.com/questions/1905533/find-perpendicular-distance-from-point-to-line-in-3d</a>
+ */
+fun findClosestPointToOtherPointOnLine(p: Vector3d, p1: Vector3d, d1: Vector3d): Double {
+    val v = Vector3d(p).sub(p1)
+    return Vector3d(v).dot(d1)
+}
+
+/**
  * Unidirectional, meaning if the closest point is 'behind' the starting point, returns the distance
  * from the starting point.
  *
