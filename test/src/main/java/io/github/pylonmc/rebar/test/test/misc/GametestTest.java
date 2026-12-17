@@ -17,6 +17,7 @@ public class GametestTest extends GameTest {
                     test.getWorld().spawn(test.location(1.5, 0, 1), Chicken.class);
                     test.succeedWhen(() -> !test.entityInBounds((entity) -> entity.getType() == EntityType.CHICKEN));
                 })
+                .tickSprint(true)
                 .build());
     }
 }

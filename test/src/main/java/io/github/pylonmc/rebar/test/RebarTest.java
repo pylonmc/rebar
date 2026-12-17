@@ -24,6 +24,8 @@ import io.github.pylonmc.rebar.test.util.TestUtil;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -32,11 +34,18 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import lombok.Getter;
 import lombok.experimental.Accessors;
+import lombok.extern.slf4j.Slf4j;
 import org.bukkit.*;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 
-public class RebarTest extends JavaPlugin implements RebarAddon {
+import javax.inject.Inject;
+
+@Slf4j
+public class RebarTest extends JavaPlugin implements RebarAddon, Listener {
     @Accessors(fluent = true)
     @Getter
     private static RebarTest instance;
@@ -142,6 +151,7 @@ public class RebarTest extends JavaPlugin implements RebarAddon {
 
         // Tests must be initialised on main thread
         List<Test> tests = TestUtil.runSync(RebarTest::initTests).join();
+        int totalTests = tests.size();
 
         String testMask = System.getenv("TEST_MASK");
         if (testMask != null) {
@@ -150,6 +160,10 @@ public class RebarTest extends JavaPlugin implements RebarAddon {
             tests.removeIf(test -> !mask.matcher(test.getKey().toString()).matches());
         }
 
+        logger.info("[ ===== STARTING TESTS ===== ]");
+        logger.info("%s/%s TESTS TO RUN".formatted(tests.size(), totalTests));
+
+        Instant start = Instant.now();
         List<TestResult> results = tests.stream()
                 .map(Test::start)
                 .toList();
@@ -162,18 +176,12 @@ public class RebarTest extends JavaPlugin implements RebarAddon {
                 .filter(r -> !r.success())
                 .map(TestResult::key)
                 .toList();
+        Instant end = Instant.now();
 
 
         logger.info("[ ===== TEST SUMMARY ===== ]");
         logger.info("%s/%s TESTS PASSED"
                 .formatted(succeeded.size(), succeeded.size() + failed.size()));
-
-        if (failed.isEmpty()) {
-            long totalTimeTakenMillis = results.stream()
-                    .mapToLong(TestResult::timeTakenMillis)
-                    .sum();
-            logger.info("TIME TAKEN: %dms".formatted(totalTimeTakenMillis));
-        }
 
         if (!failed.isEmpty()) {
             String failedString = failed.stream()
@@ -183,6 +191,8 @@ public class RebarTest extends JavaPlugin implements RebarAddon {
 
             communicateFailure();
         }
+
+        logger.info("TOTAL TIME TAKEN: %dms".formatted(Duration.between(start, end).toMillis()));
 
         if (!MANUAL_SHUTDOWN) {
             logger.info("Testing complete; shutting down server...");
@@ -202,6 +212,7 @@ public class RebarTest extends JavaPlugin implements RebarAddon {
     @Override
     public void onEnable() {
         registerWithRebar();
+        getServer().getPluginManager().registerEvents(this, this);
 
         getLogger().info("Test addon enabled!");
 
@@ -214,6 +225,16 @@ public class RebarTest extends JavaPlugin implements RebarAddon {
         ElectricityManager.dontAutoTickNetworks(true);
 
         TestUtil.runAsync(RebarTest::run, 1);
+    }
+
+    @EventHandler
+    public void onWorldLoad(WorldLoadEvent event) {
+        event.getWorld().setGameRule(GameRules.SPAWN_MOBS, false);
+        event.getWorld().setGameRule(GameRules.SPAWN_PATROLS, false);
+        event.getWorld().setGameRule(GameRules.SPAWN_MONSTERS, false);
+        event.getWorld().setGameRule(GameRules.SPAWN_WANDERING_TRADERS, false);
+        event.getWorld().setGameRule(GameRules.SPAWN_PHANTOMS, false);
+        event.getWorld().setGameRule(GameRules.SPAWN_WARDENS, false);
     }
 
     @Override

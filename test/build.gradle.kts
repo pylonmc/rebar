@@ -53,6 +53,9 @@ tasks.runServer {
         val archive = project(":rebar").tasks.shadowJar.map { it.archiveFile }.get().get().asFile
         archive.copyTo(pluginFolder.resolve(archive.name), overwrite = true)
 
+        val defaultRunConfigs = project.projectDir.resolve("src/main/resources/run_configs")
+        defaultRunConfigs.copyRecursively(runFolder, overwrite = true)
+
         runFolder.resolve("gametests").deleteRecursively()
     }
     maxHeapSize = "2G"
