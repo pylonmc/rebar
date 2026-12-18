@@ -43,25 +43,24 @@ class BinaryBvhTree<E : BinaryBvhTree.Element> : Collection<E> {
      * @param direction the direction and distance of the ray
      */
     fun getClosestIntersection(origin: Vector3dc, direction: Vector3dc): Pair<E, Vector3dc>? {
-        var closest: Pair<E, Vector3dc>? = null
+        var closest: Pair<E, Double>? = null
 
-        infix fun Vector3dc.isCloserThan(other: Vector3dc) = origin.distanceSquared(this) < origin.distanceSquared(other)
         fun closest(node: TreeNode<E>?) {
             when (node) {
                 null -> {}
 
                 is Branch -> {
                     val intersectionDist = node.boundingBox.rayIntersection(origin, direction)
-                    if (intersectionDist in 0.0..1.0) {
+                    if (intersectionDist in 0.0..1.0 && (closest == null || intersectionDist < closest!!.second)) {
                         closest(node.left)
                         closest(node.right)
                     }
                 }
 
                 is Leaf -> {
-                    val intersection = node.getIntersection(origin, direction)
-                    if (intersection != null && (closest == null || intersection isCloserThan closest!!.second)) {
-                        closest = node.element to intersection
+                    val intersectionDist = node.boundingBox.rayIntersection(origin, direction)
+                    if (intersectionDist in 0.0..1.0 && (closest == null || intersectionDist < closest!!.second)) {
+                        closest = node.element to intersectionDist
                     }
                 }
             }
@@ -69,7 +68,7 @@ class BinaryBvhTree<E : BinaryBvhTree.Element> : Collection<E> {
 
         closest(tree)
 
-        return closest
+        return closest?.let { (element, distance) -> element to origin + (direction * distance) }
     }
 
     /**
