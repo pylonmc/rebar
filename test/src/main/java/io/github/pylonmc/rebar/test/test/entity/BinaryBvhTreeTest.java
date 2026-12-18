@@ -2,9 +2,11 @@ package io.github.pylonmc.rebar.test.test.entity;
 
 import io.github.pylonmc.rebar.test.base.AsyncTest;
 import io.github.pylonmc.rebar.util.BinaryBvhTree;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
+import org.joml.Matrix4d;
+import org.joml.Matrix4dc;
+import org.joml.Vector3d;
+import org.joml.Vector3dc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.offset;
@@ -40,12 +42,12 @@ public class BinaryBvhTreeTest extends AsyncTest {
 //        tree.insert(testElement);
 //
 //        for (int i = 0; i < 10_000; i++) {
-//            tree.insert(element(ThreadLocalRandom.current().nextFloat(1_000), ThreadLocalRandom.current().nextFloat(1_000), ThreadLocalRandom.current().nextFloat(1_000)));
+//            tree.insert(element(ThreadLocalRandom.current().nextdouble(1_000), ThreadLocalRandom.current().nextdouble(1_000), ThreadLocalRandom.current().nextdouble(1_000)));
 //        }
 //        println("Inserted");
 //
 //        long time = System.nanoTime();
-//        assertThat(tree.getClosestIntersection(new Vector3f(0, 0, 0), new Vector3f(0.5f, 0, 0))).isNotNull();
+//        assertThat(tree.getClosestIntersection(new Vector3d(0, 0, 0), new Vector3d(0.5, 0, 0))).isNotNull();
 //        println(System.nanoTime() - time);
 //
 //        time = System.nanoTime();
@@ -53,22 +55,22 @@ public class BinaryBvhTreeTest extends AsyncTest {
 //        println(System.nanoTime() - time);
 //
 //        time = System.nanoTime();
-//        assertThat(tree.getClosestIntersection(new Vector3f(0, 0, 0), new Vector3f(0.5f, 0, 0))).isNotNull();
+//        assertThat(tree.getClosestIntersection(new Vector3d(0, 0, 0), new Vector3d(0.5, 0, 0))).isNotNull();
 //        println(System.nanoTime() - time);
     }
 
     private record TestElement(
-            Vector3f position,
-            Matrix4f boundingBoxTransform
+            Vector3d position,
+            Matrix4d boundingBoxTransform
     ) implements BinaryBvhTree.Element {
 
         @Override
-        public @NonNull Vector3f getPosition() {
+        public @NotNull Vector3dc getPosition() {
             return position;
         }
 
         @Override
-        public @NonNull Matrix4f getBoundingBoxTransform() {
+        public @NotNull Matrix4dc getBoundingBoxTransform() {
             return boundingBoxTransform;
         }
     }
@@ -77,18 +79,18 @@ public class BinaryBvhTreeTest extends AsyncTest {
         return element(0, 0, 0);
     }
 
-    private static TestElement element(float x, float y, float z) {
-        return element(x, y, z, new Matrix4f());
+    private static TestElement element(double x, double y, double z) {
+        return element(x, y, z, new Matrix4d());
     }
 
     private static TestElement element(
-            float x,
-            float y,
-            float z,
-            Matrix4f transform
+            double x,
+            double y,
+            double z,
+            Matrix4d transform
     ) {
         return new TestElement(
-                new Vector3f(x, y, z),
+                new Vector3d(x, y, z),
                 transform
         );
     }
@@ -98,8 +100,8 @@ public class BinaryBvhTreeTest extends AsyncTest {
 
         assertThat(tree.getSize()).isZero();
         assertThat(tree.getClosestIntersection(
-                new Vector3f(0, 0, -5),
-                new Vector3f(0, 0, 10)
+                new Vector3d(0, 0, -5),
+                new Vector3d(0, 0, 10)
         )).isNull();
     }
 
@@ -144,17 +146,17 @@ public class BinaryBvhTreeTest extends AsyncTest {
         tree.insert(element());
 
         var intersections = tree.getClosestIntersection(
-                new Vector3f(0, 0, -2),
-                new Vector3f(0, 0, 4)
+                new Vector3d(0, 0, -2),
+                new Vector3d(0, 0, 4)
         );
 
         assertThat(intersections).isNotNull();
         assertThat(intersections.getSecond().x())
-                .isCloseTo(0f, offset(1e-6f));
+                .isCloseTo(0, offset(1e-6));
         assertThat(intersections.getSecond().y())
-                .isCloseTo(0f, offset(1e-6f));
+                .isCloseTo(0, offset(1e-6));
         assertThat(intersections.getSecond().z())
-                .isCloseTo(-0.5f, offset(1e-6f));
+                .isCloseTo(-0.5, offset(1e-6));
     }
 
     void rayThatMissesElementReturnsNoIntersections() {
@@ -162,8 +164,8 @@ public class BinaryBvhTreeTest extends AsyncTest {
         tree.insert(element());
 
         var intersections = tree.getClosestIntersection(
-                new Vector3f(2, 0, -2),
-                new Vector3f(0, 0, 4)
+                new Vector3d(2, 0, -2),
+                new Vector3d(0, 0, 4)
         );
 
         assertThat(intersections).isNull();
@@ -174,8 +176,8 @@ public class BinaryBvhTreeTest extends AsyncTest {
         tree.insert(element());
 
         var intersections = tree.getClosestIntersection(
-                new Vector3f(0, 0, -2),
-                new Vector3f(0, 0, 1)
+                new Vector3d(0, 0, -2),
+                new Vector3d(0, 0, 1)
         );
 
         assertThat(intersections).isNull();
@@ -186,13 +188,13 @@ public class BinaryBvhTreeTest extends AsyncTest {
         tree.insert(element());
 
         var intersections = tree.getClosestIntersection(
-                new Vector3f(0, 0, -2),
-                new Vector3f(0, 0, 2)
+                new Vector3d(0, 0, -2),
+                new Vector3d(0, 0, 2)
         );
 
         assertThat(intersections).isNotNull();
         assertThat(intersections.getSecond().z())
-                .isCloseTo(-0.5f, offset(1e-6f));
+                .isCloseTo(-0.5, offset(1e-6));
     }
 
     void translatedElementIsIntersectedAtCorrectPosition() {
@@ -200,31 +202,31 @@ public class BinaryBvhTreeTest extends AsyncTest {
         tree.insert(element(0, 0, 5));
 
         var intersections = tree.getClosestIntersection(
-                new Vector3f(0, 0, 0),
-                new Vector3f(0, 0, 10)
+                new Vector3d(0, 0, 0),
+                new Vector3d(0, 0, 10)
         );
 
         assertThat(intersections).isNotNull();
         assertThat(intersections.getSecond().z())
-                .isCloseTo(4.5f, offset(1e-6f));
+                .isCloseTo(4.5, offset(1e-6));
     }
 
     void scaledBoundingBoxIsIntersectedCorrectly() {
         var tree = new BinaryBvhTree<TestElement>();
 
-        var transform = new Matrix4f()
+        var transform = new Matrix4d()
                 .scale(2, 1, 1);
 
         tree.insert(element(0, 0, 0, transform));
 
         var intersections = tree.getClosestIntersection(
-                new Vector3f(-3, 0, 0),
-                new Vector3f(5, 0, 0)
+                new Vector3d(-3, 0, 0),
+                new Vector3d(5, 0, 0)
         );
 
         assertThat(intersections).isNotNull();
         assertThat(intersections.getSecond().x())
-                .isCloseTo(-1f, offset(1e-6f));
+                .isCloseTo(-1, offset(1e-6));
     }
 
     void removeExistingElementReturnsTrue() {
@@ -245,8 +247,8 @@ public class BinaryBvhTreeTest extends AsyncTest {
         tree.remove(element);
 
         assertThat(tree.getClosestIntersection(
-                new Vector3f(0, 0, 0),
-                new Vector3f(0, 0, 10)
+                new Vector3d(0, 0, 0),
+                new Vector3d(0, 0, 10)
         )).isNull();
     }
 
@@ -275,8 +277,8 @@ public class BinaryBvhTreeTest extends AsyncTest {
         assertThat(tree.remove(element)).isTrue();
         assertThat(tree.getSize()).isZero();
         assertThat(tree.getClosestIntersection(
-                new Vector3f(0, 0, -2),
-                new Vector3f(0, 0, 4)
+                new Vector3d(0, 0, -2),
+                new Vector3d(0, 0, 4)
         )).isNull();
     }
 
@@ -285,17 +287,17 @@ public class BinaryBvhTreeTest extends AsyncTest {
         tree.insert(element());
 
         var intersections = tree.getClosestIntersection(
-                new Vector3f(0, 0, 0),
-                new Vector3f(0, 0, 2)
+                new Vector3d(0, 0, 0),
+                new Vector3d(0, 0, 2)
         );
 
         assertThat(intersections).isNotNull();
         assertThat(intersections.getSecond().x())
-                .isCloseTo(0f, offset(1e-6f));
+                .isCloseTo(0, offset(1e-6));
         assertThat(intersections.getSecond().y())
-                .isCloseTo(0f, offset(1e-6f));
+                .isCloseTo(0, offset(1e-6));
         assertThat(intersections.getSecond().z())
-                .isCloseTo(0f, offset(1e-6f));
+                .isCloseTo(0, offset(1e-6));
     }
 
     void rayParallelToFaceCanIntersect() {
@@ -303,26 +305,26 @@ public class BinaryBvhTreeTest extends AsyncTest {
         tree.insert(element());
 
         var intersections = tree.getClosestIntersection(
-                new Vector3f(-2, 0, 0),
-                new Vector3f(4, 0, 0)
+                new Vector3d(-2, 0, 0),
+                new Vector3d(4, 0, 0)
         );
 
         assertThat(intersections).isNotNull();
         assertThat(intersections.getSecond().x())
-                .isCloseTo(-0.5f, offset(1e-6f));
+                .isCloseTo(-0.5, offset(1e-6));
     }
 
     void rotatedBoundingBoxCanBeIntersected() {
         var tree = new BinaryBvhTree<TestElement>();
 
-        var transform = new Matrix4f()
-                .rotateZ((float) Math.toRadians(45));
+        var transform = new Matrix4d()
+                .rotateZ((double) Math.toRadians(45));
 
         tree.insert(element(0, 0, 0, transform));
 
         var intersections = tree.getClosestIntersection(
-                new Vector3f(-2, 0, 0),
-                new Vector3f(4, 0, 0)
+                new Vector3d(-2, 0, 0),
+                new Vector3d(4, 0, 0)
         );
 
         assertThat(intersections).isNotNull();
@@ -336,8 +338,8 @@ public class BinaryBvhTreeTest extends AsyncTest {
         tree.insert(element(300, 0, 30));
 
         var intersections = tree.getClosestIntersection(
-                new Vector3f(0, 0, 0),
-                new Vector3f(0, 0, 40)
+                new Vector3d(0, 0, 0),
+                new Vector3d(0, 0, 40)
         );
 
         assertThat(intersections).isNull();
@@ -347,7 +349,7 @@ public class BinaryBvhTreeTest extends AsyncTest {
         var tree = new BinaryBvhTree<TestElement>();
 
         var first = element(0, 0, 0);
-        var second = element(0.75f, 0, 0);
+        var second = element(0.75, 0, 0);
 
         tree.insert(first);
         tree.insert(second);
@@ -356,8 +358,8 @@ public class BinaryBvhTreeTest extends AsyncTest {
         assertThat(tree.getSize()).isOne();
 
         var intersections = tree.getClosestIntersection(
-                new Vector3f(-2, 0, 0),
-                new Vector3f(4, 0, 0)
+                new Vector3d(-2, 0, 0),
+                new Vector3d(4, 0, 0)
         );
 
         assertThat(intersections).isNotNull();

@@ -1,6 +1,8 @@
 package io.github.pylonmc.rebar.util
 
 import org.bukkit.util.Vector
+import org.joml.Vector3d
+import org.joml.Vector3dc
 import org.joml.Vector3f
 import org.joml.Vector3fc
 
@@ -36,3 +38,15 @@ operator fun Vector3f.timesAssign(scalar: Float) { this.mul(scalar) }
 
 operator fun Vector3fc.div(scalar: Float): Vector3fc = this.div(scalar, Vector3f())
 operator fun Vector3f.divAssign(scalar: Float) { this.div(scalar) }
+
+operator fun Vector3dc.plus(other: Vector3dc): Vector3dc = this.add(other, Vector3d())
+operator fun Vector3d.plusAssign(other: Vector3dc) { this.add(other) }
+
+operator fun Vector3dc.minus(other: Vector3dc): Vector3dc = this.sub(other, Vector3d())
+operator fun Vector3d.minusAssign(other: Vector3dc) { this.sub(other) }
+
+operator fun Vector3dc.times(scalar: Double): Vector3dc = this.mul(scalar, Vector3d())
+operator fun Vector3d.timesAssign(scalar: Double) { this.mul(scalar) }
+
+operator fun Vector3dc.div(scalar: Double): Vector3dc = this.div(scalar, Vector3d())
+operator fun Vector3d.divAssign(scalar: Double) { this.div(scalar) }
