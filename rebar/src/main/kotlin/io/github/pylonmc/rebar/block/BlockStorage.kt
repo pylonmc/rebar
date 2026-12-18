@@ -514,6 +514,7 @@ object BlockStorage : Listener {
 
         BlockCullingEngine.remove(block)
         RebarBlockBreakEvent(blockPosition.block, block, context, drops).callEvent()
+        RebarBlockCeaseExistenceEvent(block).callEvent()
 
         val droppedItems = mutableListOf<Item>()
         val dropLocation = block.block.location.add(0.5, 0.1, 0.5)
@@ -600,6 +601,7 @@ object BlockStorage : Listener {
 
         BlockCullingEngine.remove(block)
         RebarBlockBreakEvent(blockPosition.block, block, context, mutableListOf()).callEvent()
+        RebarBlockCeaseExistenceEvent(block).callEvent()
     }
 
     private fun load(world: World, chunk: Chunk): List<RebarBlock> {
@@ -671,6 +673,7 @@ object BlockStorage : Listener {
         for (block in chunkBlocks) {
             BlockCullingEngine.remove(block)
             RebarBlockUnloadEvent(block.block, block).callEvent()
+            RebarBlockCeaseExistenceEvent(block).callEvent()
         }
 
         RebarChunkBlocksUnloadEvent(event.chunk, chunkBlocks.toList()).callEvent()
@@ -689,6 +692,7 @@ object BlockStorage : Listener {
             } else if (block.schema.key.isFromAddon(addon)) {
                 val pdc = RebarBlock.serialize(block, block.block.chunk.persistentDataContainer.adapterContext)
                 RebarBlockUnloadEvent(block.block, block).callEvent()
+                RebarBlockCeaseExistenceEvent(block).callEvent()
                 RebarBlockSchema.schemaCache[block.block.position] = PhantomBlock.schema
                 pdc?.let { PhantomBlock(pdc, block.schema.key, block.block, true) }
             } else {
