@@ -1,6 +1,7 @@
 package io.github.pylonmc.rebar.block.interfaces
 
 import io.github.pylonmc.rebar.block.BlockStorage
+import io.github.pylonmc.rebar.block.BlockTypeWrapper
 import io.github.pylonmc.rebar.block.MultiblockStructure
 import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
@@ -12,10 +13,7 @@ import io.github.pylonmc.rebar.util.position.position
 import io.github.pylonmc.rebar.util.rotateVectorToFace
 import io.github.pylonmc.rebar.waila.Waila
 import io.github.pylonmc.rebar.waila.WailaDisplay
-import org.bukkit.Color
-import org.bukkit.Material
-import org.bukkit.NamespacedKey
-import org.bukkit.Registry
+import org.bukkit.*
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.data.BlockData
@@ -138,16 +136,31 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
                 blockDatas.toList(), listOf()
             )
 
+            @JvmStatic
+            fun ofBlockTypeTag(tag: Tag<BlockTypeWrapper>) = of(tag.values.mapTo(mutableSetOf()) { it.key })
+
+            @JvmStatic
+            fun ofMaterialTag(tag: Tag<Material>) = of(tag.values.mapTo(mutableSetOf()) { it.key })
+
             /**
              * Accepts vanilla keys (`minecraft:grass`) or Rebar keys (`pylon:copper_block`)
              */
             @JvmStatic
-            fun of(vararg keys: NamespacedKey): MultiblockComponent {
+            fun of(keys: Set<NamespacedKey>): MultiblockComponent {
                 val vanilla = keys.filter { it.namespace == "minecraft" }
                     .map { Registry.MATERIAL.getOrThrow(it).createBlockData() }
                 val rebar = keys.filter { it.namespace != "minecraft" }
                 return MultiblockComponent(vanilla, rebar)
             }
+
+            /**
+             * Accepts vanilla keys (`minecraft:grass`) or Rebar keys (`pylon:copper_block`)
+             */
+            @JvmStatic
+            fun of(vararg keys: NamespacedKey) = of(keys.toSet())
+
+            @JvmField
+            val AIR = ofMaterialTag(Tag.AIR)
         }
     }
 
@@ -161,6 +174,14 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
 
     val components: Map<Vector3i, MultiblockComponent>
         get() = structure.components
+
+    /**
+     * Whether the multiblock will override its components' WAILAs with its own. True by default.
+     */
+    @Suppress("INAPPLICABLE_JVM_NAME")
+    @get:JvmName("overrideComponentWailas")
+    val overrideComponentWailas: Boolean
+        get() = true
 
     /**
      * Automatically implemented by RebarBlock
@@ -270,8 +291,10 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
         for ((position, _) in components) {
             removeGhostBlock(getRotatedPosition(position))
         }
-        for (position in components.keys) {
-            Waila.addWailaOverride(getMultiblockBlock(position), this as RebarBlock)
+        if (overrideComponentWailas) {
+            for (position in components.keys) {
+                Waila.addWailaOverride(getMultiblockBlock(position), this as RebarBlock)
+            }
         }
     }
 

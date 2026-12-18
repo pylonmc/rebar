@@ -30,6 +30,7 @@ class RebarRegistry<T : Keyed> : Iterable<T> {
 
     private val keyMapping = mutableMapOf<NamespacedKey, NamespacedKey>()
 
+    @SafeVarargs
     fun register(vararg values: T) {
         for (value in values) {
             val key = value.key
@@ -44,6 +45,7 @@ class RebarRegistry<T : Keyed> : Iterable<T> {
 
     fun register(tag: Tag<T>) = register(*tag.values.toTypedArray())
 
+    @SafeVarargs
     fun unregister(vararg values: T) = unregister(*values.map { it.key }.toTypedArray())
 
     fun unregister(tag: Tag<T>) = unregister(*tag.values.toTypedArray())

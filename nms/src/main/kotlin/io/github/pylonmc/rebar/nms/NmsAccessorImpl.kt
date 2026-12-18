@@ -23,6 +23,7 @@ import io.papermc.paper.datacomponent.PaperDataComponentType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
+import net.minecraft.commands.arguments.EntityArgument
 import net.minecraft.commands.arguments.item.ItemParser
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
@@ -51,6 +52,7 @@ import org.bukkit.NamespacedKey
 import org.bukkit.World
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
+import org.bukkit.command.CommandSender
 import org.bukkit.craftbukkit.CraftEquipmentSlot
 import org.bukkit.craftbukkit.CraftLootTable
 import org.bukkit.craftbukkit.CraftRegistry
@@ -58,6 +60,7 @@ import org.bukkit.craftbukkit.CraftWorld
 import org.bukkit.craftbukkit.block.CraftBlock
 import org.bukkit.craftbukkit.block.CraftBlockEntityState
 import org.bukkit.craftbukkit.block.data.CraftBlockData
+import org.bukkit.craftbukkit.command.VanillaCommandWrapper
 import org.bukkit.craftbukkit.damage.CraftDamageSource
 import org.bukkit.craftbukkit.entity.CraftEntity
 import org.bukkit.craftbukkit.entity.CraftLivingEntity
@@ -82,6 +85,7 @@ import java.lang.invoke.MethodHandles
 import java.lang.reflect.Field
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
+import java.util.function.Function
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.math.max
 import kotlin.math.min
@@ -95,7 +99,7 @@ import net.minecraft.world.item.ItemStack as NmsItemStack
  *
  * @see NmsAccessor
  */
-@Suppress("unused")
+@Suppress("unused", "UnstableApiUsage")
 object NmsAccessorImpl : NmsAccessor {
 
     // We use both the field and the handle because the handle will have significantly better performance
@@ -189,6 +193,7 @@ object NmsAccessorImpl : NmsAccessor {
         for (property in state.block.stateDefinition.properties) {
             @Suppress("UNCHECKED_CAST")
             property as Property<Comparable<Any>>
+            @Suppress("TYPE_MISMATCH_BASED_ON_JAVA_ANNOTATIONS")
             map[property.name] = state.getOptionalValue(property).map(property::getName).orElse("none")
             possibleValues[property.name] = property.possibleValues.size
         }
@@ -374,6 +379,7 @@ object NmsAccessorImpl : NmsAccessor {
     }
 
     fun <T: Any, NMS: Any> convertNmsValue(type: PaperDataComponentType<T, NMS>, nmsValue: Any): T {
+        @Suppress("UNCHECKED_CAST")
         return type.converter.fromVanilla(nmsValue as NMS)
     }
 
@@ -489,5 +495,21 @@ object NmsAccessorImpl : NmsAccessor {
 
     override fun hasNeighborRedstoneSignal(world: World, x: Int, y: Int, z: Int): Boolean {
         return (world as CraftWorld).handle.hasNeighborSignal(BlockPos(x, y, z))
+    }
+
+    override fun targetSelectorToFunction(selector: String): Function<CommandSender, List<Entity>> {
+        val reader = StringReader(selector)
+        val parsed = try {
+            EntityArgument.entities().parse(reader, true, true)
+        } catch (e: CommandSyntaxException) {
+            throw IllegalArgumentException("Could not parse selector: $selector", e)
+        }
+        require(!reader.canRead()) { "Spurious trailing data in selector: $selector" }
+        return { sender -> parsed.findEntities(VanillaCommandWrapper.getListener(sender)).map { it.bukkitEntity } }
+    }
+
+    override fun isRainingAt(position: BlockPosition): Boolean {
+        val nmsWorld = (position.world as CraftWorld).handle
+        return nmsWorld.isRainingAt(BlockPos(position.x, position.y, position.z))
     }
 }

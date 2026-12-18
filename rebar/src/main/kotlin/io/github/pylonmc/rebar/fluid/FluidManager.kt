@@ -8,13 +8,10 @@ import io.github.pylonmc.rebar.event.PreRebarFluidPointConnectEvent
 import io.github.pylonmc.rebar.event.PreRebarFluidPointDisconnectEvent
 import io.github.pylonmc.rebar.event.RebarFluidPointConnectEvent
 import io.github.pylonmc.rebar.event.RebarFluidPointDisconnectEvent
-import io.github.pylonmc.rebar.fluid.FluidManager.unload
-import io.github.pylonmc.rebar.util.FLUID_EPSILON
 import io.github.pylonmc.rebar.util.delayTicks
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import java.util.IdentityHashMap
-import java.util.UUID
+import java.util.*
 import java.util.function.Predicate
 import kotlin.math.min
 
@@ -42,7 +39,9 @@ import kotlin.math.min
  *   first-serve but would also be much less intuitive so probably not a good idea.
  * - Currently not asynchronous, I think parts of this can definitely be made asynchronous
  */
-internal object FluidManager {
+object FluidManager {
+
+    const val EPSILON = 1.0e-6
 
     private class Segment(
         val points: MutableList<VirtualFluidPoint> = mutableListOf(),
@@ -285,7 +284,7 @@ internal object FluidManager {
         for (block in blocks) {
             try {
                 for ((fluid, amount) in block.getSuppliedFluids()) {
-                    if (amount < FLUID_EPSILON) {
+                    if (amount < EPSILON) {
                         // prevent floating point issues supplying tiny amounts of liquid
                         continue
                     }
@@ -313,7 +312,7 @@ internal object FluidManager {
         for (block in blocks) {
             try {
                 val fluidAmountRequested = block.fluidAmountRequested(fluid)
-                if (fluidAmountRequested < FLUID_EPSILON) {
+                if (fluidAmountRequested < EPSILON) {
                     continue
                 }
                 requesters[block] = fluidAmountRequested

@@ -185,6 +185,9 @@ guide:
     fluid_usages: "Fluid usages"
     item_ingredients: "Ingredients"
 
+ok: "Bless"
+cancel: "Forsake"
+
 unit:
   prefix:
     quetta:
@@ -347,3 +350,7 @@ unit:
   cycles_per_second:
     one: "cycle per second"
     other: "cycles per second"
+  times:
+    one: "times"
+    other: "times"
+    abbr: "x"
