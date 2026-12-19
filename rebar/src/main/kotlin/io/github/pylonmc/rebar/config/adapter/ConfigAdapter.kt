@@ -91,7 +91,7 @@ interface ConfigAdapter<T> {
             Vector3d(list[0], list[1], list[2])
         }
         @JvmField val BUKKIT_VECTOR = ConfigAdapter {
-            val list = (it as List<*>).filterIsInstance<Double>()
+            val list = LIST.from(ConfigAdapter.DOUBLE).convert(it)
             check(list.size == 3) { "List must be of size 3" }
             Vector(list[0], list[1], list[2])
         }
