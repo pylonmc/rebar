@@ -3,11 +3,13 @@ package io.github.pylonmc.rebar.block.interfaces
 import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.content.fluid.FluidEndpointDisplay
+import io.github.pylonmc.rebar.event.RebarBlockBreakEvent
 import io.github.pylonmc.rebar.fluid.FluidPointType
 import io.github.pylonmc.rebar.fluid.RebarFluid
 import io.github.pylonmc.rebar.util.IMMEDIATE_FACES
 import io.github.pylonmc.rebar.util.rotateFaceToReference
 import org.bukkit.block.BlockFace
+import org.bukkit.event.EventHandler
 import org.bukkit.inventory.ItemStack
 import org.jetbrains.annotations.MustBeInvokedByOverriders
 
@@ -28,7 +30,7 @@ import org.jetbrains.annotations.MustBeInvokedByOverriders
  * @see FluidBufferRebarBlock
  * @see FluidTankRebarBlock
  */
-interface FluidRebarBlock : EntityHolderRebarBlock, BlockBreakRebarBlockHandler {
+interface FluidRebarBlock : EntityHolderRebarBlock {
 
     fun getFluidPointDisplay(type: FluidPointType, face: BlockFace) =
         getHeldRebarEntity(FluidEndpointDisplay::class.java, getFluidPointName(type, face))
@@ -80,7 +82,7 @@ interface FluidRebarBlock : EntityHolderRebarBlock, BlockBreakRebarBlockHandler 
         = createFluidPoint(type, face, context, allowVerticalFaces, 0.5F)
 
     @MustBeInvokedByOverriders
-    override fun onBlockBreak(drops: MutableList<ItemStack>, context: BlockBreakContext) {
+    fun onBlockBreak(drops: MutableList<ItemStack>, context: BlockBreakContext) {
         val player = (context as? BlockBreakContext.PlayerBreak)?.event?.player
 
         for (face in IMMEDIATE_FACES) {
@@ -143,6 +145,14 @@ interface FluidRebarBlock : EntityHolderRebarBlock, BlockBreakRebarBlockHandler 
             FluidPointType.INPUT -> "fluid_point_input_" + face.name.lowercase()
             FluidPointType.OUTPUT -> "fluid_point_output_" + face.name.lowercase()
             FluidPointType.INTERSECTION -> throw IllegalStateException("You cannot create an intersection point from a fluid block")
+        }
+
+        @EventHandler
+        private fun onBreak(event: RebarBlockBreakEvent) {
+            val block = event.rebarBlock
+            if (block !is FluidRebarBlock) return
+
+            block.onBlockBreak(event.drops, event.context)
         }
     }
 }

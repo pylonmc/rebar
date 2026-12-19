@@ -2,6 +2,7 @@ package io.github.pylonmc.rebar.block.interfaces
 
 import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
+import io.github.pylonmc.rebar.event.RebarBlockBreakEvent
 import io.github.pylonmc.rebar.event.RebarBlockDeserializeEvent
 import io.github.pylonmc.rebar.event.RebarBlockSerializeEvent
 import io.github.pylonmc.rebar.util.rebarKey
@@ -31,7 +32,7 @@ import kotlin.collections.iterator
  * @see VirtualInventory
  * @see GuiRebarBlock
  */
-interface VirtualInventoryRebarBlock : BlockBreakRebarBlockHandler {
+interface VirtualInventoryRebarBlock {
 
     /**
      * A map of inventory names to virtual inventories associated with this block
@@ -39,7 +40,7 @@ interface VirtualInventoryRebarBlock : BlockBreakRebarBlockHandler {
     fun getVirtualInventories(): Map<String, VirtualInventory>
 
     @MustBeInvokedByOverriders
-    override fun onBlockBreak(drops: MutableList<ItemStack>, context: BlockBreakContext) {
+    fun onBlockBreak(drops: MutableList<ItemStack>, context: BlockBreakContext) {
         for (inventory in getVirtualInventories().values) {
             for (item in inventory.items) {
                 item?.let(drops::add)
@@ -54,6 +55,14 @@ interface VirtualInventoryRebarBlock : BlockBreakRebarBlockHandler {
             RebarSerializers.STRING,
             RebarSerializers.LIST.listTypeFrom(RebarSerializers.ITEM_STACK)
         ))
+
+        @EventHandler
+        private fun onBreak(event: RebarBlockBreakEvent) {
+            val block = event.rebarBlock
+            if (block !is VirtualInventoryRebarBlock) return
+
+            block.onBlockBreak(event.drops, event.context)
+        }
 
         @EventHandler
         private fun onDeserialize(event: RebarBlockDeserializeEvent) {
