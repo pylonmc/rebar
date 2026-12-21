@@ -22,6 +22,8 @@ class GameTestConfig(
     val cleanup: Consumer<GameTest>,
     val delayTicks: Long,
     val timeoutTicks: Long,
+    val tickRate: Int,
+    val tickSprint: Boolean,
     val positionOverride: BlockPosition?
 ) : Keyed {
     override fun getKey(): NamespacedKey = key
@@ -35,6 +37,8 @@ class GameTestConfig(
         private var cleanup: Consumer<GameTest> = Consumer {}
         private var delayTicks = 0L
         private var timeoutTicks = 5L * 60 * 20
+        private var tickRate = 20
+        private var tickSprint = false
         private var positionOverride: BlockPosition? = null
 
         /**
@@ -67,11 +71,21 @@ class GameTestConfig(
         fun timeoutTicks(timeoutTicks: Long): Builder = apply { this.timeoutTicks = timeoutTicks }
 
         /**
+         * The tick rate of the test. Defaults to 20 ticks per second.
+         */
+        fun tickRate(tickRate: Int): Builder = apply { this.tickRate = tickRate }
+
+        /**
+         * Whether the test should tick at sprint speed. Defaults to false.
+         */
+        fun tickSprint(tickSprint: Boolean): Builder = apply { this.tickSprint = tickSprint }
+
+        /**
          * Override the position where the test will be launched.
          */
         fun positionOverride(position: BlockPosition): Builder = apply { this.positionOverride = position }
 
-        fun build() = GameTestConfig(key, size, setUp, cleanup, delayTicks, timeoutTicks, positionOverride)
+        fun build() = GameTestConfig(key, size, setUp, cleanup, delayTicks, timeoutTicks, tickRate, tickSprint, positionOverride)
     }
 
     /**
