@@ -70,7 +70,7 @@ class ElectricPortEntity : RebarEntity<ItemDisplay>, RemoveRebarEntityHandler, L
     }
 
     val connectedWires: List<WireEntity>
-        get() = WireEntity.loadedWires.filter { wire -> wire.port.node == node || (wire.otherEnd as? Either.Right)?.value?.node == node }
+        get() = WireEntity.loadedWires.filter { wire -> wire.port.nodeId == nodeId || (wire.otherEnd as? Either.Right)?.value?.nodeId == nodeId }
 
     private fun dropConnectedWires() {
         for (wire in connectedWires) {
