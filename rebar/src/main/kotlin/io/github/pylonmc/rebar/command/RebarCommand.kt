@@ -23,10 +23,9 @@ import io.github.pylonmc.rebar.i18n.customMiniMessage
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.research.Research
+import io.github.pylonmc.rebar.item.research.Research.Companion.addResearches
+import io.github.pylonmc.rebar.item.research.Research.Companion.removeResearches
 import io.github.pylonmc.rebar.item.research.Research.Companion.researchPoints
-import io.github.pylonmc.rebar.item.research.addResearch
-import io.github.pylonmc.rebar.item.research.hasResearch
-import io.github.pylonmc.rebar.item.research.removeResearch
 import io.github.pylonmc.rebar.metrics.RebarMetrics
 import io.github.pylonmc.rebar.recipe.ConfigurableRecipeType
 import io.github.pylonmc.rebar.recipe.RecipeType
@@ -307,11 +306,11 @@ private val researchAdd = buildCommand("add") {
     argument("players", ArgumentTypes.players()) {
         fun addResearches(context: CommandContext<CommandSourceStack>, researches: List<Research>, confetti: Boolean = true) {
             for (player in context.getArgument<List<Player>>("players")) {
-                for (res in researches) {
-                    player.addResearch(res, false, confetti)
+                val added = player.addResearches(researches, false, confetti)
+                for (research in added) {
                     context.source.sender.sendFeedback(
                         "research.added",
-                        RebarArgument.of("research", res.name),
+                        RebarArgument.of("research", research.name),
                         RebarArgument.of("player", player.name)
                     )
                 }
@@ -368,15 +367,13 @@ private val researchRemove = buildCommand("remove") {
     argument("players", ArgumentTypes.players()) {
         fun removeResearches(context: CommandContext<CommandSourceStack>, researches: List<Research>) {
             for (player in context.getArgument<List<Player>>("players")) {
-                for (res in researches) {
-                    if (player.hasResearch(res)) {
-                        player.removeResearch(res)
-                        context.source.sender.sendFeedback(
-                            "research.removed",
-                            RebarArgument.of("research", res.name),
-                            RebarArgument.of("player", player.name)
-                        )
-                    }
+                val removed = player.removeResearches(researches)
+                for (research in removed) {
+                    context.source.sender.sendFeedback(
+                        "research.removed",
+                        RebarArgument.of("research", research.name),
+                        RebarArgument.of("player", player.name)
+                    )
                 }
             }
         }
