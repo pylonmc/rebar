@@ -291,7 +291,9 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
     override fun forceMultiblockRefresh() {
         super.forceMultiblockRefresh()
         removeAllGhostBlocks()
-        spawnGhostBlocks()
+        if (!isFormedAndFullyLoaded()) {
+            spawnGhostBlocks()
+        }
     }
 
     @MustBeInvokedByOverriders

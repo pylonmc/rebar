@@ -62,10 +62,11 @@ internal object MultiblockCache : Listener {
         const val INTERVAL_TICKS: Long = 1
 
         override fun run() {
-            for (multiblockPosition in dirtyMultiblocks) {
+            val toCheck = dirtyMultiblocks.toSet()
+            for (multiblockPosition in toCheck) {
                 validateMultiblock(multiblockPosition)
             }
-            dirtyMultiblocks.clear()
+            dirtyMultiblocks.removeAll(toCheck)
         }
     }
 
