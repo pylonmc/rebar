@@ -321,7 +321,7 @@ object BlockStorage : Listener {
      */
     @JvmStatic
     fun isRebarBlock(location: Location, key: NamespacedKey): Boolean =
-        !location.isChunkLoaded && get(location)?.key == key
+        location.isChunkLoaded && get(location)?.key == key
 
     /**
      * Creates a new Rebar block. Only call on the main thread.
