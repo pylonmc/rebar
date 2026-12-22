@@ -25,7 +25,7 @@ open class VirtualInventoryLogisticSlot(
         return !inventory.callPreUpdateEvent(
             LogisticUpdateReason,
             slot,
-            inventory.getItem(slot),
+            inventory.getUnsafeItem(slot),
             stack
         ).isCancelled
     }
