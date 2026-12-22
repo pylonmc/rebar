@@ -1,7 +1,7 @@
 package io.github.pylonmc.rebar.block
 
-import io.github.pylonmc.rebar.block.interfaces.SimpleRebarMultiblock.MultiblockComponent
 import io.github.pylonmc.rebar.block.interfaces.SimpleRebarMultiblock
+import io.github.pylonmc.rebar.block.interfaces.SimpleRebarMultiblock.MultiblockComponent
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.block.data.BlockData
@@ -41,7 +41,7 @@ class MultiblockStructure internal constructor(
     var symmetryZ: Boolean = symmetryZ
         private set
 
-    override fun clone() = MultiblockStructure(components, labels, origin, symmetryX, symmetryY, symmetryZ)
+    public override fun clone() = MultiblockStructure(components.toMutableMap(), labels.toMutableMap(), origin, symmetryX, symmetryY, symmetryZ)
 
     fun add(label: String?, x: Int, y: Int, z: Int, component: MultiblockComponent) = apply {
         check(x != 0 || y != 0 || z != 0) { "You cannot add a multiblock component at the origin" }
