@@ -19,7 +19,9 @@ import org.bukkit.inventory.*
  */
 sealed class BukkitRebarRecipe : RebarRecipe {
     abstract val bukkitRecipe: Recipe
-    val resultRebarItemSchema: RebarItemSchema? = RebarItemSchema.fromStack(bukkitRecipe.result)
+    val resultRebarItemSchema: RebarItemSchema? by lazy {
+        RebarItemSchema.fromStack(bukkitRecipe.result)
+    }
 }
 
 /**
