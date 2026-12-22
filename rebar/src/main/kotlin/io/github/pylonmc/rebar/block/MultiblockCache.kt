@@ -123,8 +123,10 @@ internal object MultiblockCache : Listener {
         return multiblock.block.position in formedMultiblocks
     }
 
-    private fun markDirty(multiblock: RebarMultiblock)
-        = dirtyMultiblocks.add(multiblock.block.position)
+    @JvmSynthetic
+    internal fun markDirty(multiblock: RebarMultiblock) {
+        dirtyMultiblocks.add(multiblock.block.position)
+    }
 
     private fun refreshFullyLoaded(multiblock: RebarMultiblock) {
         val multiblockPosition = multiblock.block.position

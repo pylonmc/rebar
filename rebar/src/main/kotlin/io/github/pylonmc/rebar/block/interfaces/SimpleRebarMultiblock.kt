@@ -169,6 +169,8 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
      *
      * Any rotation of the structure will be considered valid, unless setFacing has been called, in which case
      * only a multiblock constructed facing in the specified direction will be considered valid.
+     *
+     * Should this change, you must call [forceMultiblockRefresh]
      */
     val structure: MultiblockStructure
 
@@ -286,11 +288,15 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
         return formed
     }
 
+    override fun forceMultiblockRefresh() {
+        super.forceMultiblockRefresh()
+        removeAllGhostBlocks()
+        spawnGhostBlocks()
+    }
+
     @MustBeInvokedByOverriders
     override fun onMultiblockFormed() {
-        for ((position, _) in components) {
-            removeGhostBlock(getRotatedPosition(position))
-        }
+        removeAllGhostBlocks()
         if (overrideComponentWailas) {
             for (position in components.keys) {
                 Waila.addWailaOverride(getMultiblockBlock(position), this as RebarBlock)
@@ -301,9 +307,7 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
     @MustBeInvokedByOverriders
     override fun onMultiblockUnformed(partUnloaded: Boolean) {
         if (!partUnloaded) {
-            for ((position, component) in components) {
-                component.spawnGhostBlock(this, getRotatedPosition(position))
-            }
+            spawnGhostBlocks()
         }
         for (position in components.keys) {
             Waila.removeWailaOverride(getMultiblockBlock(position))
@@ -318,6 +322,21 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
 
     @ApiStatus.Internal
     companion object : Listener {
+
+        private fun SimpleRebarMultiblock.removeAllGhostBlocks() {
+            for (name in heldEntities.keys.toList()) {
+                val entity = getHeldRebarEntity(name)
+                if (entity is GhostBlockHolderRebarBlock.GhostBlock) {
+                    removeGhostBlock(entity.position)
+                }
+            }
+        }
+
+        private fun SimpleRebarMultiblock.spawnGhostBlocks() {
+            for ((position, component) in components) {
+                component.spawnGhostBlock(this, getRotatedPosition(position))
+            }
+        }
 
         @EventHandler
         private fun onPlace(event: RebarBlockPlaceEvent) {
