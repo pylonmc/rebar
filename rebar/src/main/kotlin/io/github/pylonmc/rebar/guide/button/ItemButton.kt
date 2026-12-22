@@ -256,7 +256,7 @@ class ItemButton private constructor(
 
         @JvmStatic
         @JvmOverloads
-        fun of(choice: ItemChoice?, preDisplayDecorator: Decorator? = null) = of(choice?.representativeItems, preDisplayDecorator)
+        fun of(choice: ItemChoice?, preDisplayDecorator: Decorator? = null) = of(choice?.exampleItems, preDisplayDecorator)
 
         @JvmStatic
         @JvmOverloads

@@ -42,25 +42,25 @@ class BinaryBvhTree<E : BinaryBvhTree.Element> : Collection<E> {
      * @param origin the origin of the ray
      * @param direction the direction and distance of the ray
      */
-    fun getClosestIntersection(origin: Vector3fc, direction: Vector3fc): Pair<E, Vector3fc>? {
-        var closest: Pair<E, Vector3fc>? = null
+    fun getClosestIntersection(origin: Vector3dc, direction: Vector3dc): Pair<E, Vector3dc>? {
+        var closest: Pair<E, Vector3dc>? = null
 
-        infix fun Vector3fc.isCloserThan(other: Vector3fc) = origin.distanceSquared(this) < origin.distanceSquared(other)
+        infix fun Vector3dc.isCloserThan(other: Vector3dc) = origin.distanceSquared(this) < origin.distanceSquared(other)
         fun closest(node: TreeNode<E>?) {
             when (node) {
                 null -> {}
 
                 is Branch -> {
                     val intersectionDist = node.boundingBox.rayIntersection(origin, direction)
-                    if (intersectionDist in 0f..1f && (closest == null || direction * intersectionDist isCloserThan closest!!.second)) {
+                    if (intersectionDist in 0.0..1.0 && (closest == null || origin + (direction * intersectionDist) isCloserThan closest!!.second)) {
                         closest(node.left)
                         closest(node.right)
                     }
                 }
 
                 is Leaf -> {
-                    val intersection = node.getIntersection(origin, direction)
-                    if (intersection != null && (closest == null || intersection isCloserThan closest!!.second)) {
+                    val intersection = node.getIntersection(origin, direction) ?: return
+                    if (closest == null || intersection isCloserThan closest!!.second) {
                         closest = node.element to intersection
                     }
                 }
@@ -122,11 +122,11 @@ class BinaryBvhTree<E : BinaryBvhTree.Element> : Collection<E> {
             is Branch -> {
                 val intersectionLeft = node.left.boundingBox.intersectionVolume(leaf.boundingBox)
                 val intersectionRight = node.right.boundingBox.intersectionVolume(leaf.boundingBox)
-                if (!(intersectionLeft == 0f && intersectionRight == 0f)) {
-                    if (intersectionLeft == 0f) {
+                if (!(intersectionLeft == 0.0 && intersectionRight == 0.0)) {
+                    if (intersectionLeft == 0.0) {
                         val right = remove(node.right)
                         if (right == null) node.left else Branch(node.left, right)
-                    } else if (intersectionRight == 0f) {
+                    } else if (intersectionRight == 0.0) {
                         val left = remove(node.left)
                         if (left == null) node.right else Branch(left, node.right)
                     } else {
@@ -158,10 +158,10 @@ class BinaryBvhTree<E : BinaryBvhTree.Element> : Collection<E> {
             is Branch -> {
                 val intersectionLeft = node.left.boundingBox.intersectionVolume(leaf.boundingBox)
                 val intersectionRight = node.right.boundingBox.intersectionVolume(leaf.boundingBox)
-                if (!(intersectionLeft == 0f && intersectionRight == 0f)) {
-                    if (intersectionLeft == 0f) {
+                if (!(intersectionLeft == 0.0 && intersectionRight == 0.0)) {
+                    if (intersectionLeft == 0.0) {
                         contains(node.right)
-                    } else if (intersectionRight == 0f) {
+                    } else if (intersectionRight == 0.0) {
                         contains(node.left)
                     } else if (intersectionLeft > intersectionRight) {
                         contains(node.left) || contains(node.right)
@@ -219,10 +219,10 @@ class BinaryBvhTree<E : BinaryBvhTree.Element> : Collection<E> {
                     return nodes.single()
                 }
 
-                data class SahSplit(val axis: Int, val splitIndex: Int, val cost: Float)
+                data class SahSplit(val axis: Int, val splitIndex: Int, val cost: Double)
 
                 val bins = Array<Array<MutableList<TreeNode<E>>>>(3) { Array(binCount) { mutableListOf() } }
-                var bestSplit = SahSplit(-1, -1, Float.POSITIVE_INFINITY)
+                var bestSplit = SahSplit(-1, -1, Double.POSITIVE_INFINITY)
                 for (axis in 0..2) {
                     val min = nodes.minOf { it.boundingBox.centroid[axis] }
                     val max = nodes.maxOf { it.boundingBox.centroid[axis] }
@@ -295,9 +295,9 @@ class BinaryBvhTree<E : BinaryBvhTree.Element> : Collection<E> {
          * The transformation matrix that would need to be applied on a 1x1x1 bounding box to result in this
          * element's bounding box.
          */
-        val boundingBoxTransform: Matrix4fc
+        val boundingBoxTransform: Matrix4dc
 
-        val position: Vector3fc
+        val position: Vector3dc
     }
 
     private sealed interface TreeNode<E : Element> {
@@ -323,27 +323,27 @@ class BinaryBvhTree<E : BinaryBvhTree.Element> : Collection<E> {
             val max = unit.max
 
             val corners = listOf(
-                Vector3f(min.x(), min.y(), min.z()),
-                Vector3f(max.x(), min.y(), min.z()),
-                Vector3f(min.x(), max.y(), min.z()),
-                Vector3f(max.x(), max.y(), min.z()),
-                Vector3f(min.x(), min.y(), max.z()),
-                Vector3f(max.x(), min.y(), max.z()),
-                Vector3f(min.x(), max.y(), max.z()),
-                Vector3f(max.x(), max.y(), max.z()),
+                Vector3d(min.x(), min.y(), min.z()),
+                Vector3d(max.x(), min.y(), min.z()),
+                Vector3d(min.x(), max.y(), min.z()),
+                Vector3d(max.x(), max.y(), min.z()),
+                Vector3d(min.x(), min.y(), max.z()),
+                Vector3d(max.x(), min.y(), max.z()),
+                Vector3d(min.x(), max.y(), max.z()),
+                Vector3d(max.x(), max.y(), max.z()),
             )
 
             val transformed = corners.map {
-                transform.transformPosition(it, Vector3f())
+                transform.transformPosition(it, Vector3d())
             }
 
             BoundingBox(
-                Vector3f(
+                Vector3d(
                     transformed.minOf { it.x() },
                     transformed.minOf { it.y() },
                     transformed.minOf { it.z() },
                 ) + element.position,
-                Vector3f(
+                Vector3d(
                     transformed.maxOf { it.x() },
                     transformed.maxOf { it.y() },
                     transformed.maxOf { it.z() },
@@ -352,58 +352,61 @@ class BinaryBvhTree<E : BinaryBvhTree.Element> : Collection<E> {
         }
 
 
-        fun getIntersection(origin: Vector3fc, direction: Vector3fc): Vector3fc? {
+        fun getIntersection(origin: Vector3dc, direction: Vector3dc): Vector3dc? {
             val transform = element.boundingBoxTransform
-            val inverseTransform = transform.invertAffine(Matrix4f())
+            val inverseTransform = transform.invertAffine(Matrix4d())
             val origin = origin - element.position
 
-            val localOrigin = inverseTransform.transformPosition(origin, Vector3f())
-            val localDirection = inverseTransform.transformDirection(direction, Vector3f())
+            val localOrigin = inverseTransform.transformPosition(origin, Vector3d())
+            val localDirection = inverseTransform.transformDirection(direction, Vector3d())
 
             val t = BoundingBox.UNIT.rayIntersection(localOrigin, localDirection)
             if (t !in 0f..1f) return null
             val localResult = localOrigin + localDirection * t
 
-            return transform.transformPosition(localResult, Vector3f()) + element.position
+            return transform.transformPosition(localResult, Vector3d()) + element.position
         }
     }
 }
 
-private data class BoundingBox(val min: Vector3fc, val max: Vector3fc) {
+private data class BoundingBox(val min: Vector3dc, val max: Vector3dc) {
 
     val surfaceArea by lazy {
         val size = max - min
         2 * (size.x() * size.y() + size.x() * size.z() + size.y() * size.z())
     }
 
-    val centroid by lazy { (min + max) / 2f }
+    val centroid by lazy { (min + max) / 2.0 }
 
-    fun rayIntersection(origin: Vector3fc, direction: Vector3fc): Float {
-        if (origin.x() in min.x()..max.x() && origin.y() in min.y()..max.y() && origin.z() in min.z()..max.z()) return 0f
-        val result = Vector2f()
-        if (!Intersectionf.intersectRayAab(origin, direction, min, max, result)) return -1f
+    /**
+     * Returns the distance to the intersection in multiples of [direction]
+     */
+    fun rayIntersection(origin: Vector3dc, direction: Vector3dc): Double {
+        if (origin.x() in min.x()..max.x() && origin.y() in min.y()..max.y() && origin.z() in min.z()..max.z()) return 0.0
+        val result = Vector2d()
+        if (!Intersectiond.intersectRayAab(origin, direction, min, max, result)) return -1.0
         return if (result.x < 0f) result.y else result.x
     }
 
     fun union(other: BoundingBox) = BoundingBox(
-        Vector3f(
+        Vector3d(
             min(min.x(), other.min.x()),
             min(min.y(), other.min.y()),
             min(min.z(), other.min.z())
         ),
-        Vector3f(
+        Vector3d(
             max(max.x(), other.max.x()),
             max(max.y(), other.max.y()),
             max(max.z(), other.max.z())
         )
     )
 
-    fun intersectionVolume(other: BoundingBox): Float {
-        fun axisIntersection(axis: Int): Float = max(0f, min(this.max[axis], other.max[axis]) - max(this.min[axis], other.min[axis]))
+    fun intersectionVolume(other: BoundingBox): Double {
+        fun axisIntersection(axis: Int): Double = max(0.0, min(this.max[axis], other.max[axis]) - max(this.min[axis], other.min[axis]))
         return axisIntersection(0) * axisIntersection(1) * axisIntersection(2)
     }
 
     companion object {
-        val UNIT = BoundingBox(Vector3f(-0.5f, -0.5f, -0.5f), Vector3f(0.5f, 0.5f, 0.5f))
+        val UNIT = BoundingBox(Vector3d(-0.5, -0.5, -0.5), Vector3d(0.5, 0.5, 0.5))
     }
 }

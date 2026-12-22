@@ -466,7 +466,17 @@ object NmsAccessorImpl : NmsAccessor {
 
     override fun componentsEqual(itemStack: ItemStack, components: Map<DataComponentType, Any?>): Boolean {
         val nmsStack = (itemStack as CraftItemStack).handle
-        return componentsMatch(itemStack, components) && nmsStack.componentsPatch.size() == components.size
+        var patchSize = 0
+        for (type in nmsStack.componentsPatch.map.keys) {
+            if (getBukkitType(type) != null) {
+                patchSize++
+            }
+        }
+
+        if (patchSize != components.size) {
+            return false
+        }
+        return componentsMatch(itemStack, components)
     }
 
     override fun getRandomItems(world: World, contextSet: NamespacedKey, lootTable: LootTable, optionalRandomLootSeed: Long?, lootContext: LootTableResultBuilder): Collection<ItemStack> {

@@ -684,7 +684,7 @@ fun Player.getTargetIncludingInteractableDisplays(): PlayerTarget? {
     }
 
     val eyeLocation = eyeLocation
-    val entityRange = getAttribute(Attribute.ENTITY_INTERACTION_RANGE)!!.value.toFloat()
+    val entityRange = getAttribute(Attribute.ENTITY_INTERACTION_RANGE)!!.value
     rayTraceEntities(ceil(entityRange).toInt())?.let {
         if (it.hitPosition.distanceSquared(eyeLocation.toVector()) <= entityRange * entityRange) {
             targets.add(PlayerTarget.TargetEntity(it.hitEntity!!, it.hitPosition.toLocation(world)))
@@ -693,8 +693,8 @@ fun Player.getTargetIncludingInteractableDisplays(): PlayerTarget? {
 
     InteractableRebarItemDisplay.getClosestIntersectedEntity(
         world,
-        eyeLocation.toVector().toVector3f(),
-        eyeLocation.direction.toVector3f() * entityRange
+        eyeLocation.toVector().toVector3d(),
+        eyeLocation.direction.toVector3d() * entityRange
     )?.let { (entity, loc) ->
         targets.add(PlayerTarget.TargetInteractableItemDisplay(entity, Vector.fromJOML(loc).toLocation(world)))
     }

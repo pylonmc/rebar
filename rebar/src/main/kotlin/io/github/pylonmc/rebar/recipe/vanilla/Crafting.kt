@@ -3,13 +3,11 @@ package io.github.pylonmc.rebar.recipe.vanilla
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.guide.button.ItemButton
+import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.recipe.ingredient.FluidOrItem
-import io.github.pylonmc.rebar.recipe.ingredient.FluidOrItemChoice
 import io.github.pylonmc.rebar.recipe.ingredient.ItemChoice
-import io.github.pylonmc.rebar.recipe.vanilla.DummyBukkitRebarRecipe.Companion.dummyKey
 import io.github.pylonmc.rebar.util.gui.GuiItems
 import io.github.pylonmc.rebar.util.isSymmetrical
-import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.inventory.*
@@ -182,6 +180,53 @@ data class CraftingRecipeShape private constructor(
     }
 
     companion object {
+        class Builder {
+            private val key = mutableMapOf<Char, ItemChoice?>()
+            private val pattern = mutableListOf<String>()
+
+            fun pattern(vararg lines: String) = apply {
+                pattern.clear()
+                pattern.addAll(lines)
+            }
+
+            fun setIngredient(char: Char, ingredient: ItemChoice?) = apply {
+                key[char] = ingredient
+            }
+
+            fun fuzzyIngredient(char: Char, ingredient: Material) = apply {
+                key[char] = ItemChoice.fuzzy(ItemTypeWrapper(ingredient))
+            }
+
+            fun fuzzyIngredient(char: Char, ingredient: ItemTypeWrapper) = apply {
+                key[char] = ItemChoice.fuzzy(ingredient)
+            }
+
+            fun fuzzyIngredient(char: Char, ingredient: ItemStack) = apply {
+                key[char] = ItemChoice.fuzzy(ingredient)
+            }
+
+            fun exactIngredient(char: Char, ingredient: Material) = apply {
+                key[char] = ItemChoice.exact(ItemTypeWrapper(ingredient))
+            }
+
+            fun exactIngredient(char: Char, ingredient: ItemTypeWrapper) = apply {
+                key[char] = ItemChoice.exact(ingredient)
+            }
+
+            fun exactIngredient(char: Char, ingredient: ItemStack) = apply {
+                key[char] = ItemChoice.exact(ingredient)
+            }
+
+            fun build(): CraftingRecipeShape {
+                return of(key, pattern)
+            }
+        }
+
+        @JvmStatic
+        fun builder(): Builder {
+            return Builder()
+        }
+
         /**
          * Converts a [key] and [pattern] into a [CraftingRecipeShape]
          *
@@ -257,21 +302,6 @@ data class CraftingRecipeShape private constructor(
 }
 
 /**
- * The dummy form of [CraftingRebarRecipe]
- * @see DummyCraftingRecipeType
- * @see DummyBukkitRebarRecipe
- */
-class DummyCraftingRebarRecipe(
-    val realRecipe: CraftingRebarRecipe,
-    override val bukkitRecipe: CraftingRecipe
-) : DummyBukkitRebarRecipe {
-    override val inputs = emptyList<FluidOrItemChoice>()
-    override val results = emptyList<FluidOrItem>()
-    override fun display() = null
-    override fun getKey() = bukkitRecipe.key
-}
-
-/**
  * A generic rebar crafting recipe
  *
  * @see ShapedRebarRecipe
@@ -343,7 +373,8 @@ class ShapedRebarRecipe @JvmOverloads constructor(
                 FluidOrItem.of(recipe.result),
                 recipe.category,
                 recipe.group,
-                recipe.key
+                recipe.key,
+                recipe
             )
         }
     }
@@ -425,16 +456,10 @@ class ShapelessRebarRecipe @JvmOverloads constructor(
 private val CRAFTING_BOOK_CATEGORY_ADAPTER = ConfigAdapter.ENUM.from<CraftingBookCategory>()
 
 /**
- * The dummy holder of all [DummyCraftingRebarRecipe]
- * @see DummyRecipeType
- */
-object DummyCraftingRecipeType : DummyRecipeType<DummyCraftingRebarRecipe>(rebarKey("dummy_crafting"))
-
-/**
  * Key: `minecraft:crafting_shaped`
  * @see ShapedRebarRecipe
  */
-object ShapedRecipeType : VanillaRecipeType<ShapedRebarRecipe, DummyCraftingRebarRecipe>("crafting_shaped", DummyCraftingRecipeType) {
+object ShapedRecipeType : VanillaRecipeType<ShapedRebarRecipe>("crafting_shaped") {
     override fun loadRecipe(key: NamespacedKey, section: ConfigSection): ShapedRebarRecipe {
         val ingredientKey = section.getOrThrow("key", ConfigAdapter.MAP.from(ConfigAdapter.CHAR, ConfigAdapter.ITEM_CHOICE)).toMutableMap<Char, ItemChoice?>()
         val pattern = section.getOrThrow("pattern", ConfigAdapter.LIST.from(ConfigAdapter.STRING)).toMutableList()
@@ -444,45 +469,18 @@ object ShapedRecipeType : VanillaRecipeType<ShapedRebarRecipe, DummyCraftingReba
         val group = section.get("group", ConfigAdapter.STRING, "")
         return ShapedRebarRecipe(shape, result, category, group, key)
     }
-
-    override fun createDummyRecipeFor(recipe: ShapedRebarRecipe): DummyCraftingRebarRecipe {
-        return DummyCraftingRebarRecipe(
-            recipe,
-            ShapedRecipe(dummyKey(recipe.key), recipe.bukkitRecipe.result).apply {
-                this.category = recipe.category
-                this.group = recipe.group
-                this.shape(*recipe.bukkitRecipe.shape)
-                for (ingredient in recipe.shape.key) {
-                    this.setIngredient(ingredient.key, ingredient.value.toDummyRecipeChoice())
-                }
-            }
-        )
-    }
 }
 
 /**
  * Key: `minecraft:crafting_shapeless`
  * @see ShapelessRebarRecipe
  */
-object ShapelessRecipeType : VanillaRecipeType<ShapelessRebarRecipe, DummyCraftingRebarRecipe>("crafting_shapeless", DummyCraftingRecipeType) {
+object ShapelessRecipeType : VanillaRecipeType<ShapelessRebarRecipe>("crafting_shapeless") {
     override fun loadRecipe(key: NamespacedKey, section: ConfigSection): ShapelessRebarRecipe {
         val ingredients = section.getOrThrow("ingredients", ConfigAdapter.LIST.from(ConfigAdapter.ITEM_CHOICE))
         val result = FluidOrItem.of(section.getOrThrow("result", ConfigAdapter.ITEM_STACK))
         val category = section.get("category", CRAFTING_BOOK_CATEGORY_ADAPTER, CraftingBookCategory.MISC)
         val group = section.get("group", ConfigAdapter.STRING, "")
         return ShapelessRebarRecipe(ingredients, result, category, group, key)
-    }
-
-    override fun createDummyRecipeFor(recipe: ShapelessRebarRecipe): DummyCraftingRebarRecipe {
-        return DummyCraftingRebarRecipe(
-            recipe,
-            ShapelessRecipe(dummyKey(recipe.key), recipe.bukkitRecipe.result).apply {
-                this.category = recipe.category
-                this.group = recipe.group
-                for (ingredient in recipe.ingredients) {
-                    this.addIngredient(ingredient.toDummyRecipeChoice())
-                }
-            }
-        )
     }
 }

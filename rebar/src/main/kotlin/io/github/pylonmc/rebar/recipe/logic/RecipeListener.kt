@@ -6,9 +6,7 @@ import io.github.pylonmc.rebar.item.interfaces.*
 import io.github.pylonmc.rebar.item.research.Research.Companion.canCraft
 import io.github.pylonmc.rebar.nms.NmsAccessor
 import io.github.pylonmc.rebar.recipe.RecipeType
-import io.github.pylonmc.rebar.recipe.vanilla.CraftingRebarRecipe
 import io.github.pylonmc.rebar.recipe.vanilla.CraftingInput
-import io.github.pylonmc.rebar.recipe.vanilla.DummyBukkitRebarRecipe
 import io.github.pylonmc.rebar.recipe.vanilla.VanillaRecipeType
 import io.github.pylonmc.rebar.recipe.vanilla.rebarRecipeType
 import io.github.pylonmc.rebar.util.isRebarAndIsNot
@@ -16,11 +14,9 @@ import io.github.pylonmc.rebar.util.plainText
 import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.event.player.CartographyItemEvent
 import net.kyori.adventure.text.Component
-import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.Keyed
 import org.bukkit.Material
-import org.bukkit.block.Block
 import org.bukkit.block.Campfire
 import org.bukkit.block.Crafter
 import org.bukkit.block.Furnace
@@ -31,7 +27,6 @@ import org.bukkit.event.Listener
 import org.bukkit.event.block.BlockCookEvent
 import org.bukkit.event.block.CrafterCraftEvent
 import org.bukkit.event.inventory.*
-import org.bukkit.event.player.PlayerRecipeDiscoverEvent
 import org.bukkit.inventory.*
 import kotlin.math.max
 import kotlin.math.min
@@ -54,10 +49,6 @@ internal object RebarRecipeListener : Listener {
 
         // Prevent the erroneous crafting of vanilla items with Rebar ingredients
         if (hasRebarItems && isNotRebarCraftingRecipe) {
-            inventory.result = null
-        }
-        // Prevent crafting dummy recipes
-        else if (RecipeType.isDummyRecipe(recipe)) {
             inventory.result = null
         }
 
@@ -149,7 +140,7 @@ internal object RebarRecipeListener : Listener {
 
         val inventory = crafter.inventory
         val hasRebarItems = inventory.any { it.isRebarAndIsNot<VanillaCraftingIngredientItem>() }
-        if (!hasRebarItems && !RecipeType.isDummyRecipe(e.recipe)) {
+        if (!hasRebarItems) {
             return
         }
 
@@ -164,7 +155,7 @@ internal object RebarRecipeListener : Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     private fun onInsertIntoStonecutter(e: InventoryClickEvent) {
-        val inventory = e.inventory;
+        val inventory = e.inventory
         if (inventory is StonecutterInventory) {
             val input = inventory.inputItem ?: return
 
@@ -188,11 +179,6 @@ internal object RebarRecipeListener : Listener {
             return
         }
 
-        // Prevent crafting dummy recipes by default
-        if (RecipeType.isDummyRecipe(originalRecipe)) {
-            e.totalCookTime = 0
-        }
-
         val block = e.block
         val furnace = block.getState(false) as? Furnace
         if (furnace == null) {
@@ -203,7 +189,7 @@ internal object RebarRecipeListener : Listener {
         val matchedRecipe = RecipeMatchingService.matchCookingRecipe(rebarType, e.source, furnace.inventory.result, originalRecipe)
         if (matchedRecipe != null) {
             e.totalCookTime = matchedRecipe.cookingTime
-            NmsAccessor.instance.setFurnaceRecipeCache(block, DummyBukkitRebarRecipe.recipeKey(matchedRecipe.key))
+            NmsAccessor.instance.setFurnaceRecipeCache(block, matchedRecipe.key)
         }
     }
 
@@ -241,7 +227,7 @@ internal object RebarRecipeListener : Listener {
         if (matchedRecipe != null) {
             e.result = matchedRecipe.result.item.clone()
             if (blockState is Furnace) {
-                NmsAccessor.instance.setFurnaceRecipeCache(e.block, DummyBukkitRebarRecipe.recipeKey(matchedRecipe.key))
+                NmsAccessor.instance.setFurnaceRecipeCache(e.block, matchedRecipe.key)
             }
             return
         }
@@ -281,7 +267,7 @@ internal object RebarRecipeListener : Listener {
             return
         }
 
-        NmsAccessor.instance.setFurnaceRecipeCache(block, DummyBukkitRebarRecipe.recipeKey(matchedRecipe.key))
+        NmsAccessor.instance.setFurnaceRecipeCache(block, matchedRecipe.key)
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -294,10 +280,6 @@ internal object RebarRecipeListener : Listener {
                 || inv.inputEquipment.isRebarAndIsNot<VanillaSmithingBase>()
                 || inv.inputMineral.isRebarAndIsNot<VanillaSmithingMaterial>()
         if (hasRebarItem && (recipe !is Keyed || recipe.key in VanillaRecipeType.nonRebarRecipes)) {
-            e.result = null
-        }
-         // Prevent crafting dummy recipes
-         else if (RecipeType.isDummyRecipe(recipe)) {
             e.result = null
         }
 
@@ -319,7 +301,6 @@ internal object RebarRecipeListener : Listener {
         }
     }
 
-    @Suppress("UnstableApiUsage")
     @EventHandler(priority = EventPriority.LOWEST)
     private fun onAnvilSlotChanged(e: PrepareAnvilEvent) {
         val player = e.viewers.first() as? Player ?: return
@@ -423,7 +404,7 @@ internal object RebarRecipeListener : Listener {
             }
         }
 
-        // If it hasn't been repaired, check for enchantment application or item merging by piggy backing off of vanilla logic
+        // If it hasn't been repaired, check for enchantment application or item merging by piggybacking off of vanilla logic
         if (resultItem == null) {
             resultItem = e.result
             if (resultItem == null) {
@@ -444,12 +425,6 @@ internal object RebarRecipeListener : Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    private fun onDiscoverDummyRecipe(event: PlayerRecipeDiscoverEvent) {
-        event.isCancelled = RecipeType.isDummyRecipe(event.recipe)
-    }
-
-    @Suppress("UnstableApiUsage")
     private fun ItemStack.isRepairable(): Boolean {
         return !hasData(DataComponentTypes.UNBREAKABLE)
                 && hasData(DataComponentTypes.MAX_DAMAGE)

@@ -27,7 +27,7 @@ public class FurnaceTest extends GameTest {
                             ItemChoice.fuzzy(stickyStick),
                             FluidOrItem.of(diamond),
                             0.1f,
-                            10,
+                            1,
                             CookingBookCategory.MISC,
                             "",
                             RebarTest.key("sticky_stick_furnace")
