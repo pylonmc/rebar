@@ -13,6 +13,7 @@ import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.item.RebarItemSchema
 import io.github.pylonmc.rebar.item.research.Research
 import io.github.pylonmc.rebar.recipe.RecipeType
+import io.github.pylonmc.rebar.util.gui.unit.UnitFormat
 import org.bukkit.Keyed
 import org.bukkit.NamespacedKey
 import org.bukkit.Tag
@@ -134,5 +135,6 @@ class RebarRegistry<T : Keyed> : Iterable<T> {
         @JvmField val BLOCK_TAGS = RebarRegistry<Tag<BlockTypeWrapper>>()
         @JvmField val FLUID_TAGS = RebarRegistry<Tag<RebarFluid>>()
         @JvmField val CONTEXTUAL_COMPONENT_RENDERERS = RebarRegistry<ContextualComponentRenderer>()
+        @JvmField val UNITS = RebarRegistry<UnitFormat>()
     }
 }
