@@ -22,7 +22,7 @@ open class VirtualInventoryLogisticSlot(
     }
 
     override fun canSet(stack: ItemStack?, amount: Long): Boolean {
-        return !inventory.callPreUpdateEvent(
+        return inventory.preUpdateHandlers.isEmpty() || !inventory.callPreUpdateEvent(
             LogisticUpdateReason,
             slot,
             inventory.getUnsafeItem(slot),
