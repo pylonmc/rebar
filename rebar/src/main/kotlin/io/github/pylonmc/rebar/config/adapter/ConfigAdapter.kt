@@ -6,6 +6,8 @@ import io.github.pylonmc.rebar.i18n.customMiniMessage
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.util.RandomizedSound
+import io.papermc.paper.registry.RegistryAccess
+import io.papermc.paper.registry.RegistryKey
 import net.kyori.adventure.sound.Sound
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
@@ -162,6 +164,8 @@ interface ConfigAdapter<T> {
         @JvmField val BLOCK_TAG = BlockTagConfigAdapter
 
         @JvmField val MINI_MESSAGE = ConfigAdapter { customMiniMessage.deserialize(STRING.convert(it)) }
+
+        @JvmField val BIOME = KEYED.fromRegistry(RegistryAccess.registryAccess().getRegistry(RegistryKey.BIOME))
         // @formatter:on
 
         private inline fun <reified T : Number> numberAdapter(
