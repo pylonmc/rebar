@@ -322,6 +322,10 @@ unit:
     one: "joule"
     other: "joules"
     abbr: "J"
+  joules_per_block:
+    one: "joule per block"
+    other: "joules per block"
+    abbr: "J/block"
   watts:
     one: "watt"
     other: "watts"

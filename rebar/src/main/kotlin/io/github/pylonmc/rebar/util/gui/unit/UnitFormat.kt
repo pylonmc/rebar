@@ -542,6 +542,14 @@ class UnitFormat @JvmOverloads constructor(
         )
 
         @JvmField
+        val JOULES_PER_BLOCK = UnitFormat(
+            Rebar,
+            "joules_per_block",
+            defaultStyle = Style.style(TextColor.color(0xF2A900)),
+            defaultPrefix = MetricPrefix.NONE
+        )
+
+        @JvmField
         val WATTS = UnitFormat(
             Rebar,
             "watts",
