@@ -342,6 +342,17 @@ fun Inventory.findRebar(targetItem: RebarItemSchema): Int? {
 }
 
 /**
+ * Finds a Rebar item in this inventory of the given class, and returns an instance of the item.
+ */
+fun <T> Inventory.findRebarItem(clazz: Class<T>): T? {
+    for (item in this) {
+        if (item == null || item.isEmpty) continue
+        return RebarItem.fromStack(item, clazz) ?: continue
+    }
+    return null
+}
+
+/**
  * Finds an item of the right type in this inventory. Use this to find items purely based on Vanilla / Rebar IDs.
  *
  * @param targetType The type to find. Items will be compared by their Vanilla / Rebar ID
