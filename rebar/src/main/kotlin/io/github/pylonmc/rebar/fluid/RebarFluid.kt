@@ -113,10 +113,16 @@ open class RebarFluid(
          * Get the fluid represented by the given item stack, or null if the stack is null, empty or does not represent a fluid.
          * See [item] for how to get an item stack that represents this fluid.
          */
+        @JvmStatic
         fun fromStack(stack: ItemStack?): RebarFluid? {
             if (stack == null || stack.isEmpty) return null
             val id = stack.persistentDataContainer.get(rebarFluidKeyKey) ?: return null
             return RebarRegistry.FLUIDS[id]
+        }
+
+        @JvmStatic
+        fun fluidsWithProperty(property: Class<out RebarFluidProperty>): List<RebarFluid> {
+            return RebarRegistry.FLUIDS.filter { it.hasProperty(property) }
         }
 
         /**
