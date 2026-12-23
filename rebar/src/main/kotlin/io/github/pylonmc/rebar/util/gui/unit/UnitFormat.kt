@@ -686,6 +686,39 @@ class UnitFormat @JvmOverloads constructor(
             }
             return component.build()
         }
+
+        private val ROMAN_NUMERAL_VALUES = listOf(
+            1000 to "M",
+            900 to "CM",
+            500 to "D",
+            400 to "CD",
+            100 to "C",
+            90 to "XC",
+            50 to "L",
+            40 to "XL",
+            10 to "X",
+            9 to "IX",
+            5 to "V",
+            4 to "IV",
+            1 to "I"
+        )
+
+        /**
+         * Converts the given integer to Roman numerals. The integer must be between 1 and 3999 inclusive.
+         */
+        @JvmStatic
+        fun romanNumerals(num: Int): String {
+            require(num in 1..3999) { "Number must be between 1 and 3999" }
+            var num = num
+            val sb = StringBuilder()
+            for ((value, roman) in ROMAN_NUMERAL_VALUES) {
+                while (num >= value) {
+                    num -= value
+                    sb.append(roman)
+                }
+            }
+            return sb.toString()
+        }
     }
 }
 
