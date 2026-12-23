@@ -189,7 +189,7 @@ object Rebar : JavaPlugin(), RebarAddon {
         BeaconRebarBlockHandler.register(this)
         BedRebarBlockHandler.register(this)
         BellRebarBlockHandler.register(this)
-        BlockCeaseExistenceRebarBlockHandler.register(this)
+        BlockRemoveRebarBlockHandler.register(this)
         BrewingStandRebarBlockHandler.register(this)
         CampfireRebarBlockHandler.register(this)
         CargoRebarBlockHandler.register(this)

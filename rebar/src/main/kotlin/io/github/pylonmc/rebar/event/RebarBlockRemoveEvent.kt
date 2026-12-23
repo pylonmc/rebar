@@ -7,7 +7,7 @@ import org.bukkit.event.HandlerList
 /**
  * Called when a Rebar block is either broken or unloaded. Called after the respective break/unload events.
  */
-class RebarBlockCeaseExistenceEvent(val rebarBlock: RebarBlock) : Event() {
+class RebarBlockRemoveEvent(val rebarBlock: RebarBlock) : Event() {
 
     val block = rebarBlock.block
 
