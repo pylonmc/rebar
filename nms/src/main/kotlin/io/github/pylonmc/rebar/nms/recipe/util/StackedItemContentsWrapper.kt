@@ -3,12 +3,16 @@ package io.github.pylonmc.rebar.nms.recipe.util
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.nms.recipe.util.StackedItemContentsWrapper.rawGetter
 import io.papermc.paper.inventory.recipe.ItemOrExact
+import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.entity.player.StackedContents
 import net.minecraft.world.entity.player.StackedItemContents
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.crafting.Ingredient
+import net.minecraft.world.item.crafting.Recipe
 import org.bukkit.craftbukkit.inventory.CraftItemStack
 import java.lang.invoke.MethodHandle
 import java.lang.invoke.MethodHandles
+import java.util.function.Predicate
 import kotlin.math.min
 
 object StackedItemContentsWrapper {
@@ -48,4 +52,28 @@ fun StackedItemContents.accountStackRebar(stack: ItemStack, maxStackSize: Int = 
     }
 
     this.accountSimpleStack(stack)
+}
+
+val NO_PREDICATE: Predicate<ItemStack> = Predicate { _ -> false }
+
+fun StackedItemContents.canCraftRebar(recipe: Recipe<*>, output: StackedContents.Output<ItemOrExact>?) : Boolean {
+    val info = recipe.placementInfo()
+    if (info.isImpossibleToPlace) return false
+
+    // stupid paper exact whatever is going on kaboom
+    val ingredients = info.ingredients()
+    for (ing in ingredients) {
+        if (ing.stackPredicate == null && !ing.isExact) {
+            ing.stackPredicate = NO_PREDICATE
+        }
+    }
+
+    val canCraft = this.canCraft(ingredients, output)
+
+    for (ing in ingredients) {
+        if (ing.stackPredicate == NO_PREDICATE) {
+            ing.stackPredicate = null
+        }
+    }
+    return canCraft
 }

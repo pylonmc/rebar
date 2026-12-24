@@ -3,6 +3,7 @@ package io.github.pylonmc.rebar.nms.recipe
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.nms.recipe.util.StackedItemContentsWrapper
 import io.github.pylonmc.rebar.nms.recipe.util.accountStackRebar
+import io.github.pylonmc.rebar.nms.recipe.util.canCraftRebar
 import io.papermc.paper.inventory.recipe.ItemOrExact
 import net.minecraft.recipebook.PlaceRecipeHelper
 import net.minecraft.recipebook.ServerPlaceRecipe
@@ -61,7 +62,7 @@ class RebarServerPlaceRecipe private constructor(
      * We override this because we need to use our own placeRecipe
      */
     private fun tryPlaceRecipe(recipe: RecipeHolder<CraftingRecipe>, stackedItemContents: StackedItemContents): RecipeBookMenu.PostPlaceAction {
-        if (stackedItemContents.canCraft(recipe.value(), null)) {
+        if (stackedItemContents.canCraftRebar(recipe.value(), null)) {
             this.placeRecipe(recipe, stackedItemContents)
             this.player.inventory.setChanged()
             return RecipeBookMenu.PostPlaceAction.NOTHING
@@ -80,10 +81,10 @@ class RebarServerPlaceRecipe private constructor(
      * We override this because we need to use our own moveItemToGrid
      */
     private fun placeRecipe(recipe: RecipeHolder<CraftingRecipe>, stackedItemContents: StackedItemContents) {
-        val flag = this.recipeMatches(recipe)
+        val recipeMatchesPlaced = this.recipeMatches(recipe)
         val selectedRecipe = recipe.value()
         val biggestCraftableStack = stackedItemContents.getBiggestCraftableStack(selectedRecipe, null)
-        if (flag) {
+        if (recipeMatchesPlaced) {
             for (slot in this.inputGridSlots) {
                 val item = slot.item
                 if (!item.isEmpty && min(biggestCraftableStack, item.maxStackSize) < item.count + 1) {
@@ -92,7 +93,7 @@ class RebarServerPlaceRecipe private constructor(
             }
         }
 
-        val i = this.calculateAmountToCraft(biggestCraftableStack, flag)
+        val i = this.calculateAmountToCraft(biggestCraftableStack, recipeMatchesPlaced)
         val list = ArrayList<ItemOrExact>()
         if (!stackedItemContents.canCraft(selectedRecipe, i) { e: ItemOrExact? -> list.add(e!!) }) return
 
@@ -242,6 +243,7 @@ class RebarServerPlaceRecipe private constructor(
                 slotsToClear
             ) as ServerPlaceRecipe<CraftingRecipe>
 
+            // allowDroppingItemsToClear player.isCreative
             if (!player.isCreative && !serverPlaceRecipe.testClearGrid()) {
                 return RecipeBookMenu.PostPlaceAction.NOTHING
             }
