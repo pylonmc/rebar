@@ -15,6 +15,7 @@ import io.github.pylonmc.rebar.i18n.customMiniMessage
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.RebarItemSchema
+import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.item.interfaces.ProjectileRebarItemHandler
 import io.github.pylonmc.rebar.nms.NmsAccessor
 import io.github.pylonmc.rebar.registry.RebarRegistry
@@ -62,6 +63,7 @@ import java.lang.invoke.MethodHandle
 import java.lang.invoke.MethodHandles
 import java.util.function.Consumer
 import kotlin.coroutines.CoroutineContext
+import kotlin.let
 import kotlin.math.*
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
@@ -1051,3 +1053,33 @@ fun ItemStack.subtract(amount: Int = 1, replaceUseRemainder: Boolean = true) : I
 }
 
 fun Block.hasNeighborRedstoneSignal() = NmsAccessor.instance.hasNeighborRedstoneSignal(world, x, y, z)
+
+@JvmField
+val BLOCK_ITEM_FALLBACK = mapOf(
+    Material.FIRE to Material.FLINT_AND_STEEL,
+    Material.SOUL_FIRE to Material.FLINT_AND_STEEL,
+    Material.LAVA to Material.LAVA_BUCKET,
+    Material.WATER to Material.WATER_BUCKET
+)
+
+@JvmOverloads
+fun getBlockItemFallback(material: Material, amount: Int = 1): ItemStack {
+    material.asItemType()?.createItemStack(amount)?.let { return it }
+    material.asBlockType()?.let {
+        if (it.hasItemType()) {
+            return it.itemType.createItemStack(amount)
+        } else if (material in BLOCK_ITEM_FALLBACK) {
+            return ItemStackBuilder.of(BLOCK_ITEM_FALLBACK[material]!!)
+                .name(Component.translatable(material.blockTranslationKey!!))
+                .addCustomModelDataString("block_item_fallback:" + material.key)
+                .amount(amount)
+                .stack
+        }
+    }
+    return ItemStackBuilder.of(Material.BARRIER)
+        .name((material.blockTranslationKey?.let { Component.translatable(it) } ?: Component.text(material.name)))
+        .lore(Component.translatable("rebar.item.missing_block_item_fallback.lore"))
+        .addCustomModelDataString("block_item_fallback:" + material.key)
+        .amount(amount)
+        .stack
+}
