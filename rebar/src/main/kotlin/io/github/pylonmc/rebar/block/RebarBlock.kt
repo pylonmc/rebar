@@ -1,6 +1,7 @@
 package io.github.pylonmc.rebar.block
 
 import io.github.pylonmc.rebar.Rebar
+import io.github.pylonmc.rebar.annotations.threading.AsyncOnly
 import io.github.pylonmc.rebar.block.RebarBlock.Companion.rebarBlockTextureEntityKey
 import io.github.pylonmc.rebar.block.RebarBlock.Companion.register
 import io.github.pylonmc.rebar.block.context.BlockBreakContext
@@ -208,6 +209,7 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
      * are preserved. (e.g. [DirectionalRebarBlock])
      */
     @MustBeInvokedByOverriders
+    @AsyncOnly
     open fun getBlockTextureProperties(): MutableMap<String, Pair<String, Int>> {
         val properties = mutableMapOf<String, Pair<String, Int>>()
         if (this is DirectionalRebarBlock) {
