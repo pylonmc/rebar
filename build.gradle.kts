@@ -1,5 +1,5 @@
 plugins {
-    kotlin("jvm") version "2.3.0" apply false
+    kotlin("jvm") version "2.5.0" apply false
     id("com.gradleup.shadow") version "9.0.0" apply false
     id("com.gradleup.nmcp.aggregation") version "1.1.0"
     idea

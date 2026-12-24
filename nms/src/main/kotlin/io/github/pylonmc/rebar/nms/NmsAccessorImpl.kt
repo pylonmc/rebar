@@ -3,7 +3,6 @@ package io.github.pylonmc.rebar.nms
 import com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent
 import com.mojang.brigadier.StringReader
 import com.mojang.brigadier.exceptions.CommandSyntaxException
-import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.async.PlayerScope
 import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.entity.packet.BlockTextureEntity
@@ -14,7 +13,6 @@ import io.github.pylonmc.rebar.item.loot.LootTableResultBuilder
 import io.github.pylonmc.rebar.nms.entity.BlockTextureEntityImpl
 import io.github.pylonmc.rebar.nms.inventory.KeyedContainerListener
 import io.github.pylonmc.rebar.nms.packet.PlayerPacketHandler
-import io.github.pylonmc.rebar.nms.recipe.AccessibleCachedCheck
 import io.github.pylonmc.rebar.nms.recipe.HandlerRecipeBookClick
 import io.github.pylonmc.rebar.util.position.BlockPosition
 import io.papermc.paper.adventure.PaperAdventure
@@ -35,12 +33,6 @@ import net.minecraft.resources.ResourceKey
 import net.minecraft.server.MinecraftServer
 import net.minecraft.world.inventory.AbstractCraftingMenu
 import net.minecraft.world.inventory.RecipeBookMenu.PostPlaceAction
-import net.minecraft.world.item.crafting.RecipeManager
-import net.minecraft.world.item.crafting.RecipeType
-import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity
-import net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity
-import net.minecraft.world.level.block.entity.FurnaceBlockEntity
-import net.minecraft.world.level.block.entity.SmokerBlockEntity
 import net.minecraft.world.level.block.state.properties.Property
 import net.minecraft.world.level.storage.loot.LootParams
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams
@@ -77,9 +69,6 @@ import org.bukkit.inventory.InventoryView
 import org.bukkit.inventory.ItemStack
 import org.bukkit.loot.LootTable
 import org.bukkit.persistence.PersistentDataContainer
-import java.lang.invoke.MethodHandle
-import java.lang.invoke.MethodHandles
-import java.lang.reflect.Field
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.EmptyCoroutineContext
@@ -97,25 +86,6 @@ import net.minecraft.world.item.ItemStack as NmsItemStack
  */
 @Suppress("unused")
 object NmsAccessorImpl : NmsAccessor {
-
-    // We use both the field and the handle because the handle will have significantly better performance
-    // getting the field value but cannot be used for setting so we still need the raw field.
-    // (even if we used a VarHandle, because the field is normally final, setting will not work)
-    private val furnaceQuickCheckField: Field
-    private val furnaceQuickCheckHandle: MethodHandle
-
-    init {
-        try {
-            furnaceQuickCheckField = AbstractFurnaceBlockEntity::class.java.getDeclaredField("quickCheck")
-            furnaceQuickCheckField.isAccessible = true
-
-            val methodHandles = MethodHandles.privateLookupIn(AbstractFurnaceBlockEntity::class.java, MethodHandles.lookup())
-            furnaceQuickCheckHandle = methodHandles.unreflectGetter(furnaceQuickCheckField)
-        } catch (e: Throwable) {
-            Rebar.logger.severe("Failed to access furnace quick check: ${e.message}")
-            throw RuntimeException(e)
-        }
-    }
 
     private val players = ConcurrentHashMap<UUID, PlayerPacketHandler>()
 
@@ -260,29 +230,6 @@ object NmsAccessorImpl : NmsAccessor {
             blocks.add(from.world?.getBlockAt(pos.x, pos.y, pos.z) ?: continue)
         }
         blocks
-    }
-
-    override fun setFurnaceRecipeCache(block: Block, recipe: NamespacedKey) {
-        val block = block as CraftBlock
-        val blockEntity = block.level.getBlockEntity(block.position) as? AbstractFurnaceBlockEntity ?: return
-        try {
-            val currentQuickCheck = furnaceQuickCheckHandle.invoke(blockEntity) as? RecipeManager.CachedCheck<*, *> ?: return
-            if (currentQuickCheck is AccessibleCachedCheck<*, *>) {
-                currentQuickCheck.lastRecipe = CraftNamespacedKey.toResourceKey(Registries.RECIPE, recipe)
-            } else {
-                val newQuickCheck = when (blockEntity) {
-                    is BlastFurnaceBlockEntity -> AccessibleCachedCheck(RecipeType.BLASTING)
-                    is SmokerBlockEntity -> AccessibleCachedCheck(RecipeType.SMOKING)
-                    is FurnaceBlockEntity -> AccessibleCachedCheck(RecipeType.SMELTING)
-                    else -> return
-                }
-                newQuickCheck.lastRecipe = CraftNamespacedKey.toResourceKey(Registries.RECIPE, recipe)
-                furnaceQuickCheckField.set(blockEntity, newQuickCheck)
-            }
-        } catch (e: Throwable) {
-            Rebar.logger.severe("Failed to set furnace recipe cache: ${e.message}")
-            e.printStackTrace()
-        }
     }
 
     override fun createItemStack(input: String): ItemStack {
