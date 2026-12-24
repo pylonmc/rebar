@@ -23,6 +23,11 @@ item:
       <arrow> <insn>Shift left click</insn> a block/entity to remove it
       <arrow> <insn>Right click</insn> a block/entity to view its Rebar data
 
+  missing_block_item_fallback:
+    lore: |-
+      <red>This item represents a block that is missing a block item fallback.
+      <red>Please open an issue on the rebar github page
+
 fluid:
   none: "<#ce9d98>None"
   temperature:

@@ -4,6 +4,7 @@ import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.registry.tag.RebarBlockTag
+import io.github.pylonmc.rebar.util.getBlockItemFallback
 import org.bukkit.*
 import org.bukkit.block.Block
 import org.bukkit.block.BlockType
@@ -37,7 +38,15 @@ sealed interface BlockTypeWrapper : Keyed {
     @JvmRecord
     data class Vanilla(val blockData: BlockData) : BlockTypeWrapper {
         override fun matches(block: Block?) = block != null && !BlockStorage.isRebarBlock(block) && blockData.matches(block.blockData)
-        override fun createItemStack(count: Int) = ItemStack.of(blockData.material, count)
+        override fun createItemStack(count: Int): ItemStack {
+            return if (blockData.material.isItem) {
+                ItemStack.of(blockData.material, count)
+            } else if (blockData.placementMaterial.isItem) {
+                ItemStack.of(blockData.placementMaterial, count)
+            } else {
+                getBlockItemFallback(blockData.material, count)
+            }
+        }
         override fun placeBlock(block: Block?, player: Player?): Boolean {
             // TODO: use player place api when its introduced
             if (block == null) return false
