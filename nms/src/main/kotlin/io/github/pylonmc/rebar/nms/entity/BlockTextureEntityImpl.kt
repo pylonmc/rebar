@@ -330,7 +330,7 @@ class BlockTextureEntityImpl : BlockTextureEntity, SyncedDataHolder {
         this.refreshesFrozen = true
         this.refreshesFrozenExpireTime = System.currentTimeMillis() + 1000L
 
-        val positionPacket = ClientboundEntityPositionSyncPacket(id, PositionPath.of(this.position), 0.0F, 0.0F, false)
+        val positionPacket = ClientboundEntityPositionSyncPacket(id, PositionPath.of(this.position), 0.0F, 0.0F, 0.0F, false)
         for (viewer in viewers.toSet()) {
             sendPacket(viewer, ClientboundBundlePacket(mutableListOf<Packet<in ClientGamePacketListener>>(
                 positionPacket,
