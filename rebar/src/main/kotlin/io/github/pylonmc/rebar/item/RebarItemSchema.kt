@@ -19,6 +19,8 @@ import org.bukkit.NamespacedKey
 import org.bukkit.inventory.ItemStack
 import org.jetbrains.annotations.Contract
 import java.lang.invoke.MethodHandle
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.contract
 import kotlin.math.min
 
 /**
@@ -109,9 +111,11 @@ class RebarItemSchema @JvmOverloads internal constructor(
     companion object {
         val rebarItemKeyKey = rebarKey("rebar_item_key", RebarSerializers.NAMESPACED_KEY)
 
+        @OptIn(ExperimentalContracts::class)
         @JvmStatic
         @Contract("null -> null")
         fun fromStack(stack: ItemStack?) : RebarItemSchema? {
+            contract { returnsNotNull() implies (stack != null) }
             if (stack == null || stack.isEmpty) return null
             val id = stack.persistentDataContainer.get(rebarItemKeyKey)
                 ?: return null

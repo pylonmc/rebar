@@ -1,28 +1,27 @@
 package io.github.pylonmc.rebar.entity.interfaces
 
 import io.github.pylonmc.rebar.Rebar
+import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.RebarConfig
+import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.entity.EntityListener
 import io.github.pylonmc.rebar.entity.RebarEntity
 import io.github.pylonmc.rebar.entity.RebarEntitySchema
-import io.github.pylonmc.rebar.event.RebarEntityAddEvent
-import io.github.pylonmc.rebar.event.RebarEntityDeserializeEvent
-import io.github.pylonmc.rebar.event.RebarEntityRemoveEvent
-import io.github.pylonmc.rebar.event.RebarEntitySerializeEvent
-import io.github.pylonmc.rebar.event.RebarEntityUnloadEvent
+import io.github.pylonmc.rebar.event.*
 import io.github.pylonmc.rebar.util.delayTicks
 import io.github.pylonmc.rebar.util.rebarKey
 import kotlinx.coroutines.*
+import org.bukkit.Keyed
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.jetbrains.annotations.ApiStatus
-import java.util.IdentityHashMap
+import java.util.*
 
 /**
  * Represents an entity that 'ticks' (does something at a fixed time interval).
  */
-interface TickingRebarEntity {
+interface TickingRebarEntity : Keyed {
 
     private val tickingData: TickingEntityData
         get() = tickingEntities.getOrPut(this) { TickingEntityData(
@@ -50,6 +49,13 @@ interface TickingRebarEntity {
      */
     fun setTickInterval(tickInterval: Int) {
         tickingData.tickInterval = tickInterval
+    }
+
+    /**
+     * Calls [setTickInterval] with the integer value found in this block's configuration at the key `tick-interval`
+     */
+    fun setTickIntervalFromConfig() {
+        setTickInterval(ConfigSection.fromSettings(key).getOrThrow("tick-interval", ConfigAdapter.INTEGER))
     }
 
     /**

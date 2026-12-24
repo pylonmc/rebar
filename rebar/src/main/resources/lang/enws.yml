@@ -185,6 +185,9 @@ guide:
     fluid_usages: "Fluid usages"
     item_ingredients: "Ingredients"
 
+ok: "Bless"
+cancel: "Forsake"
+
 unit:
   prefix:
     quetta:
@@ -319,6 +322,10 @@ unit:
     one: "joule"
     other: "joules"
     abbr: "J"
+  joules_per_block:
+    one: "joule per block"
+    other: "joules per block"
+    abbr: "J/block"
   watts:
     one: "watt"
     other: "watts"
@@ -347,3 +354,7 @@ unit:
   cycles_per_second:
     one: "cycle per second"
     other: "cycles per second"
+  times:
+    one: "times"
+    other: "times"
+    abbr: "x"

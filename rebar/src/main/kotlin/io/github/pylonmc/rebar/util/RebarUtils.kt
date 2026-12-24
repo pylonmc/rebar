@@ -48,6 +48,7 @@ import org.bukkit.persistence.PersistentDataHolder
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.util.BoundingBox
 import org.bukkit.util.Vector
+import org.jetbrains.annotations.UnmodifiableView
 import org.joml.Matrix3f
 import org.joml.RoundingMode
 import org.joml.Vector3d
@@ -60,6 +61,7 @@ import xyz.xenondevs.invui.inventory.event.UpdateReason
 import java.lang.Math
 import java.lang.invoke.MethodHandle
 import java.lang.invoke.MethodHandles
+import java.util.*
 import java.util.function.Consumer
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.*
@@ -342,6 +344,17 @@ fun Inventory.findRebar(targetItem: RebarItemSchema): Int? {
 }
 
 /**
+ * Finds a Rebar item in this inventory of the given class, and returns an instance of the item.
+ */
+fun <T> Inventory.findRebarItem(clazz: Class<T>): T? {
+    for (item in this) {
+        if (item == null || item.isEmpty) continue
+        return RebarItem.fromStack(item, clazz) ?: continue
+    }
+    return null
+}
+
+/**
  * Finds an item of the right type in this inventory. Use this to find items purely based on Vanilla / Rebar IDs.
  *
  * @param targetType The type to find. Items will be compared by their Vanilla / Rebar ID
@@ -409,7 +422,7 @@ inline fun <T : Any> ItemStack.editDataOrSet(
  *
  * @param value The value to set. If this is null, the key will be removed from the container
  */
-fun <P, C : Any> PersistentDataContainer.setNullable(key: NamespacedKey, type: PersistentDataType<P, C>, value: C?) {
+fun <C : Any> PersistentDataContainer.setNullable(key: NamespacedKey, type: PersistentDataType<*, C>, value: C?) {
     if (value != null) {
         set(key, type, value)
     } else {
@@ -632,6 +645,20 @@ fun findClosestPointBetweenSkewLines(p1: Vector3f, d1: Vector3f, p2: Vector3f, d
 fun findClosestPointToOtherPointOnLine(p: Vector3f, p1: Vector3f, d1: Vector3f): Float {
     val v = Vector3f(p).sub(p1)
     return Vector3f(v).dot(d1)
+}
+
+/**
+ * @param p The point
+ * @param p1 The starting point of the line
+ * @param d1 The direction of the line
+ *
+ * @return Supposing the equation of the line is p1 + t*d1, returns the t representing the closest point
+ *
+ * @see <a href="https://math.stackexchange.com/questions/1905533/find-perpendicular-distance-from-point-to-line-in-3d">https://math.stackexchange.com/questions/1905533/find-perpendicular-distance-from-point-to-line-in-3d</a>
+ */
+fun findClosestPointToOtherPointOnLine(p: Vector3d, p1: Vector3d, d1: Vector3d): Double {
+    val v = Vector3d(p).sub(p1)
+    return Vector3d(v).dot(d1)
 }
 
 /**
@@ -984,13 +1011,33 @@ fun ItemStack.hasOneDurabilityLeft(): Boolean {
     return !hasData(DataComponentTypes.UNBREAKABLE) && damage == maxDamage - 1
 }
 
-fun Player.addToInventoryOrDrop(vararg items: ItemStack) {
-    for (item in inventory.addItem(*items).values) {
+@JvmOverloads
+fun HumanEntity.addToInventoryOrDrop(prioritizeMainHand: Boolean = false, vararg items: ItemStack) {
+    val items = items.toMutableList()
+    if (prioritizeMainHand && items.isNotEmpty()) {
+        val mainHand = inventory.itemInMainHand
+        if (mainHand.isEmpty) {
+            inventory.setItemInMainHand(items.removeFirst())
+        } else {
+            val first = items.first()
+            if (mainHand.isSimilar(first) && mainHand.amount < mainHand.maxStackSize) {
+                val newAmount = min(mainHand.amount + first.amount, mainHand.maxStackSize)
+                val toAdd = newAmount - mainHand.amount
+                mainHand.add(toAdd)
+                first.subtract(toAdd)
+            }
+        }
+    }
+    for (item in inventory.addItem(*items.toTypedArray()).values) {
         location.world.dropItemNaturally(location, item)
     }
 }
 
-const val FLUID_EPSILON = 1.0e-6
+/**
+ * Parses an [entity target selector](https://minecraft.wiki/w/Target_selectors) and returns a function that can be used to get entities by that selector.
+ * Prefer over [Bukkit.selectEntities] to avoid reparsing the selector every time.
+ */
+fun targetSelectorToFunction(selector: String) = NmsAccessor.instance.targetSelectorToFunction(selector)
 
 fun Component.removeStyle(): Component = this.style(Style.empty()).children(this.children().map(Component::removeStyle))
 
@@ -999,11 +1046,21 @@ fun Component.removeStyle(): Component = this.style(Style.empty()).children(this
  *
  * @see subtract
  */
-@JvmName("consumeItem")
 @JvmOverloads
-fun xyz.xenondevs.invui.inventory.Inventory.consume(slot: Int, amount: Int = 1, replaceUseRemainder: Boolean = true) {
+fun xyz.xenondevs.invui.inventory.Inventory.consumeItem(slot: Int, amount: Int = 1, replaceUseRemainder: Boolean = true) {
     val item = getItem(slot) ?: return
     setItem(null, slot, item.subtract(amount, replaceUseRemainder))
+}
+
+/**
+ * Consumes the item in the inventory and handles all the constant remainder operations, consuming with a [MachineUpdateReason]
+ *
+ * @see subtract
+ */
+@JvmOverloads
+fun xyz.xenondevs.invui.inventory.Inventory.consumeItemMachine(slot: Int, amount: Int = 1, replaceUseRemainder: Boolean = true) {
+    val item = getItem(slot) ?: return
+    setItem(MachineUpdateReason(), slot, item.subtract(amount, replaceUseRemainder))
 }
 
 /**
@@ -1050,4 +1107,13 @@ fun ItemStack.subtract(amount: Int = 1, replaceUseRemainder: Boolean = true) : I
     return subtract(amount)
 }
 
+fun isRainingAt(position: BlockPosition): Boolean = NmsAccessor.instance.isRainingAt(position)
+
 fun Block.hasNeighborRedstoneSignal() = NmsAccessor.instance.hasNeighborRedstoneSignal(world, x, y, z)
+
+@JvmName("itemOrEmpty")
+fun ItemStack?.orEmpty() = this ?: ItemStack.empty()
+
+fun <T> Set<T>.asImmutableSet(): @UnmodifiableView Set<T> = Collections.unmodifiableSet(this)
+
+fun <T> List<T>.asImmutableList(): @UnmodifiableView List<T> = Collections.unmodifiableList(this)

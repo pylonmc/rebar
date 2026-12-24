@@ -229,6 +229,7 @@ private val fill = buildCommand("fill") {
                     val from = BlockPosition(world, getArgument<PaperBlockPosition>("from"))
                     val to = BlockPosition(world, getArgument<PaperBlockPosition>("to"))
                     val type = getArgument<NamespacedKey>("block")
+                    @Suppress("DEPRECATION")
                     val vanilla = Registry.BLOCK[type]?.asMaterial()
                     val rebar = RebarRegistry.BLOCKS[type]
                     if (vanilla == null && rebar == null) {

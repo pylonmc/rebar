@@ -312,11 +312,7 @@ class UnitFormat @JvmOverloads constructor(
                     }
 
                     val value = value.value
-                    var usedValue = value.round(MathContext(sigFigs ?: value.precision(), RoundingMode.HALF_UP))
-                    usedValue = usedValue.setScale(decimalPlaces ?: value.scale(), RoundingMode.HALF_UP)
-                    if (!forceDecimalPlaces) {
-                        usedValue = usedValue.stripTrailingZeros()
-                    }
+                    var usedValue = value
 
                     prefix = if (selectedPrefix == null) {
                         val exponent = value.precision() - value.scale() - if (value.signum() == 0) 0 else 1
@@ -326,6 +322,12 @@ class UnitFormat @JvmOverloads constructor(
                         prefix
                     } else {
                         selectedPrefix
+                    }
+
+                    usedValue = usedValue.round(MathContext(sigFigs ?: value.precision(), RoundingMode.HALF_UP))
+                    usedValue = usedValue.setScale(decimalPlaces ?: value.scale(), RoundingMode.HALF_UP)
+                    if (!forceDecimalPlaces) {
+                        usedValue = usedValue.stripTrailingZeros()
                     }
 
                     val formatted = NumberFormatter.withLocale(locale).format(usedValue)
@@ -540,6 +542,14 @@ class UnitFormat @JvmOverloads constructor(
         )
 
         @JvmField
+        val JOULES_PER_BLOCK = UnitFormat(
+            Rebar,
+            "joules_per_block",
+            defaultStyle = Style.style(TextColor.color(0xF2A900)),
+            defaultPrefix = MetricPrefix.NONE
+        )
+
+        @JvmField
         val WATTS = UnitFormat(
             Rebar,
             "watts",
@@ -598,6 +608,13 @@ class UnitFormat @JvmOverloads constructor(
             defaultPrefix = MetricPrefix.NONE
         )
 
+        @JvmField
+        val TIMES = UnitFormat(
+            Rebar,
+            "times",
+            abbrFormat = "vu"
+        )
+
         /**
          * Helper function that automatically formats a duration into `<days> <hours> <minutes> <seconds> <milliseconds>?`,
          * skipping any that are 0.
@@ -642,8 +659,8 @@ class UnitFormat @JvmOverloads constructor(
                 )
                 isEmpty = false
             }
-            val seconds = duration.toSecondsPart()
-            if (seconds > 0 || (!useMillis && isEmpty)) {
+            val seconds = duration.toSecondsPart() + if (useMillis) 0.0 else duration.toMillisPart() * 0.001
+            if (seconds > 0) {
                 if (!isEmpty) {
                     component = component.append(Component.text(" "))
                 }
@@ -668,6 +685,39 @@ class UnitFormat @JvmOverloads constructor(
                 }
             }
             return component.build()
+        }
+
+        private val ROMAN_NUMERAL_VALUES = listOf(
+            1000 to "M",
+            900 to "CM",
+            500 to "D",
+            400 to "CD",
+            100 to "C",
+            90 to "XC",
+            50 to "L",
+            40 to "XL",
+            10 to "X",
+            9 to "IX",
+            5 to "V",
+            4 to "IV",
+            1 to "I"
+        )
+
+        /**
+         * Converts the given integer to Roman numerals. The integer must be between 1 and 3999 inclusive.
+         */
+        @JvmStatic
+        fun romanNumerals(num: Int): String {
+            require(num in 1..3999) { "Number must be between 1 and 3999" }
+            var num = num
+            val sb = StringBuilder()
+            for ((value, roman) in ROMAN_NUMERAL_VALUES) {
+                while (num >= value) {
+                    num -= value
+                    sb.append(roman)
+                }
+            }
+            return sb.toString()
         }
     }
 }
