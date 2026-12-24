@@ -54,6 +54,8 @@ fun StackedItemContents.accountStackRebar(stack: ItemStack, maxStackSize: Int = 
     this.accountSimpleStack(stack)
 }
 
+val NO_PREDICATE: Predicate<ItemStack> = Predicate { _ -> false }
+
 fun StackedItemContents.canCraftRebar(recipe: Recipe<*>, output: StackedContents.Output<ItemOrExact>?) : Boolean {
     val info = recipe.placementInfo()
     if (info.isImpossibleToPlace) return false
@@ -62,9 +64,16 @@ fun StackedItemContents.canCraftRebar(recipe: Recipe<*>, output: StackedContents
     val ingredients = info.ingredients()
     for (ing in ingredients) {
         if (ing.stackPredicate == null && !ing.isExact) {
-            ing.stackPredicate = { _ -> false}
+            ing.stackPredicate = NO_PREDICATE
         }
     }
 
-    return this.canCraft(ingredients, output)
+    val canCraft = this.canCraft(ingredients, output)
+
+    for (ing in ingredients) {
+        if (ing.stackPredicate == NO_PREDICATE) {
+            ing.stackPredicate = null
+        }
+    }
+    return canCraft
 }
