@@ -48,6 +48,7 @@ import org.bukkit.persistence.PersistentDataHolder
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.util.BoundingBox
 import org.bukkit.util.Vector
+import org.jetbrains.annotations.UnmodifiableView
 import org.joml.Matrix3f
 import org.joml.RoundingMode
 import org.joml.Vector3d
@@ -60,6 +61,7 @@ import xyz.xenondevs.invui.inventory.event.UpdateReason
 import java.lang.Math
 import java.lang.invoke.MethodHandle
 import java.lang.invoke.MethodHandles
+import java.util.*
 import java.util.function.Consumer
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.*
@@ -1111,3 +1113,7 @@ fun Block.hasNeighborRedstoneSignal() = NmsAccessor.instance.hasNeighborRedstone
 
 @JvmName("itemOrEmpty")
 fun ItemStack?.orEmpty() = this ?: ItemStack.empty()
+
+fun <T> Set<T>.asImmutableSet(): @UnmodifiableView Set<T> = Collections.unmodifiableSet(this)
+
+fun <T> List<T>.asImmutableList(): @UnmodifiableView List<T> = Collections.unmodifiableList(this)
