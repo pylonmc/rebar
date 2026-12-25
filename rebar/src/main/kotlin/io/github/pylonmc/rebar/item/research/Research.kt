@@ -142,7 +142,7 @@ class Research(
     /**
      * Returns whether a research has been researched by the given player.
      */
-    fun isResearchedBy(player: Player): Boolean {
+    fun isResearchedBy(player: OfflinePlayer): Boolean {
         return this in getResearches(player)
     }
 
@@ -160,6 +160,10 @@ class Research(
 
         @JvmStatic
         var Player.researchPoints: Long by persistentData(researchPointsKey, 0)
+
+        @JvmStatic
+        val OfflinePlayer.researchPoints: Long
+            get() = persistentDataContainer.getOrDefault(researchPointsKey, 0)
 
         @JvmStatic
         var Player.researchConfetti: Boolean by persistentData(researchConfettiKey, true)
