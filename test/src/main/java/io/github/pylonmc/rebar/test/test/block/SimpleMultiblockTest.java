@@ -1,7 +1,7 @@
 package io.github.pylonmc.rebar.test.test.block;
 
 import io.github.pylonmc.rebar.block.BlockStorage;
-import io.github.pylonmc.rebar.test.base.AsyncTest;
+import io.github.pylonmc.rebar.test.base.SyncTest;
 import io.github.pylonmc.rebar.test.block.TestBlocks;
 import io.github.pylonmc.rebar.test.block.TestRebarSimpleMultiblock;
 import io.github.pylonmc.rebar.test.util.TestUtil;
@@ -11,7 +11,7 @@ import org.bukkit.Location;
 import static org.assertj.core.api.Assertions.assertThat;
 
 
-public class SimpleMultiblockTest extends AsyncTest {
+public class SimpleMultiblockTest extends SyncTest {
 
     public static void assertMultiblockFormed(Location multiblockLocation, boolean formed) {
         assertThat(BlockStorage.get(multiblockLocation))
