@@ -13,7 +13,6 @@ import io.github.pylonmc.rebar.entity.display.transform.LineBuilder
 import io.github.pylonmc.rebar.entity.display.transform.TransformBuilder
 import io.github.pylonmc.rebar.event.RebarCargoConnectEvent
 import io.github.pylonmc.rebar.event.RebarCargoDisconnectEvent
-import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.util.IMMEDIATE_FACES
 import io.github.pylonmc.rebar.util.position.BlockPosition
 import io.github.pylonmc.rebar.util.position.position
@@ -264,8 +263,7 @@ class CargoDuct : RebarBlock, BlockBreakRebarBlockHandler, EntityHolderRebarBloc
                 .extraLength(thickness)
                 .build()
             )
-            .itemStack(ItemStackBuilder.of(Material.GRAY_CONCRETE)
-                .addCustomModelDataString("$key:line"))
+            .material(Material.GRAY_CONCRETE, "$key:line")
             .build(spawnLocation)
         display.persistentDataContainer.set(thicknessKey, thickness)
 
@@ -338,8 +336,7 @@ class CargoDuct : RebarBlock, BlockBreakRebarBlockHandler, EntityHolderRebarBloc
             .transformation(TransformBuilder()
                 .scale(thicknesses[0])
             )
-            .itemStack(ItemStackBuilder.of(Material.GRAY_CONCRETE)
-                .addCustomModelDataString("$key:single"))
+            .material(Material.GRAY_CONCRETE, "$key:single")
             .build(center)
 
         addEntity(NOT_CONNECTED_DUCT_DISPLAY_NAME, display)

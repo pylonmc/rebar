@@ -15,7 +15,6 @@ import io.github.pylonmc.rebar.entity.interfaces.RemoveRebarEntityHandler
 import io.github.pylonmc.rebar.event.RebarElectricNodeRemoveEvent
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.item.RebarItem
-import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.item.interfaces.WireRebarItem
 import io.github.pylonmc.rebar.util.Either
 import io.github.pylonmc.rebar.util.rebarKey
@@ -42,7 +41,7 @@ class ElectricPortEntity : RebarEntity<ItemDisplay>, RemoveRebarEntityHandler, L
     constructor(block: Block, port: ElectricPortSpec) : super(
         KEY,
         ItemDisplayBuilder()
-            .itemStack(ItemStackBuilder.of(port.material).addCustomModelDataString("electric_port"))
+            .material(port.material, "electric_port")
             .transformation(
                 TransformBuilder()
                     .rotate(port.face.direction.toVector3d(), PI / 4)
