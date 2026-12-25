@@ -94,6 +94,7 @@ class ItemButton private constructor(
                     lore.add(0, loreLine)
                     builder.clearLore()
                     builder.lore(lore)
+                    builder.addCustomModelDataString("rebar:unresearched:${research.key}")
                 }
             }
 
