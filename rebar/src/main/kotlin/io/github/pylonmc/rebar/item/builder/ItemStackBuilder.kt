@@ -4,6 +4,9 @@ import io.github.pylonmc.rebar.addon.RebarAddon
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
+import io.github.pylonmc.rebar.i18n.PlayerTranslationHandler
+import io.github.pylonmc.rebar.i18n.PlayerTranslationHandler.Companion.suppressFooterKey
+import io.github.pylonmc.rebar.i18n.RebarTranslator
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.RebarItemSchema
 import io.github.pylonmc.rebar.item.builder.ItemStackBuilder.Companion.rebar
@@ -112,8 +115,16 @@ open class ItemStackBuilder internal constructor(val stack: ItemStack) : ItemPro
      * In order to get around potions and player heads overriding `item_name`, Rebar by default
      * does unspeakable things to the item to get it to work. This method disables those
      * hacks, which may have unintended side effects.
+     * @see RebarTranslator
      */
     fun disableNameHacks() = editPdc { pdc -> pdc.set(disableNameHacksKey, true) }
+
+    /**
+     * Rebar automatically adds a footer to items labeling them as disabled if they are disabled
+     * and adding the addon name to the lore if they are a Rebar item. This method disables that behavior.
+     * @see PlayerTranslationHandler
+     */
+    fun disableRebarFooter() = editPdc { pdc -> pdc.set(suppressFooterKey, true) }
 
     fun lore(): ItemLore?
         = stack.getData(DataComponentTypes.LORE)

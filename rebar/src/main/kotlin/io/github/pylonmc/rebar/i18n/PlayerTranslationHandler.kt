@@ -32,7 +32,7 @@ class PlayerTranslationHandler internal constructor(private val player: Player) 
 
         stack.translate(player, placeholders)
 
-        if ((rebarItem != null || rebarFluid != null) && !stack.persistentDataContainer.has(footerAppendedKey)) {
+        if ((rebarItem != null || rebarFluid != null) && !stack.persistentDataContainer.has(footerAppendedKey) && !stack.persistentDataContainer.has(suppressFooterKey)) {
             stack.editData(DataComponentTypes.LORE) { lore ->
                 val newLore = lore.lines().toMutableList()
                 if (!stack.enchantments.isEmpty()) {
@@ -82,6 +82,7 @@ class PlayerTranslationHandler internal constructor(private val player: Player) 
     }
 
     companion object {
+        val suppressFooterKey = rebarKey("suppress_footer", RebarSerializers.BOOLEAN)
         val footerAppendedKey = rebarKey("footer_appended", RebarSerializers.BOOLEAN)
 
         fun resetItem(stack: ItemStack) {
