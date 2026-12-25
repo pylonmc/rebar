@@ -14,6 +14,7 @@ import io.github.pylonmc.rebar.item.loot.LootTableResultBuilder
 import io.github.pylonmc.rebar.nms.entity.BlockTextureEntityImpl
 import io.github.pylonmc.rebar.nms.inventory.KeyedContainerListener
 import io.github.pylonmc.rebar.nms.packet.PlayerPacketHandler
+import io.github.pylonmc.rebar.nms.pdc.RebarAdapterContext
 import io.github.pylonmc.rebar.nms.recipe.AccessibleCachedCheck
 import io.github.pylonmc.rebar.nms.recipe.HandlerRecipeBookClick
 import io.github.pylonmc.rebar.util.position.BlockPosition
@@ -500,4 +501,6 @@ object NmsAccessorImpl : NmsAccessor {
     override fun hasNeighborRedstoneSignal(world: World, x: Int, y: Int, z: Int): Boolean {
         return (world as CraftWorld).handle.hasNeighborSignal(BlockPos(x, y, z))
     }
+
+    override fun newPersistentDataContainer(): PersistentDataContainer = RebarAdapterContext.newPersistentDataContainer()
 }

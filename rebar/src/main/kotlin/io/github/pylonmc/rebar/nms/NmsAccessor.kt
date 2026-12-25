@@ -171,6 +171,8 @@ interface NmsAccessor {
 
     fun hasNeighborRedstoneSignal(world: World, x: Int, y: Int, z: Int): Boolean
 
+    fun newPersistentDataContainer(): PersistentDataContainer
+
     companion object {
         val instance = Class.forName("io.github.pylonmc.rebar.nms.NmsAccessorImpl")
             .getDeclaredField("INSTANCE")
