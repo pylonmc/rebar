@@ -261,7 +261,7 @@ object BlockStorage : Listener {
      * Returns all the Rebar blocks whose [Class] inherits [type]
      */
     @JvmStatic
-    fun <T : RebarBlock> getByType(type: Class<T>): Collection<T> = lockBlockRead {
+    fun <T> getByType(type: Class<T>): Collection<T> = lockBlockRead {
         val result = mutableListOf<T>()
 
         blocksBySchema.forEach { (schema, blocks) ->
