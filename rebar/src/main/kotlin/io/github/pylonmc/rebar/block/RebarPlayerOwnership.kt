@@ -7,9 +7,9 @@ import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.util.position.BlockPosition
-import io.github.pylonmc.rebar.util.position.position
 import net.kyori.adventure.text.Component
 import org.bukkit.NamespacedKey
+import org.bukkit.entity.Player
 import org.bukkit.event.Listener
 import org.bukkit.persistence.PersistentDataAdapterContext
 import org.bukkit.persistence.PersistentDataContainer
@@ -125,18 +125,15 @@ class RebarPlayerOwnership {
             return section.get($$"rebar$player-block-limit", ConfigAdapter.INTEGER, -1)
         }
 
-        // maybe better to make 3 return options: IGNORED, TRUE, FALSE? seems unnecessary though
         @JvmSynthetic
-        fun processedPlacing(key: NamespacedKey, context: BlockCreateContext): Boolean {
-            if (context !is BlockCreateContext.PlayerPlace) return true
-            val blockPosition = context.block.position
+        fun processedPlacing(key: NamespacedKey, context: BlockCreateContext): RebarBlockResult {
+            if (context !is BlockCreateContext.PlayerPlace) return RebarBlockResult.IGNORE
             val player = context.player
             val ownership = getOwnership()
 
             val playerId = player.uniqueId
             if (ownership.canAdd(playerId, key)) {
-                ownership.add(playerId, key, blockPosition)
-                return true
+                return RebarBlockResult.ALLOW
             }
 
             val playerBlockLimit = limitOf(key)
@@ -147,13 +144,23 @@ class RebarPlayerOwnership {
                 )
             )
 
-            return false
+            return RebarBlockResult.DENY
         }
 
         @JvmSynthetic
         fun processRemoval(blockPosition: BlockPosition) {
             val ownership = getOwnership()
             ownership.remove(blockPosition)
+        }
+
+        fun sendError(player: Player, key: NamespacedKey) {
+            val playerBlockLimit = limitOf(key)
+            player.sendMessage(
+                Component.translatable(
+                    "rebar.message.rebar_block_limit.player_limit",
+                    RebarArgument.of("limit", playerBlockLimit)
+                )
+            )
         }
     }
 }
