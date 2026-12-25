@@ -2,6 +2,7 @@ package io.github.pylonmc.rebar.item
 
 import io.github.pylonmc.rebar.block.BlockStorage
 import io.github.pylonmc.rebar.block.RebarBlock
+import io.github.pylonmc.rebar.block.RebarPlayerOwnership
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.config.RebarConfig
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
@@ -84,6 +85,9 @@ class RebarItemSchema @JvmOverloads internal constructor(
         if (BlockStorage.isRebarBlock(context.block)) { // special case: you can place on top of replaceable blocks
             return false
         }
+
+        // maybe hook to PreRebarBlockPlaceEvent instead?
+        if (!RebarPlayerOwnership.processedPlacing(key, context)) return false
         return PreRebarBlockPlaceEvent(context.block, blockSchema, context).callEvent()
     }
 
