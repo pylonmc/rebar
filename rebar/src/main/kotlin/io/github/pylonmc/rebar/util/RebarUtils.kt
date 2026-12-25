@@ -1054,6 +1054,10 @@ fun ItemStack.subtract(amount: Int = 1, replaceUseRemainder: Boolean = true) : I
 
 fun Block.hasNeighborRedstoneSignal() = NmsAccessor.instance.hasNeighborRedstoneSignal(world, x, y, z)
 
+/**
+ * A map of materials to their corresponding fallback materials.
+ * @see getBlockItemFallback
+ */
 @JvmField
 val BLOCK_ITEM_FALLBACK = mapOf(
     Material.FIRE to Material.FLINT_AND_STEEL,
@@ -1062,6 +1066,14 @@ val BLOCK_ITEM_FALLBACK = mapOf(
     Material.WATER to Material.WATER_BUCKET
 )
 
+/**
+ * Returns an [ItemStack] that can be used to represent the [material] in an inventory, even if the [material] does not have a corresponding item.
+ *
+ * When the [material] does not have a corresponding item, the representation will also include custom model data, allowing resource packs
+ * to display the block correctly in an inventory.
+ *
+ * For example: Fire returns a Flint and Steel, Lava returns a Lava Bucket, etc.
+ */
 @JvmOverloads
 fun getBlockItemFallback(material: Material, amount: Int = 1): ItemStack {
     material.asItemType()?.createItemStack(amount)?.let { return it }
