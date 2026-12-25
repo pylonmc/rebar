@@ -7,6 +7,7 @@ import io.github.pylonmc.rebar.fluid.RebarFluid
 import io.github.pylonmc.rebar.i18n.RebarTranslator.Companion.translate
 import io.github.pylonmc.rebar.i18n.RebarTranslator.Companion.untranslate
 import io.github.pylonmc.rebar.item.RebarItem
+import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.resourcepack.armor.ArmorTextureEngine
 import io.github.pylonmc.rebar.util.editData
 import io.github.pylonmc.rebar.util.rebarKey
@@ -32,7 +33,9 @@ class PlayerTranslationHandler internal constructor(private val player: Player) 
 
         stack.translate(player, placeholders)
 
-        if ((rebarItem != null || rebarFluid != null) && !stack.persistentDataContainer.has(footerAppendedKey) && !stack.persistentDataContainer.has(suppressFooterKey)) {
+        if ((rebarItem != null || rebarFluid != null)
+            && !stack.persistentDataContainer.has(footerAppendedKey)
+            && !stack.persistentDataContainer.has(ItemStackBuilder.disableFooterKey)) {
             stack.editData(DataComponentTypes.LORE) { lore ->
                 val newLore = lore.lines().toMutableList()
                 if (!stack.enchantments.isEmpty()) {
@@ -82,7 +85,6 @@ class PlayerTranslationHandler internal constructor(private val player: Player) 
     }
 
     companion object {
-        val suppressFooterKey = rebarKey("suppress_footer", RebarSerializers.BOOLEAN)
         val footerAppendedKey = rebarKey("footer_appended", RebarSerializers.BOOLEAN)
 
         fun resetItem(stack: ItemStack) {

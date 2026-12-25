@@ -8,6 +8,7 @@ import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.RebarItemSchema
+import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.item.research.Research.Companion.canPickUp
 import io.github.pylonmc.rebar.recipe.ingredient.FluidOrItem
 import io.github.pylonmc.rebar.recipe.RecipeType
@@ -52,11 +53,11 @@ class Research(
 ) : Keyed {
 
     val item: ItemStack
-        get() {
-            val item = itemTemplate.clone()
-            item.lore(listOf())
-            return item
-        }
+        get() = ItemStackBuilder.copyOf(itemTemplate)
+            .disableRebarFooter()
+            .disableStory()
+            .clearLore()
+            .stack
 
     /**
      * A constructor that sets the name to a default language file key.

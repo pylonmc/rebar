@@ -247,14 +247,16 @@ class RebarTranslator private constructor(private val addon: RebarAddon) : Trans
                 val originalLore = lore.lines().toMutableList()
 
                 // Add story text to lore if this is a Rebar item with story text and player has story text enabled
-                val rebarItemSchema = RebarItemSchema.fromStack(this)
-                if (rebarItemSchema != null && player.storyText) {
-                    val storyKey = "${rebarItemSchema.key.namespace}.item.${rebarItemSchema.key.key}.story"
-                    if (translators[rebarItemSchema.addon.key]!!.canTranslate(storyKey, locale) && originalLore.none { it is TranslatableComponent && it.key() == storyKey }) {
-                        if (originalLore.isNotEmpty()) {
-                            originalLore.add(Component.empty()) // newline
+                if (player.storyText && !persistentDataContainer.has(ItemStackBuilder.disableStoryKey)) {
+                    val rebarItemSchema = RebarItemSchema.fromStack(this)
+                    if (rebarItemSchema != null) {
+                        val storyKey = "${rebarItemSchema.key.namespace}.item.${rebarItemSchema.key.key}.story"
+                        if (translators[rebarItemSchema.addon.key]!!.canTranslate(storyKey, locale) && originalLore.none { it is TranslatableComponent && it.key() == storyKey }) {
+                            if (originalLore.isNotEmpty()) {
+                                originalLore.add(Component.empty()) // newline
+                            }
+                            originalLore.add(Component.translatable(storyKey, null as String?))
                         }
-                        originalLore.add(Component.translatable(storyKey, null as String?))
                     }
                 }
 

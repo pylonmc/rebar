@@ -56,7 +56,6 @@ class ItemButton private constructor(
 
     override fun getUpdatePeriod(what: Int): Int = if (stacks.size > 1) 20 else -1
 
-    @Suppress("UnstableApiUsage")
     override fun getItemProvider(player: Player): ItemProvider {
         try {
             val displayStack = preDisplayDecorator.invoke(currentStack.clone(), player)
