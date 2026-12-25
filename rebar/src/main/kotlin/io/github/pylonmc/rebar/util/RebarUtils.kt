@@ -174,6 +174,24 @@ fun rotateVectorToFace(vector: Vector3d, face: BlockFace) = when (face) {
 }
 
 /**
+ * Rotates [vector] to face a direction
+ *
+ * Assumes north to be the default direction (i.e. supplying north will result in no rotation)
+ *
+ * @param face Must be a immediate direction (north, east, south, west, up, down)
+ * @return The rotated vector
+ */
+fun rotateVectorToFace(vector: Vector3f, face: BlockFace) = when (face) {
+    BlockFace.NORTH -> vector
+    BlockFace.EAST -> Vector3f(-vector.z, vector.y, vector.x)
+    BlockFace.SOUTH -> Vector3f(-vector.x, vector.y, -vector.z)
+    BlockFace.WEST -> Vector3f(vector.z, vector.y, -vector.x)
+    BlockFace.UP -> Vector3f(0.0f, 1.0f, 0.0f)
+    BlockFace.DOWN -> Vector3f(0.0f, -1.0f, 0.0f)
+    else -> throw IllegalArgumentException("$face is not a horizontal cardinal direction")
+}
+
+/**
  * Rotates [face] to be relative to [referenceFace].
  *
  * Assumes north to be the default direction (i.e. supplying north will result in no rotation)
