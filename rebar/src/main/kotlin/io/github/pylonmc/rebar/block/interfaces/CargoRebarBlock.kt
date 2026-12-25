@@ -10,7 +10,6 @@ import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.entity.display.ItemDisplayBuilder
 import io.github.pylonmc.rebar.entity.display.transform.LineBuilder
 import io.github.pylonmc.rebar.event.*
-import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.logistics.CargoRoutes
 import io.github.pylonmc.rebar.logistics.LogisticGroup
 import io.github.pylonmc.rebar.logistics.LogisticGroupType
@@ -119,9 +118,7 @@ interface CargoRebarBlock : LogisticRebarBlock, EntityHolderRebarBlock {
                         .extraLength(0.3505)
                         .build()
                 )
-                .itemStack(
-                    ItemStackBuilder.of(Material.GRAY_CONCRETE)
-                    .addCustomModelDataString("pylon:cargo_duct:line"))
+                .material(Material.GRAY_CONCRETE, "pylon:cargo_duct:line")
                 .build(fromLocation)
             addEntity("cargo:direct-connection:${face}", display)
         }

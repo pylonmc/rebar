@@ -38,6 +38,7 @@ import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.RebarItemListener
 import io.github.pylonmc.rebar.item.interfaces.*
 import io.github.pylonmc.rebar.item.research.Research
+import io.github.pylonmc.rebar.item.research.ResearchPlaceholders
 import io.github.pylonmc.rebar.logistics.CargoRoutes
 import io.github.pylonmc.rebar.metrics.RebarMetrics
 import io.github.pylonmc.rebar.recipe.ConfigurableRecipeType
@@ -289,6 +290,7 @@ object Rebar : JavaPlugin(), RebarAddon {
             pm.registerEvents(Waila, this)
             if (pm.getPlugin("PlaceholderAPI") != null) {
                 WailaPlaceholders.register()
+                ResearchPlaceholders.register()
             }
         }
 

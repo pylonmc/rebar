@@ -138,7 +138,7 @@ interface GhostBlockHolderRebarBlock : EntityHolderRebarBlock {
         }
 
         override fun getWaila(player: Player): WailaDisplay? {
-            return rebarGhostBlockId?.let { EntityStorage.getAs(GhostBlock::class.java, it)?.getWaila(player) }
+            return activeGhostBlockId?.let { EntityStorage.getAs(GhostBlock::class.java, it)?.getWaila(player) }
         }
 
         fun hide() {

@@ -9,7 +9,7 @@ internal class RebarInventoryTicker : Runnable {
         for (player in Bukkit.getOnlinePlayers()) {
             for (item in player.inventory) {
                 val rebarItem = RebarItem.fromStack(item, InventoryTickerRebarItem::class.java)
-                if (rebarItem is InventoryTickerRebarItem && count % rebarItem.baseTickInterval == 0L) {
+                if (rebarItem is InventoryTickerRebarItem && rebarItem.baseTickInterval > 0L && count % rebarItem.baseTickInterval == 0L) {
                     rebarItem.onTick(player)
                 }
             }

@@ -121,6 +121,8 @@ class RebarRegistry<T : Keyed> : Iterable<T> {
 
     fun stream(): Stream<T> = values.values.stream()
 
+    fun size(): Int = values.size
+
     companion object {
         @JvmField val ITEMS = RebarRegistry<RebarItemSchema>()
         @JvmField val BLOCKS = RebarRegistry<RebarBlockSchema>()
