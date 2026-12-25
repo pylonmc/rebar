@@ -1,14 +1,9 @@
 package io.github.pylonmc.rebar.recipe.vanilla
 
-import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
-import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.recipe.ConfigurableRecipeType
 import io.github.pylonmc.rebar.recipe.ingredient.ItemChoice
 import io.github.pylonmc.rebar.recipe.RebarRecipe
-import io.github.pylonmc.rebar.recipe.RecipeType
-import io.github.pylonmc.rebar.recipe.logic.RecipeMatchingService
-import io.github.pylonmc.rebar.recipe.logic.RebarRecipeListener
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
 import org.bukkit.inventory.BlastingRecipe

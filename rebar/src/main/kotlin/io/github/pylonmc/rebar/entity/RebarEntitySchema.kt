@@ -7,7 +7,7 @@ import java.lang.invoke.MethodHandle
 
 /**
  * Stores information about a Rebar entity type, including its key, vanilla entity class,
- * and Pylion entity class.
+ * and Rebar entity class.
  *
  * You should not need to use this if you are not working on Rebar.
  */

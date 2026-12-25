@@ -20,7 +20,7 @@ import xyz.xenondevs.invui.window.AnvilWindow
 import java.util.UUID
 
 /**
- * A page that allows a collection of things (specified by [getItemNamePairs] to be searched.
+ * A page that allows a collection of things (specified by [getItemNamePairs] to be searched).
  *
  * @param key A key that uniquely identifies this page. Used to generate translation keys for
  * this page

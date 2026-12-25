@@ -1,17 +1,13 @@
 package io.github.pylonmc.rebar.nms
 
 import com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent
-import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.entity.packet.BlockTextureEntity
 import io.github.pylonmc.rebar.i18n.PlayerTranslationHandler
 import io.github.pylonmc.rebar.item.loot.LootTableResultBuilder
-import io.github.pylonmc.rebar.util.delayTicks
 import io.github.pylonmc.rebar.util.position.BlockPosition
 import io.papermc.paper.datacomponent.DataComponentType
-import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
-import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.World
@@ -25,7 +21,6 @@ import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.InventoryView
 import org.bukkit.inventory.ItemFactory
 import org.bukkit.inventory.ItemStack
-import org.bukkit.inventory.Recipe
 import org.bukkit.loot.LootTable
 import org.bukkit.persistence.PersistentDataContainer
 import org.jetbrains.annotations.ApiStatus
@@ -78,7 +73,7 @@ interface NmsAccessor {
      * Furnaces have a recipe cache of the last recipe smelted, this is great
      * for performance but has an unexpected side effect once rebar items are introduced.
      *
-     * Lets say you have a furnace with nothing cached and you put in a raw tin (rebar item) to smelt.
+     * Let's say you have a furnace with nothing cached and you put in a raw tin (rebar item) to smelt.
      * The furnace is going to search for a recipe that matches and there are 2 possible choices
      * 1. the raw tin -> tin ingot recipe, supplied by rebar using exact choice
      * 2. the raw iron -> iron ingot recipe, supplied by Minecraft, using material choice, so it validates even if the item is a rebar item

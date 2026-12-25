@@ -142,7 +142,7 @@ fun vectorToBlockFace(vector: Vector) = vectorToBlockFace(vector.toVector3f())
  *
  * Assumes north to be the default direction (i.e. supplying north will result in no rotation)
  *
- * @param face Must be a immediate direction (north, east, south, west, up, down)
+ * @param face Must be an immediate direction (north, east, south, west, up, down)
  * @return The rotated vector
  */
 fun rotateVectorToFace(vector: Vector3i, face: BlockFace) = when (face) {
@@ -160,7 +160,7 @@ fun rotateVectorToFace(vector: Vector3i, face: BlockFace) = when (face) {
  *
  * Assumes north to be the default direction (i.e. supplying north will result in no rotation)
  *
- * @param face Must be a immediate direction (north, east, south, west, up, down)
+ * @param face Must be an immediate direction (north, east, south, west, up, down)
  * @return The rotated vector
  */
 fun rotateVectorToFace(vector: Vector3d, face: BlockFace) = when (face) {
@@ -756,7 +756,7 @@ fun Projectile.sourceItem(): ItemStack? {
 
 @JvmName("colorToTextColor")
 fun Color.toTextColor(): TextColor {
-    return TextColor.color(this.red, this.green, this.blue);
+    return TextColor.color(this.red, this.green, this.blue)
 }
 
 /**

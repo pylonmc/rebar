@@ -5,7 +5,6 @@ import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
-import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.entity.RebarEntity
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.i18n.RebarTranslator.Companion.translator
@@ -105,7 +104,6 @@ open class RebarItem(val stack: ItemStack) : Keyed {
 
         private val nameWarningsSuppressed: MutableSet<NamespacedKey> = mutableSetOf()
 
-        @Suppress("UnstableApiUsage")
         private fun checkName(schema: RebarItemSchema) {
             // Adventure is a perfect API with absolutely no problems whatsoever.
             val name = schema.getOriginalTemplate().getData(DataComponentTypes.ITEM_NAME) as? TranslatableComponent

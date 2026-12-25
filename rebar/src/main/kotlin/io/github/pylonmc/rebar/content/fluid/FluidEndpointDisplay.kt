@@ -25,7 +25,7 @@ import kotlin.math.pow
 import kotlin.math.sqrt
 
 /**
- * A 'endpoint display' is one of the red/green displays that indicates a block's fluid input/output.
+ * An 'endpoint display' is one of the red/green displays that indicates a block's fluid input/output.
  */
 class FluidEndpointDisplay : RebarEntity<ItemDisplay>, RemoveRebarEntityHandler, FluidPointDisplay {
     override val point: VirtualFluidPoint
@@ -77,7 +77,6 @@ class FluidEndpointDisplay : RebarEntity<ItemDisplay>, RemoveRebarEntityHandler,
         updateItemDisplay()
     }
 
-    @Suppress("UnstableApiUsage")
     fun updateItemDisplay() {
         this.entity.setItemStack(this.entity.itemStack.apply {
             setData(DataComponentTypes.CUSTOM_MODEL_DATA, CustomModelData.customModelData()

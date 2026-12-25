@@ -30,7 +30,7 @@ class ChunkPosition(val worldId: UUID?, val x: Int, val z: Int) {
         get() = world?.getChunkAt(x, z)
 
     /**
-     * Obtaining an instance of a Chunk (eg through block.getChunk()) will
+     * Obtaining an instance of a Chunk (e.g. through block.getChunk()) will
      * often LOAD THE CHUNK ITSELF. Yes, actually. This method does not
      * load the chunk, so it's a safe way to check if a chunk is loaded.
      */
