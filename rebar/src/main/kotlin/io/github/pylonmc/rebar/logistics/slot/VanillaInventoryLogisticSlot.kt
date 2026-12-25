@@ -2,7 +2,6 @@ package io.github.pylonmc.rebar.logistics.slot
 
 import io.github.pylonmc.rebar.nms.NmsAccessor
 import org.bukkit.block.Block
-import org.bukkit.block.Chest
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
 

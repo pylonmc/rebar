@@ -6,7 +6,6 @@ import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.RebarItemSchema
-import io.github.pylonmc.rebar.item.builder.ItemStackBuilder.Companion.rebar
 import io.github.pylonmc.rebar.util.*
 import io.github.pylonmc.rebar.util.gui.GuiItems
 import io.papermc.paper.datacomponent.DataComponentBuilder

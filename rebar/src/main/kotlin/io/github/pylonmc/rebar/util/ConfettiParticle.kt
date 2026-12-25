@@ -1,14 +1,12 @@
 package io.github.pylonmc.rebar.util
 
 import io.github.pylonmc.rebar.Rebar
-import io.github.pylonmc.rebar.async.BukkitMainThreadDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.entity.BlockDisplay
-import org.bukkit.entity.Display
 import org.bukkit.util.BoundingBox
 import org.bukkit.util.Transformation
 import org.bukkit.util.Vector
