@@ -2,7 +2,7 @@ package io.github.pylonmc.rebar.annotations.threading
 
 
 /**
- * The marked callable expression can should be called only on the main thread
+ * The marked callable expression should be called only on the main thread
  */
 @MustBeDocumented
 @Retention(AnnotationRetention.SOURCE)
