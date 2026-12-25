@@ -48,9 +48,9 @@ open class ItemDisplayBuilder() {
     }
 
     fun material(material: Material) = apply { this.itemStack = ItemStack.of(material) }
-    fun material(material: Material, key: String) = apply { this.itemStack = ItemStackBuilder.of(material).addCustomModelDataString(key).stack }
+    fun material(material: Material, customModelData: String) = apply { this.itemStack = ItemStackBuilder.of(material).addCustomModelDataString(customModelData).stack }
     fun itemStack(itemStack: ItemStack?) = apply { this.itemStack = itemStack }
-    fun itemStack(itemStack: ItemStack, key: String) = apply { this.itemStack = ItemStackBuilder.of(itemStack).addCustomModelDataString(key).stack }
+    fun itemStack(itemStack: ItemStack, customModelData: String) = apply { this.itemStack = ItemStackBuilder.of(itemStack).addCustomModelDataString(customModelData).stack }
     fun itemStack(builder: ItemStackBuilder) = apply { this.itemStack = builder.build() }
     fun itemDisplayTransform(itemDisplayTransform: ItemDisplay.ItemDisplayTransform?) = apply { this.itemDisplayTransform = itemDisplayTransform }
     fun transformation(transformation: Matrix4f?) = apply { this.transformation = transformation }
