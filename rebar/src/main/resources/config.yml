@@ -85,13 +85,20 @@ waila:
   # This can generally be kept low without any performance issues
   contents-tick-interval: 2
 
+  # If true, players will still have waila running, but rebar will not display it, you can just use the placeholders to
+  # display the waila in your own custom way. This requires PlaceholderAPI, otherwise this option will effectively just
+  # disable WAILA, while still having the performance cost of running it.
+  placeholder-only: false
+
   # The WAILA display types players can choose between
-  # If this is set to an empty list, players will not have any WAILA, but WAILA placeholders will still work
+  # There must always be at least one enabled type, if you want to disable WAILA entirely, set enabled to false above
+  # Supported types are: [ actionbar, bossbar ]
   enabled-types:
     - actionbar
     - bossbar
 
   # The default display type for players, if you allow multiple types, they can change between them in the guide settings
+  # The default-type must be one of the enabled-types above, if enabled-types is empty, this setting will be ignored
   # Note: If you default to actionbar, or enforce it, and have a long tick-interval, the WAILA may not be visible all the time
   # as actionbar messages fade after a few seconds
   default-type: bossbar

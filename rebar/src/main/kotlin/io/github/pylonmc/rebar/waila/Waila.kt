@@ -114,6 +114,7 @@ class Waila private constructor(
                 player.showBossBar(bossBar)
             }
             Type.ACTIONBAR -> player.sendActionBar(display.text)
+            Type.PLACEHOLDER -> { }
         }
 
         lastText = display.text
@@ -131,6 +132,7 @@ class Waila private constructor(
         when (config.type) {
             Type.BOSSBAR -> player.hideBossBar(bossBar)
             Type.ACTIONBAR -> player.sendActionBar(Component.empty())
+            Type.PLACEHOLDER -> { }
         }
         lastText = null
         lastColor = null
@@ -271,7 +273,8 @@ class Waila private constructor(
 
     enum class Type {
         BOSSBAR,
-        ACTIONBAR
+        ACTIONBAR,
+        PLACEHOLDER
     }
 
     companion object : Listener {
