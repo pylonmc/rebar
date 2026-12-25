@@ -267,8 +267,7 @@ object BlockStorage : Listener {
         blocksBySchema.forEach { (schema, blocks) ->
             if (schema.isType(type)) {
                 blocks.forEach {
-                    @Suppress("UNCHECKED_CAST") // The filter guarantees *it* can be cast to type T
-                    result.add(it as T)
+                    result.add(type.cast(it))
                 }
             }
         }
