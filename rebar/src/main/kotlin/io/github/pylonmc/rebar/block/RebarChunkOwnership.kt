@@ -66,19 +66,10 @@ object RebarChunkOwnership {
     @JvmSynthetic
     fun processedPlacing(key: NamespacedKey, context: BlockCreateContext): RebarBlockResult {
         if (context !is BlockCreateContext.PlayerPlace) return RebarBlockResult.IGNORE
-        val player = context.player
 
         if (canAdd(key, context)) {
             return RebarBlockResult.ALLOW
         }
-
-        val chunkBlockLimit = limitOf(key)
-        player.sendMessage(
-            Component.translatable(
-                "rebar.message.rebar_block_limit.chunk_limit",
-                RebarArgument.of("limit", chunkBlockLimit)
-            )
-        )
 
         return RebarBlockResult.DENY
     }

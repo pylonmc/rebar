@@ -136,14 +136,6 @@ class RebarPlayerOwnership {
                 return RebarBlockResult.ALLOW
             }
 
-            val playerBlockLimit = limitOf(key)
-            player.sendMessage(
-                Component.translatable(
-                    "rebar.message.rebar_block_limit.player_limit",
-                    RebarArgument.of("limit", playerBlockLimit)
-                )
-            )
-
             return RebarBlockResult.DENY
         }
 
