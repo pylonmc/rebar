@@ -465,6 +465,10 @@ object BlockStorage : Listener {
         blockPosition: BlockPosition,
         context: BlockBreakContext
     ) : List<Item> {
+        // maybe hook to RebarBlockBreakEvent instead?
+        RebarPlayerOwnership.processRemoval(blockPosition)
+        RebarChunkOwnership.remove(block.schema.key, context)
+
         val drops = mutableListOf<ItemStack>()
         if (context.normallyDrops) {
             block.getDropItem(context)?.let { drops.add(it.clone()) }

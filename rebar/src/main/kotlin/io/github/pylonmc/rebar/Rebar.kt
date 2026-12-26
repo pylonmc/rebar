@@ -49,6 +49,7 @@ import io.github.pylonmc.rebar.registry.tag.AppendableTag
 import io.github.pylonmc.rebar.registry.tag.RebarBlockTag
 import io.github.pylonmc.rebar.registry.tag.RebarFluidTag
 import io.github.pylonmc.rebar.registry.tag.RebarItemTag
+import io.github.pylonmc.rebar.server.ServerStorage
 import io.github.pylonmc.rebar.util.delayTicks
 import io.github.pylonmc.rebar.util.mergeResource
 import io.github.pylonmc.rebar.waila.Waila
@@ -77,6 +78,11 @@ import kotlin.io.path.*
  * The one and only Rebar plugin!
  */
 object Rebar : JavaPlugin(), RebarAddon {
+
+    @JvmStatic
+    val SERVER_STORAGE by lazy {
+        ServerStorage.load(Rebar.dataPath.resolve("server_storage.bin"))
+    }
 
     var loading: Boolean = true
         private set
@@ -476,6 +482,7 @@ object Rebar : JavaPlugin(), RebarAddon {
     override fun onDisable() {
         // Note: At this point all listeners have been unregistered
         RebarMetrics.save()
+        SERVER_STORAGE.save()
         scope.cancel()
     }
 
