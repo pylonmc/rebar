@@ -81,7 +81,7 @@ object Rebar : JavaPlugin(), RebarAddon {
 
     @JvmStatic
     val SERVER_STORAGE by lazy {
-        FileStorage.load(Rebar.dataPath.resolve("server_storage.bin"))
+        FileStorage.load(Rebar.dataPath.resolve("server_storage.dat"))
     }
 
     var loading: Boolean = true
