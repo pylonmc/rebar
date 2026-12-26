@@ -88,7 +88,8 @@ class RebarItemSchema @JvmOverloads internal constructor(
             return false
         }
 
-        // TODO: this thing fires twice for some reason, figure out why
+        if (!PreRebarBlockPlaceEvent(context.block, blockSchema, context).callEvent()) return false
+
         val playerCheck = RebarPlayerOwnership.processedPlacing(key, context)
         if (playerCheck == RebarBlockProcessingResult.DENY) {
             RebarPlayerOwnership.sendError(context.player!!, key)
@@ -107,7 +108,7 @@ class RebarItemSchema @JvmOverloads internal constructor(
             RebarChunkOwnership.add(key, context)
         }
 
-        return PreRebarBlockPlaceEvent(context.block, blockSchema, context).callEvent()
+        return true
     }
 
     /**
