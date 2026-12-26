@@ -1,9 +1,7 @@
 
 import net.minecrell.pluginyml.bukkit.BukkitPluginDescription
 import net.minecrell.pluginyml.paper.PaperPluginDescription
-import org.gradle.api.internal.artifacts.dsl.dependencies.DependenciesExtensionModule.module
 import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
-import kotlin.math.sign
 
 plugins {
     kotlin("jvm")
@@ -41,7 +39,6 @@ dependencies {
 
     paperLibraryApi("org.jetbrains.kotlin:kotlin-stdlib:${kotlin.coreLibrariesVersion}")
     paperLibraryApi("org.jetbrains.kotlin:kotlin-reflect:${kotlin.coreLibrariesVersion}")
-    paperLibraryApi("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
 
     compileOnly("io.papermc.paper:paper-api:$minecraftVersion.build.+")
 
