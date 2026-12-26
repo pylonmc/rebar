@@ -67,7 +67,7 @@ class RebarPlayerOwnership {
 
     fun getOwnerOf(blockPosition: BlockPosition) = positionsMap[blockPosition]?.first
 
-    fun canAdd(player: Player, key: NamespacedKey): Boolean {
+    fun canPlayerPlace(player: Player, key: NamespacedKey): Boolean {
         if (player.hasPermission("rebar.ownership-ignore-limits.player")) return true
 
         val playerBlockLimit = limitOf(key)
@@ -133,7 +133,7 @@ class RebarPlayerOwnership {
             val player = context.player
             val ownership = getOwnership()
 
-            if (ownership.canAdd(player, key)) {
+            if (ownership.canPlayerPlace(player, key)) {
                 return RebarBlockProcessingResult.ALLOW
             }
 
