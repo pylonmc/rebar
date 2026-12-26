@@ -1,6 +1,6 @@
 package io.github.pylonmc.rebar.block
 
-enum class RebarBlockResult {
+enum class RebarBlockProcessingResult {
     IGNORE,
     ALLOW,
     DENY

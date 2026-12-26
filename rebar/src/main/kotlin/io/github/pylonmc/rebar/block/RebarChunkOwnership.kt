@@ -65,14 +65,14 @@ object RebarChunkOwnership {
     }
 
     @JvmSynthetic
-    fun processedPlacing(key: NamespacedKey, context: BlockCreateContext): RebarBlockResult {
-        if (context !is BlockCreateContext.PlayerPlace) return RebarBlockResult.IGNORE
+    fun processedPlacing(key: NamespacedKey, context: BlockCreateContext): RebarBlockProcessingResult {
+        if (context !is BlockCreateContext.PlayerPlace) return RebarBlockProcessingResult.IGNORE
 
         if (canAdd(key, context.player, context.block.chunk)) {
-            return RebarBlockResult.ALLOW
+            return RebarBlockProcessingResult.ALLOW
         }
 
-        return RebarBlockResult.DENY
+        return RebarBlockProcessingResult.DENY
     }
 
     fun sendError(player: Player, key: NamespacedKey) {

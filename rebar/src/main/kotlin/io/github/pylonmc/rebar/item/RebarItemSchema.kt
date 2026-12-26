@@ -2,7 +2,7 @@ package io.github.pylonmc.rebar.item
 
 import io.github.pylonmc.rebar.block.BlockStorage
 import io.github.pylonmc.rebar.block.RebarBlock
-import io.github.pylonmc.rebar.block.RebarBlockResult
+import io.github.pylonmc.rebar.block.RebarBlockProcessingResult
 import io.github.pylonmc.rebar.block.RebarChunkOwnership
 import io.github.pylonmc.rebar.block.RebarPlayerOwnership
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
@@ -90,18 +90,18 @@ class RebarItemSchema @JvmOverloads internal constructor(
 
         // TODO: this thing fires twice for some reason, figure out why
         val playerCheck = RebarPlayerOwnership.processedPlacing(key, context)
-        if (playerCheck == RebarBlockResult.DENY) {
+        if (playerCheck == RebarBlockProcessingResult.DENY) {
             RebarPlayerOwnership.sendError(context.player!!, key)
             return false
         }
 
         val chunkCheck = RebarChunkOwnership.processedPlacing(key, context)
-        if (chunkCheck == RebarBlockResult.DENY) {
+        if (chunkCheck == RebarBlockProcessingResult.DENY) {
             RebarChunkOwnership.sendError(context.player!!, key)
             return false
         }
 
-        if (playerCheck == chunkCheck && playerCheck == RebarBlockResult.ALLOW) {
+        if (playerCheck == chunkCheck && playerCheck == RebarBlockProcessingResult.ALLOW) {
             val player = context.player!!
             RebarPlayerOwnership.getOwnership().add(player.uniqueId, key, context.block.position)
             RebarChunkOwnership.add(key, context)

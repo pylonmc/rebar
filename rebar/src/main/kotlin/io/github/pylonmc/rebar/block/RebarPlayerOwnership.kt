@@ -8,7 +8,6 @@ import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.util.position.BlockPosition
 import net.kyori.adventure.text.Component
-import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
 import org.bukkit.event.Listener
@@ -129,16 +128,16 @@ class RebarPlayerOwnership {
         }
 
         @JvmSynthetic
-        fun processedPlacing(key: NamespacedKey, context: BlockCreateContext): RebarBlockResult {
-            if (context !is BlockCreateContext.PlayerPlace) return RebarBlockResult.IGNORE
+        fun processedPlacing(key: NamespacedKey, context: BlockCreateContext): RebarBlockProcessingResult {
+            if (context !is BlockCreateContext.PlayerPlace) return RebarBlockProcessingResult.IGNORE
             val player = context.player
             val ownership = getOwnership()
 
             if (ownership.canAdd(player, key)) {
-                return RebarBlockResult.ALLOW
+                return RebarBlockProcessingResult.ALLOW
             }
 
-            return RebarBlockResult.DENY
+            return RebarBlockProcessingResult.DENY
         }
 
         @JvmSynthetic
