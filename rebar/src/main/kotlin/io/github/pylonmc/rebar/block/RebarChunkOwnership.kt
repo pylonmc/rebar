@@ -4,6 +4,7 @@ import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.config.ConfigSection
+import io.github.pylonmc.rebar.config.RebarBlockLimits
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.i18n.RebarArgument
@@ -53,8 +54,7 @@ object RebarChunkOwnership {
 
     @JvmStatic
     fun limitOf(key: NamespacedKey): Int {
-        val section = ConfigSection.fromSettings(key)
-        return section.get($$"rebar$chunk-block-limit", ConfigAdapter.INTEGER, -1)
+        return RebarBlockLimits.CHUNK_LIMITS.getOrDefault(key, -1)
     }
 
     @JvmStatic

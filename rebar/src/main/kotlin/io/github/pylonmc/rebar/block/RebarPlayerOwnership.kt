@@ -3,6 +3,7 @@ package io.github.pylonmc.rebar.block
 import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.config.ConfigSection
+import io.github.pylonmc.rebar.config.RebarBlockLimits
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.i18n.RebarArgument
@@ -123,8 +124,7 @@ class RebarPlayerOwnership {
 
         @JvmStatic
         fun limitOf(key: NamespacedKey): Int {
-            val section = ConfigSection.fromSettings(key)
-            return section.get($$"rebar$player-block-limit", ConfigAdapter.INTEGER, -1)
+            return RebarBlockLimits.PLAYER_LIMITS.getOrDefault(key, -1)
         }
 
         @JvmSynthetic
