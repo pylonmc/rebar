@@ -1,4 +1,4 @@
-package io.github.pylonmc.rebar.server
+package io.github.pylonmc.rebar.file
 
 import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.nms.NmsAccessor
@@ -15,7 +15,7 @@ import kotlin.io.path.exists
 import kotlin.io.path.readBytes
 import kotlin.io.path.writeBytes
 
-class ServerStorage private constructor(val path: Path, val pdc: PersistentDataContainer) : PersistentDataHolder {
+class FileStorage private constructor(val path: Path, val pdc: PersistentDataContainer) : PersistentDataHolder {
 
     init {
         Rebar.scope.launch(Dispatchers.IO) {
@@ -41,17 +41,17 @@ class ServerStorage private constructor(val path: Path, val pdc: PersistentDataC
     override fun getPersistentDataContainer() = pdc
 
     companion object {
-        fun load(path: Path) : ServerStorage {
+        fun load(path: Path) : FileStorage {
             val pdc = NmsAccessor.instance.newPersistentDataContainer()
             if (!path.exists()) {
                 path.parent.createDirectories()
                 path.createFile()
-                return ServerStorage(path, pdc)
+                return FileStorage(path, pdc)
             }
 
             val bytes = path.readBytes()
             pdc.readFromBytes(bytes)
-            return ServerStorage(path, pdc)
+            return FileStorage(path, pdc)
         }
     }
 }

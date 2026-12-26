@@ -49,7 +49,7 @@ import io.github.pylonmc.rebar.registry.tag.AppendableTag
 import io.github.pylonmc.rebar.registry.tag.RebarBlockTag
 import io.github.pylonmc.rebar.registry.tag.RebarFluidTag
 import io.github.pylonmc.rebar.registry.tag.RebarItemTag
-import io.github.pylonmc.rebar.server.ServerStorage
+import io.github.pylonmc.rebar.file.FileStorage
 import io.github.pylonmc.rebar.util.delayTicks
 import io.github.pylonmc.rebar.util.mergeResource
 import io.github.pylonmc.rebar.waila.Waila
@@ -81,7 +81,7 @@ object Rebar : JavaPlugin(), RebarAddon {
 
     @JvmStatic
     val SERVER_STORAGE by lazy {
-        ServerStorage.load(Rebar.dataPath.resolve("server_storage.bin"))
+        FileStorage.load(Rebar.dataPath.resolve("server_storage.bin"))
     }
 
     var loading: Boolean = true
