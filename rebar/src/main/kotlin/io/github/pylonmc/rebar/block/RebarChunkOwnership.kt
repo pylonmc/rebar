@@ -32,11 +32,12 @@ object RebarChunkOwnership {
         saveData(chunk, data)
     }
 
-    fun canAdd(key: NamespacedKey, ctx: BlockCreateContext): Boolean {
+    fun canAdd(key: NamespacedKey, player: Player, chunk: Chunk): Boolean {
+        if (player.hasPermission("rebar.ownership-ignore-limits.chunk")) return true
+
         val chunkBlockLimit = limitOf(key)
         if (chunkBlockLimit < 0) return true
 
-        val chunk = ctx.block.chunk
         val data = getData(chunk)
         return  chunkBlockLimit >= data.getOrDefault(key, 0) + 1
     }
@@ -67,7 +68,7 @@ object RebarChunkOwnership {
     fun processedPlacing(key: NamespacedKey, context: BlockCreateContext): RebarBlockResult {
         if (context !is BlockCreateContext.PlayerPlace) return RebarBlockResult.IGNORE
 
-        if (canAdd(key, context)) {
+        if (canAdd(key, context.player, context.block.chunk)) {
             return RebarBlockResult.ALLOW
         }
 

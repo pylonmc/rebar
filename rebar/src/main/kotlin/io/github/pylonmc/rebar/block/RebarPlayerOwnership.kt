@@ -8,6 +8,7 @@ import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.util.position.BlockPosition
 import net.kyori.adventure.text.Component
+import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
 import org.bukkit.event.Listener
@@ -67,11 +68,13 @@ class RebarPlayerOwnership {
 
     fun getOwnerOf(blockPosition: BlockPosition) = positionsMap[blockPosition]?.first
 
-    fun canAdd(player: UUID, key: NamespacedKey): Boolean {
+    fun canAdd(player: Player, key: NamespacedKey): Boolean {
+        if (player.hasPermission("rebar.ownership-ignore-limits.player")) return true
+
         val playerBlockLimit = limitOf(key)
         if (playerBlockLimit < 0) return true
 
-        return playerBlockLimit >= getPlacedBlocks(player, key).size + 1
+        return playerBlockLimit >= getPlacedBlocks(player.uniqueId, key).size + 1
     }
 
     // here because I don't want to expose the maps or ctors, or anything really
@@ -131,8 +134,7 @@ class RebarPlayerOwnership {
             val player = context.player
             val ownership = getOwnership()
 
-            val playerId = player.uniqueId
-            if (ownership.canAdd(playerId, key)) {
+            if (ownership.canAdd(player, key)) {
                 return RebarBlockResult.ALLOW
             }
 
