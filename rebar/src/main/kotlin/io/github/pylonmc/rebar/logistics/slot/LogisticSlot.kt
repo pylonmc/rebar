@@ -30,4 +30,19 @@ interface LogisticSlot {
     fun set(stack: ItemStack?, amount: Long)
 
     fun canSet(stack: ItemStack?, amount: Long): Boolean = true
+
+    /**
+     * After cargo has made any changes to group containing this slot, this function will be called.
+     * It will only do so after all changes have been made, so if multiple [set] calls are made
+     * at once, this function will only be called once after all of them have been made.
+     *
+     * Because this is called after any changes to the group has been made, this method may be called
+     * even if this specific slot has not been changed, if you want to notify something whenever this
+     * slot has been changed, you should keep track of if this slot is 'dirty' and only notify if it is.
+     *
+     * In rebar itself this is used to notify vanilla blocks that their inventory has changed, that way
+     * comparators, observers, etc., will be notified of the change and update accordingly.
+     * @see VanillaInventoryLogisticSlot
+     */
+    fun notifyIfChanged() {}
 }
