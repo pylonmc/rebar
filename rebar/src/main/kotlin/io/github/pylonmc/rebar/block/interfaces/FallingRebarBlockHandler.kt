@@ -1,8 +1,6 @@
 package io.github.pylonmc.rebar.block.interfaces
 
-import io.github.pylonmc.rebar.block.BlockStorage
-import io.github.pylonmc.rebar.block.RebarBlock
-import io.github.pylonmc.rebar.block.RebarBlockSchema
+import io.github.pylonmc.rebar.block.*
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.entity.EntityStorage
 import io.github.pylonmc.rebar.entity.RebarEntity
@@ -11,6 +9,7 @@ import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.util.position.BlockPosition
 import io.github.pylonmc.rebar.util.position.position
 import io.github.pylonmc.rebar.util.rebarKey
+import org.bukkit.Bukkit
 import org.bukkit.block.Block
 import org.bukkit.entity.FallingBlock
 import org.bukkit.event.EventHandler
@@ -91,6 +90,12 @@ interface FallingRebarBlockHandler {
         }
     }
 
+    private data class FallData(
+        val blockHandler: FallingRebarBlockHandler,
+        val entity: RebarFallingBlockEntity,
+        val owner: UUID?
+    )
+
     companion object : Listener {
         // TODO: decide case convention, all other entity keys are all caps like this but we do not consistently do screaming snake case VS camel case for companion object fields
         val KEY = rebarKey("falling_rebar_block")
@@ -103,7 +108,7 @@ interface FallingRebarBlockHandler {
 
         val fallingBlockFallbackItemKey = rebarKey("fallback_item", RebarSerializers.ITEM_STACK)
 
-        private val fallMap = HashMap<UUID, Pair<FallingRebarBlockHandler, RebarFallingBlockEntity>>()
+        private val fallMap = HashMap<UUID, FallData>()
 
         @EventHandler(ignoreCancelled = true)
         private fun entityBlockChange(event: EntityChangeBlockEvent) {
@@ -123,23 +128,39 @@ interface FallingRebarBlockHandler {
 
             // falling onto another pylon block
             if (BlockStorage.get(block) != null) {
-                val drop = if (rebarEntity == null) {
-                    ItemStack.of(entity.blockData.material)
-                } else {
-                    rebarEntity.fallbackItem()
-                }
-
-                if (drop != null) {
-                    entity.world.dropItemNaturally(entity.location, drop)
-                }
-
-                entity.remove()
-                event.isCancelled = true
+                cancelFall(event, entity)
                 return
             }
 
-            // if everything is valid, place the block
             rebarEntity ?: return
+            // 100% sure that this is a rebar thingy
+
+            // process ownership
+            val (_, _, owner) = fallMap[entity.uniqueId] ?: throw RuntimeException("Should not happen")
+
+            // someone placed the block originally
+            if (owner != null) {
+                val player = Bukkit.getPlayer(owner)
+                // you are not smart bro, don't log off to bypass limits
+                if (player == null) {
+                    cancelFall(event, entity)
+                    return
+                }
+
+                // checks apply to player owned blocks only, for now at least
+                val key = rebarEntity.blockSchema.key
+                val ownership = RebarPlayerOwnership.getOwnership()
+                val playerCheck = ownership.canPlayerPlace(player, key)
+                val chunkCheck = RebarChunkOwnership.canPlayerPlace(player, key, block.chunk)
+                if (!playerCheck || !chunkCheck) {
+                    cancelFall(event, entity)
+                    return
+                }
+
+                ownership.add(owner, key, block.position)
+                RebarChunkOwnership.add(key, block.chunk)
+            }
+
             val rebarBlock = BlockStorage.loadBlock(
                 block.position,
                 rebarEntity.blockSchema,
@@ -147,6 +168,22 @@ interface FallingRebarBlockHandler {
             ) as FallingRebarBlockHandler
 
             rebarBlock.onFallStop(event, rebarEntity)
+        }
+
+        private fun cancelFall(event: EntityChangeBlockEvent, entity: FallingBlock) {
+            val rebarEntity = EntityStorage.get(entity) as? RebarFallingBlockEntity
+            val drop = if (rebarEntity == null) {
+                ItemStack.of(entity.blockData.material)
+            } else {
+                rebarEntity.fallbackItem()
+            }
+
+            if (drop != null) {
+                entity.world.dropItemNaturally(entity.location, drop)
+            }
+
+            entity.remove()
+            event.isCancelled = true
         }
 
         private fun handleFallStart(block: Block, event: EntityChangeBlockEvent, entity: FallingBlock) {
@@ -157,11 +194,12 @@ interface FallingRebarBlockHandler {
                 return
             }
 
+            val pos = block.position
             val blockPdc = RebarBlock.serialize(rebarBlock, block.chunk.persistentDataContainer.adapterContext) ?: return
             val fallingEntity = RebarFallingBlockEntity(
                 rebarBlock.schema,
                 blockPdc,
-                block.position,
+                pos,
                 entity
             )
 
@@ -169,10 +207,15 @@ interface FallingRebarBlockHandler {
 
             if (event.isCancelled) return
 
-            BlockStorage.deleteBlock(block.position)
+            RebarChunkOwnership.remove(rebarBlock.schema.key, block.chunk)
+            val ownership = RebarPlayerOwnership.getOwnership()
+            val owner = ownership.getOwnerOf(pos)
+            ownership.remove(pos)
+
+            BlockStorage.deleteBlock(pos)
             EntityStorage.add(fallingEntity)
             // save this here as the entity storage is going to nuke it if the item drops
-            fallMap[entity.uniqueId] = Pair(rebarFallingBlock, fallingEntity)
+            fallMap[entity.uniqueId] = FallData(rebarFallingBlock, fallingEntity, owner)
         }
 
         @EventHandler

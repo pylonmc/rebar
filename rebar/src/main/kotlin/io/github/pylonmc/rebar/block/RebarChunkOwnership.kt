@@ -1,11 +1,8 @@
 package io.github.pylonmc.rebar.block
 
 import io.github.pylonmc.rebar.Rebar
-import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
-import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.RebarBlockLimits
-import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.util.getOrSupply
@@ -24,16 +21,16 @@ object RebarChunkOwnership {
         RebarSerializers.INTEGER
     )
 
-    @JvmSynthetic
-    fun add(key: NamespacedKey, ctx: BlockCreateContext) {
-        val chunk = ctx.block.chunk
+    @JvmStatic
+    fun add(key: NamespacedKey, chunk: Chunk) {
         val data = getData(chunk)
         val newValue = data.getOrDefault(key, 0) + 1
         data[key] = newValue
         saveData(chunk, data)
     }
 
-    fun canPlayerPlace(key: NamespacedKey, player: Player, chunk: Chunk): Boolean {
+    @JvmStatic
+    fun canPlayerPlace(player: Player, key: NamespacedKey, chunk: Chunk): Boolean {
         if (player.hasPermission("rebar.ownership-ignore-limits.chunk")) return true
 
         val chunkBlockLimit = limitOf(key)
@@ -43,9 +40,8 @@ object RebarChunkOwnership {
         return  chunkBlockLimit >= data.getOrDefault(key, 0) + 1
     }
 
-    @JvmSynthetic
-    fun remove(key: NamespacedKey, ctx: BlockBreakContext) {
-        val chunk = ctx.block.chunk
+    @JvmStatic
+    fun remove(key: NamespacedKey, chunk: Chunk) {
         val data = getData(chunk)
         val newValue = maxOf(data.getOrDefault(key, 0) - 1, 0)
         data[key] = newValue
@@ -68,7 +64,7 @@ object RebarChunkOwnership {
     fun processedPlacing(key: NamespacedKey, context: BlockCreateContext): RebarBlockProcessingResult {
         if (context !is BlockCreateContext.PlayerPlace) return RebarBlockProcessingResult.IGNORE
 
-        if (canPlayerPlace(key, context.player, context.block.chunk)) {
+        if (canPlayerPlace(context.player, key, context.block.chunk)) {
             return RebarBlockProcessingResult.ALLOW
         }
 

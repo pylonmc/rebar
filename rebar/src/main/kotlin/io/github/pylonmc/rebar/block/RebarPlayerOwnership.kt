@@ -38,8 +38,7 @@ class RebarPlayerOwnership {
         }
     }
 
-    @JvmSynthetic
-    internal fun add(player: UUID, key: NamespacedKey, blockPosition: BlockPosition) {
+     fun add(player: UUID, key: NamespacedKey, blockPosition: BlockPosition) {
         val blockPositions = ownershipMap.getOrPut(player, ::ConcurrentHashMap)
         val positionList= blockPositions.getOrPut(key, ::mutableListOf)
         positionList.add(blockPosition)
@@ -47,8 +46,7 @@ class RebarPlayerOwnership {
         refreshPDC()
     }
 
-    @JvmSynthetic
-    internal fun remove(blockPosition: BlockPosition) {
+    fun remove(blockPosition: BlockPosition) {
         val (player, key) = positionsMap[blockPosition] ?: return
 
         positionsMap.remove(blockPosition)
