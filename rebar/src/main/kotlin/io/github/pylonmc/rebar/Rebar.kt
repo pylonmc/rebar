@@ -482,7 +482,7 @@ object Rebar : JavaPlugin(), RebarAddon {
     override fun onDisable() {
         // Note: At this point all listeners have been unregistered
         RebarMetrics.save()
-        SERVER_STORAGE.save()
+        SERVER_STORAGE.saveAll()
         SERVER_STORAGE.cancelSaveJob()
         scope.cancel()
     }

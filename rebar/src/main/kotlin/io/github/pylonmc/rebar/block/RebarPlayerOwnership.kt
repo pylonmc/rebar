@@ -55,7 +55,7 @@ class RebarPlayerOwnership {
     }
 
     private fun refreshPDC() {
-        Rebar.SERVER_STORAGE.pdc[PLAYER_OWNERSHIP_KEY, DataType] = this
+        Rebar.SERVER_STORAGE[PLAYER_OWNERSHIP_KEY, DataType] = this
     }
 
     fun getPlacedBlocks(player: UUID, key: NamespacedKey): List<BlockPosition> {
@@ -111,7 +111,7 @@ class RebarPlayerOwnership {
 
         @JvmStatic
         fun getOwnership(): RebarPlayerOwnership {
-            var result = Rebar.SERVER_STORAGE.pdc[PLAYER_OWNERSHIP_KEY, DataType]
+            var result = Rebar.SERVER_STORAGE[PLAYER_OWNERSHIP_KEY, DataType]
             if (result == null) {
                 result = RebarPlayerOwnership()
                 result.refreshPDC()
