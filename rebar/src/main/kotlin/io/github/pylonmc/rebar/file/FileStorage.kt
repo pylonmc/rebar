@@ -17,13 +17,11 @@ import kotlin.io.path.writeBytes
 
 class FileStorage private constructor(val path: Path, val pdc: PersistentDataContainer) : PersistentDataHolder {
 
-    init {
-        Rebar.scope.launch(Dispatchers.IO) {
-            while (true) {
-                // save every 5 min
-                save()
-                delay(Duration.ofMinutes(5))
-            }
+    private val saveJob = Rebar.scope.launch(Dispatchers.IO) {
+        while (true) {
+            // save every 5 min
+            save()
+            delay(Duration.ofMinutes(5))
         }
     }
 
@@ -36,6 +34,10 @@ class FileStorage private constructor(val path: Path, val pdc: PersistentDataCon
         }
 
         path.writeBytes(bytes)
+    }
+
+    fun cancelSaveJob() {
+        saveJob.cancel()
     }
 
     override fun getPersistentDataContainer() = pdc

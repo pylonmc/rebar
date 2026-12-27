@@ -483,6 +483,7 @@ object Rebar : JavaPlugin(), RebarAddon {
         // Note: At this point all listeners have been unregistered
         RebarMetrics.save()
         SERVER_STORAGE.save()
+        SERVER_STORAGE.cancelSaveJob()
         scope.cancel()
     }
 
