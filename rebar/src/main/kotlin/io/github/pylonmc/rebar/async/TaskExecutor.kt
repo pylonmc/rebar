@@ -38,9 +38,8 @@ class TaskExecutor {
     private val syncTaskWheel = TimingWheel<Runnable>(20 * 5)
     private var tick = AtomicLong(0)
 
-    @field:Volatile
-    var isCancelled = false
-        private set
+    private var isCancelledAtomic = AtomicBoolean(false)
+    val isCancelled: Boolean get() = isCancelledAtomic.load()
 
     private fun tick() {
         if (scope.shouldCancel) {
@@ -81,8 +80,7 @@ class TaskExecutor {
     }
 
     fun cancel() {
-        if (isCancelled) return
-        isCancelled = true
+        if (!isCancelledAtomic.compareAndSet(expectedValue = false, newValue = true)) return
         ticker?.cancel()
         asyncExecutor.shutdownNow()
         syncTaskWheel.clear()
