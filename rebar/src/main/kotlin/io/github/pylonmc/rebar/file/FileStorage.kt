@@ -2,13 +2,19 @@ package io.github.pylonmc.rebar.file
 
 import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.nms.NmsAccessor
+import io.papermc.paper.persistence.PersistentDataKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.time.delay
+import org.bukkit.NamespacedKey
 import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.persistence.PersistentDataHolder
+import org.bukkit.persistence.PersistentDataType
 import java.nio.file.Path
 import java.time.Duration
+import java.util.NoSuchElementException
+import java.util.function.Supplier
+import kotlin.collections.set
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createFile
 import kotlin.io.path.exists
@@ -41,6 +47,48 @@ class FileStorage private constructor(val path: Path, val pdc: PersistentDataCon
     }
 
     override fun getPersistentDataContainer() = pdc
+
+    operator fun <T : Any> get(key: NamespacedKey, type: PersistentDataType<*, T>): T? = pdc[key, type]
+
+    fun <T : Any> getOrThrow(key: NamespacedKey, type: PersistentDataType<*, T>): T {
+        return get(key, type)
+            ?: throw NoSuchElementException("No value found in world storage for key $key of type ${type.complexType.name}")
+    }
+
+    fun <T : Any> getOrDefault(key: NamespacedKey, type: PersistentDataType<*, T>, default: T): T {
+        return get(key, type) ?: default
+    }
+
+    fun <T : Any> getOrPut(key: NamespacedKey, type: PersistentDataType<*, T>, defaultValue: Supplier<T>): T {
+        var value = get(key, type)
+        if (value != null) {
+            return value
+        }
+        value = defaultValue.get()
+        set(key, type, value)
+        return value
+    }
+
+    operator fun <T : Any> get(key: PersistentDataKey<T>): T? = get(key.key(), key.dataType())
+
+    fun <T : Any> getOrThrow(key: PersistentDataKey<T>): T = getOrThrow(key.key(), key.dataType())
+
+    fun <T : Any> getOrDefault(key: PersistentDataKey<T>, default: T): T = getOrDefault(key.key(), key.dataType(), default)
+
+    fun <T : Any> getOrPut(key: PersistentDataKey<T>, defaultValue: Supplier<T>): T = getOrPut(key.key(), key.dataType(), defaultValue)
+
+    operator fun <T : Any> set(key: NamespacedKey, type: PersistentDataType<*, T>, value: T) {
+        pdc[key, type] = value
+    }
+
+    operator fun <T : Any> set(key: PersistentDataKey<T>, value: T) = set(key.key(), key.dataType(), value)
+
+    fun remove(key: NamespacedKey) {
+        pdc.remove(key)
+    }
+
+    fun remove(key: PersistentDataKey<*>) = remove(key.key())
+
 
     companion object {
         fun load(path: Path) : FileStorage {
