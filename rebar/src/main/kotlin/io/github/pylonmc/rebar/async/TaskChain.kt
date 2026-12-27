@@ -20,17 +20,21 @@ class TaskChain<@Suppress("unused") /* used by TaskExecutor.schedule for type sa
             return Builder(Task.create<I, I>(false, ticks - 1, Function.identity()), this)
         }
 
-        @JvmOverloads
-        fun thenRun(async: Boolean = false, runnable: Runnable) = link(async) { runnable.run() }
+        fun thenRun(async: Boolean, runnable: Runnable) = link(async) { runnable.run() }
+        fun thenRunSync(runnable: Runnable) = thenRun(false, runnable)
+        fun thenRunAsync(runnable: Runnable) = thenRun(true, runnable)
 
-        @JvmOverloads
-        fun thenAccept(async: Boolean = false, consumer: Consumer<I>) = link(async) { consumer.accept(it) }
+        fun thenAccept(async: Boolean, consumer: Consumer<I>) = link(async) { consumer.accept(it) }
+        fun thenAcceptSync(consumer: Consumer<I>) = thenAccept(false, consumer)
+        fun thenAcceptAsync(consumer: Consumer<I>) = thenAccept(true, consumer)
 
-        @JvmOverloads
-        fun <O> thenSupply(async: Boolean = false, supplier: Supplier<O>) = link(async) { supplier.get() }
+        fun <O> thenSupply(async: Boolean, supplier: Supplier<O>) = link(async) { supplier.get() }
+        fun <O> thenSupplySync(supplier: Supplier<O>) = thenSupply(false, supplier)
+        fun <O> thenSupplyAsync(supplier: Supplier<O>) = thenSupply(true, supplier)
 
-        @JvmOverloads
-        fun <O> thenApply(async: Boolean = false, function: Function<I, O>) = link(async, function)
+        fun <O> thenApply(async: Boolean, function: Function<I, O>) = link(async, function)
+        fun <O> thenApplySync(function: Function<I, O>) = thenApply(false, function)
+        fun <O> thenApplyAsync(function: Function<I, O>) = thenApply(true, function)
 
         fun build(): TaskChain<I> {
             val tasks = mutableListOf<Task<*, *>>()

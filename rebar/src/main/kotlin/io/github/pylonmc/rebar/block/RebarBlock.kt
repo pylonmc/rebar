@@ -1,6 +1,8 @@
 package io.github.pylonmc.rebar.block
 
 import io.github.pylonmc.rebar.Rebar
+import io.github.pylonmc.rebar.async.RebarBlockTaskScope
+import io.github.pylonmc.rebar.async.TaskExecutor
 import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.block.interfaces.DirectionalRebarBlock
@@ -99,6 +101,11 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
 
     val isChunkLoaded: Boolean
         get() = block.isChunkLoaded
+
+    /**
+     * An executor scoped to this block
+     */
+    val executor = TaskExecutor(schema.addon.executor, RebarBlockTaskScope(this))
 
     /**
      * This constructor is called when a *new* block is created in the world.

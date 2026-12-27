@@ -3,9 +3,8 @@
 package io.github.pylonmc.rebar
 
 import io.github.pylonmc.rebar.addon.RebarAddon
-import io.github.pylonmc.rebar.async.BukkitMainThreadDispatcher
-import io.github.pylonmc.rebar.async.ChunkScope
-import io.github.pylonmc.rebar.async.PlayerScope
+import io.github.pylonmc.rebar.async.ChunkTaskScope
+import io.github.pylonmc.rebar.async.RebarBlockTaskScope
 import io.github.pylonmc.rebar.block.*
 import io.github.pylonmc.rebar.block.interfaces.*
 import io.github.pylonmc.rebar.command.ROOT_COMMAND
@@ -55,10 +54,6 @@ import io.github.pylonmc.rebar.waila.Waila
 import io.github.pylonmc.rebar.world.WorldStorage
 import io.papermc.paper.ServerBuildInfo
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
 import org.bukkit.*
 import org.bukkit.entity.BlockDisplay
 import org.bukkit.entity.FallingBlock
@@ -67,7 +62,6 @@ import org.bukkit.entity.ItemDisplay
 import org.bukkit.permissions.Permission
 import org.bukkit.permissions.PermissionDefault
 import org.bukkit.plugin.java.JavaPlugin
-import org.jetbrains.annotations.ApiStatus
 import xyz.xenondevs.invui.InvUI
 import xyz.xenondevs.invui.i18n.Languages
 import java.util.*
@@ -83,20 +77,6 @@ object Rebar : JavaPlugin(), RebarAddon {
 
     var loading: Boolean = true
         private set
-
-    /**
-     * Ticks once per tick
-     */
-    @get:JvmSynthetic
-    @get:ApiStatus.Internal
-    val mainThreadDispatcher by lazy { BukkitMainThreadDispatcher(this, 1) }
-
-    /**
-     * By default, dispatches on the main thread
-     */
-    @get:JvmSynthetic
-    @get:ApiStatus.Internal
-    val scope by lazy { CoroutineScope(SupervisorJob() + mainThreadDispatcher) }
 
     override fun onEnable() {
         val start = System.currentTimeMillis()
@@ -141,8 +121,8 @@ object Rebar : JavaPlugin(), RebarAddon {
         // Anything that listens for addon registration must be above this line
         registerWithRebar()
 
-        pm.registerEvents(ChunkScope, this)
-        pm.registerEvents(PlayerScope, this)
+        pm.registerEvents(ChunkTaskScope, this)
+        pm.registerEvents(RebarBlockTaskScope, this)
 
         pm.registerEvents(EntityStorage, this)
         pm.registerEvents(BlockStorage, this)
@@ -353,8 +333,7 @@ object Rebar : JavaPlugin(), RebarAddon {
 
         UnitFormat.Renderer.register()
 
-        scope.launch(mainThreadDispatcher) {
-            delayTicks(1)
+        executor.runSync {
             validateItems()
             loadTags()
             loadRecipes()
@@ -473,7 +452,6 @@ object Rebar : JavaPlugin(), RebarAddon {
     override fun onDisable() {
         // Note: At this point all listeners have been unregistered
         RebarMetrics.save()
-        scope.cancel()
     }
 
     override val javaPlugin = this

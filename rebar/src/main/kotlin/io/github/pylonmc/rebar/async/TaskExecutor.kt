@@ -5,9 +5,9 @@ package io.github.pylonmc.rebar.async
 import org.bukkit.Bukkit
 import org.bukkit.scheduler.BukkitTask
 import java.util.*
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.Executors
+import java.util.concurrent.*
 import java.util.function.Function
+import java.util.logging.Level
 import kotlin.concurrent.atomics.*
 
 class TaskExecutor {
@@ -16,10 +16,15 @@ class TaskExecutor {
 
     private val parent: TaskExecutor?
 
-    private val children = Collections.synchronizedList(mutableListOf<TaskExecutor>())
+    private val children = Collections.synchronizedSet(Collections.newSetFromMap<TaskExecutor>(WeakHashMap()))
 
     private val ticker: BukkitTask?
-    private val asyncExecutor = Executors.newCachedThreadPool()
+    private var asyncExecutor = Executors.newCachedThreadPool()
+
+    fun setAsyncExecutor(executor: ExecutorService) {
+        asyncExecutor.shutdownNow()
+        this.asyncExecutor = executor
+    }
 
     constructor(scope: PluginTaskScope) {
         this.parent = null
@@ -35,6 +40,7 @@ class TaskExecutor {
         parent.children.add(this)
     }
 
+    private val states = Collections.newSetFromMap<TaskChainState>(ConcurrentHashMap())
     private val syncTaskWheel = TimingWheel<Runnable>(20 * 5)
     private var tick = AtomicLong(0)
 
@@ -52,7 +58,7 @@ class TaskExecutor {
     }
 
     private fun scheduleNextTask(state: TaskChainState) {
-        if (isCancelled) return
+        if (isCancelled || state !in states) return
         val task = state.chain.tasks[state.step.fetchAndIncrement()]
         val runnable = Runnable {
             try {
@@ -62,13 +68,25 @@ class TaskExecutor {
                 val result = (task.function as Function<Any?, Any?>).apply(value)
 
                 if (state.isComplete) {
-                    state.future.complete(result)
+                    if (state.future == null) {
+                        // repeating task
+                        state.value.store(Unit)
+                        state.step.store(0)
+                        scheduleNextTask(state)
+                    } else {
+                        state.future.complete(result)
+                        states.remove(state)
+                    }
                 } else {
                     state.value.store(result)
                     scheduleNextTask(state)
                 }
+            } catch (_: CancellationException) {
+                state.future?.cancel(true)
+                states.remove(state)
             } catch (e: Throwable) {
-                state.future.completeExceptionally(e)
+                states.remove(state)
+                reportError(e)
             }
         }
         if (task.async) {
@@ -79,32 +97,80 @@ class TaskExecutor {
         }
     }
 
+    private fun reportError(error: Throwable) {
+        if (parent != null) {
+            parent.reportError(error)
+        } else {
+            (scope as PluginTaskScope).plugin.logger.log(Level.SEVERE, "Error when executing a task chain", error)
+        }
+    }
+
     fun cancel() {
         if (!isCancelledAtomic.compareAndSet(expectedValue = false, newValue = true)) return
         ticker?.cancel()
         asyncExecutor.shutdownNow()
         syncTaskWheel.clear()
+        states.clear()
         for (child in children.toList()) {
             child.cancel()
         }
         parent?.children?.remove(this)
     }
 
-    fun <R> schedule(chain: TaskChain<R>): CompletableFuture<R> {
+    fun cancelTask(id: UUID) {
+        states.removeIf { it.id == id }
+    }
+
+    fun <R> schedule(chain: TaskChain<R>): RunningTask<R> {
         val future = CompletableFuture<R>()
 
         @Suppress("UNCHECKED_CAST") // safety guaranteed by the task chain builder
-        if (chain.tasks.isEmpty()) {
-            future.complete(Unit as R?)
+        val id = if (chain.tasks.isEmpty()) {
+            future.complete(Unit as R)
+            UUID(0, 0)
         } else {
             val state = TaskChainState(chain, future as CompletableFuture<Any?>)
+            states.add(state)
             scheduleNextTask(state)
+            state.id
         }
 
-        return future
+        return RunningTask.create(this, id, future)
     }
 
-    private class TaskChainState(val chain: TaskChain<*>, val future: CompletableFuture<Any?>) {
+    fun scheduleRepeating(chain: TaskChain<*>): RunningTask<Unit> {
+        val id = if (chain.tasks.isEmpty()) {
+            UUID(0, 0)
+        } else {
+            val state = TaskChainState(chain, null)
+            scheduleNextTask(state)
+            state.id
+        }
+        return RunningTask.create(this, id, CompletableFuture.completedFuture(Unit))
+    }
+
+    fun runSync(delay: Long, task: Runnable) = schedule(TaskChain.builder().delay(delay).thenRunSync(task).build())
+    fun runSync(task: Runnable) = runSync(0, task)
+
+    fun runAsync(delay: Long, task: Runnable) = schedule(TaskChain.builder().delay(delay).thenRunAsync(task).build())
+    fun runAsync(task: Runnable) = runAsync(0, task)
+
+    fun repeatSync(interval: Long, task: Runnable) = scheduleRepeating(TaskChain.builder().thenRunSync(task).delay(interval).build())
+    fun repeatAsync(interval: Long, task: Runnable) = scheduleRepeating(TaskChain.builder().thenRunAsync(task).delay(interval).build())
+
+    class RunningTask<T> private constructor(val executor: TaskExecutor, val id: UUID, val future: CompletableFuture<T>) {
+        fun cancel() {
+            executor.cancelTask(id)
+        }
+
+        companion object {
+            @JvmSynthetic
+            internal fun <T> create(executor: TaskExecutor, id: UUID, future: CompletableFuture<T>) = RunningTask<T>(executor, id, future)
+        }
+    }
+
+    private class TaskChainState(val chain: TaskChain<*>, val future: CompletableFuture<Any?>?) {
+        val id = UUID.randomUUID()
         val step = AtomicInt(0)
         val value = AtomicReference<Any?>(Unit)
         val isComplete: Boolean get() = step.load() >= chain.tasks.size
