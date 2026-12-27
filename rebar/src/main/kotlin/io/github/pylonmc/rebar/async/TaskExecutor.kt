@@ -4,6 +4,7 @@ package io.github.pylonmc.rebar.async
 
 import org.bukkit.Bukkit
 import org.bukkit.scheduler.BukkitTask
+import java.util.*
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.function.Function
@@ -14,7 +15,8 @@ class TaskExecutor {
     val scope: TaskScope
 
     private val parent: TaskExecutor?
-    private val children = mutableListOf<TaskExecutor>()
+
+    private val children = Collections.synchronizedList(mutableListOf<TaskExecutor>())
 
     private val ticker: BukkitTask?
     private val asyncExecutor = Executors.newCachedThreadPool()
@@ -30,6 +32,7 @@ class TaskExecutor {
         this.parent = parent
         this.scope = scope ?: parent.scope
         this.ticker = null
+        parent.children.add(this)
     }
 
     private val syncTaskWheel = TimingWheel<Runnable>(20 * 5)
@@ -53,16 +56,20 @@ class TaskExecutor {
         if (isCancelled) return
         val task = state.chain.tasks[state.step.fetchAndIncrement()]
         val runnable = Runnable {
-            val value = state.value.load()
+            try {
+                val value = state.value.load()
 
-            @Suppress("UNCHECKED_CAST") // safety guaranteed by the task chain builder
-            val result = (task.function as Function<Any?, Any?>).apply(value)
+                @Suppress("UNCHECKED_CAST")
+                val result = (task.function as Function<Any?, Any?>).apply(value)
 
-            if (state.isComplete) {
-                state.future.complete(result)
-            } else {
-                state.value.store(result)
-                scheduleNextTask(state)
+                if (state.isComplete) {
+                    state.future.complete(result)
+                } else {
+                    state.value.store(result)
+                    scheduleNextTask(state)
+                }
+            } catch (e: Throwable) {
+                state.future.completeExceptionally(e)
             }
         }
         if (task.async) {
@@ -74,6 +81,7 @@ class TaskExecutor {
     }
 
     fun cancel() {
+        if (isCancelled) return
         isCancelled = true
         ticker?.cancel()
         asyncExecutor.shutdownNow()
@@ -88,8 +96,12 @@ class TaskExecutor {
         val future = CompletableFuture<R>()
 
         @Suppress("UNCHECKED_CAST") // safety guaranteed by the task chain builder
-        val state = TaskChainState(chain, future as CompletableFuture<Any?>)
-        scheduleNextTask(state)
+        if (chain.tasks.isEmpty()) {
+            future.complete(Unit as R?)
+        } else {
+            val state = TaskChainState(chain, future as CompletableFuture<Any?>)
+            scheduleNextTask(state)
+        }
 
         return future
     }
@@ -105,6 +117,7 @@ private class TimingWheel<E>(size: Int) {
 
     private val wheel = Array<MutableList<Entry>>(size) { mutableListOf() }
 
+    @Synchronized
     fun getAndRemoveEntriesFor(time: Long): List<E> {
         val bucket = wheel[wheelIndex(time)]
         val entries = mutableListOf<E>()
@@ -117,10 +130,12 @@ private class TimingWheel<E>(size: Int) {
         return entries
     }
 
+    @Synchronized
     fun schedule(entry: E, time: Long) {
         wheel[wheelIndex(time)].add(Entry(entry, time))
     }
 
+    @Synchronized
     fun clear() {
         for (bucket in wheel) {
             bucket.clear()
