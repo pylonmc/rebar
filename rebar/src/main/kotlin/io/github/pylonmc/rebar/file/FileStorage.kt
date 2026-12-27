@@ -13,8 +13,11 @@ import java.nio.file.Path
 import java.time.Duration
 import java.util.NoSuchElementException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.locks.ReentrantReadWriteLock
 import java.util.function.Supplier
 import kotlin.collections.set
+import kotlin.concurrent.read
+import kotlin.concurrent.write
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createFile
 import kotlin.io.path.exists
@@ -23,8 +26,9 @@ import kotlin.io.path.writeBytes
 
 class FileStorage private constructor(val path: Path, private val pdc: PersistentDataContainer) {
 
-    private val data = ConcurrentHashMap<NamespacedKey, Pair<*, PersistentDataType<*, *>>>()
-    private val dirtyData = ConcurrentHashMap.newKeySet<NamespacedKey>()
+    private val lock = ReentrantReadWriteLock()
+    private val data = mutableMapOf<NamespacedKey, Pair<*, PersistentDataType<*, *>>>()
+    private val dirtyData = mutableSetOf<NamespacedKey>()
     private val saveJob = Rebar.scope.launch(Dispatchers.IO) {
         while (true) {
             // save every 5 min
@@ -34,16 +38,18 @@ class FileStorage private constructor(val path: Path, private val pdc: Persisten
     }
 
     fun saveAll() {
-        for (key in dirtyData) {
-            val unsavedData = data[key]
-            if (unsavedData?.first == null) {
-                pdc.remove(key)
-            } else {
-                @Suppress("UNCHECKED_CAST")
-                pdc.set(key, unsavedData.second as PersistentDataType<*, Any>, unsavedData.first as Any)
+        lock.write {
+            for (key in dirtyData) {
+                val unsavedData = data[key]
+                if (unsavedData?.first == null) {
+                    pdc.remove(key)
+                } else {
+                    @Suppress("UNCHECKED_CAST")
+                    pdc.set(key, unsavedData.second as PersistentDataType<*, Any>, unsavedData.first as Any)
+                }
             }
+            dirtyData.clear()
         }
-        dirtyData.clear()
 
         val bytes = pdc.serializeToBytes()
         // unlikely that it got deleted, but better double check
@@ -60,8 +66,10 @@ class FileStorage private constructor(val path: Path, private val pdc: Persisten
     }
 
     operator fun <T : Any> get(key: NamespacedKey, type: PersistentDataType<*, T>): T? {
-        val data = data.getOrPut(key) { pdc.get(key, type) to type }.first
-        return type.complexType.cast(data)
+        return lock.read {
+            val data = data.getOrPut(key) { pdc.get(key, type) to type }.first
+            type.complexType.cast(data)
+        }
     }
 
     fun <T : Any> getOrThrow(key: NamespacedKey, type: PersistentDataType<*, T>): T {
@@ -92,15 +100,19 @@ class FileStorage private constructor(val path: Path, private val pdc: Persisten
     fun <T : Any> getOrPut(key: PersistentDataKey<T>, defaultValue: Supplier<T>): T = getOrPut(key.key(), key.dataType(), defaultValue)
 
     operator fun <T : Any> set(key: NamespacedKey, type: PersistentDataType<*, T>, value: T) {
-        data[key] = value to type
-        dirtyData.add(key)
+        lock.write {
+            data[key] = value to type
+            dirtyData.add(key)
+        }
     }
 
     operator fun <T : Any> set(key: PersistentDataKey<T>, value: T) = set(key.key(), key.dataType(), value)
 
     fun remove(key: NamespacedKey) {
-        if (data.remove(key) != null) {
-            dirtyData.add(key)
+        lock.write {
+            if (data.remove(key) != null) {
+                dirtyData.add(key)
+            }
         }
     }
 
