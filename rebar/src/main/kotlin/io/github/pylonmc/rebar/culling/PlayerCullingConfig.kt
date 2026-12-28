@@ -31,4 +31,28 @@ class PlayerCullingConfig(
         cullRadius = cullRadius.coerceIn(RebarConfig.CullingEngineConfig.CULL_RADIUS_LIMIT)
         maxOccludingCount = maxOccludingCount.coerceIn(RebarConfig.CullingEngineConfig.MAX_OCCLUDING_COUNT_LIMIT)
     }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is PlayerCullingConfig) return false
+
+        if (updateInterval != other.updateInterval) return false
+        if (hiddenInterval != other.hiddenInterval) return false
+        if (visibleInterval != other.visibleInterval) return false
+        if (alwaysShowRadius != other.alwaysShowRadius) return false
+        if (cullRadius != other.cullRadius) return false
+        if (maxOccludingCount != other.maxOccludingCount) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = updateInterval
+        result = 31 * result + hiddenInterval
+        result = 31 * result + visibleInterval
+        result = 31 * result + alwaysShowRadius
+        result = 31 * result + cullRadius
+        result = 31 * result + maxOccludingCount
+        return result
+    }
 }

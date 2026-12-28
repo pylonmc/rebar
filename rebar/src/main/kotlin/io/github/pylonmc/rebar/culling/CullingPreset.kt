@@ -35,7 +35,7 @@ data class CullingPreset(
             alwaysShowRadius = alwaysShowRadius,
             cullRadius = cullRadius,
             maxOccludingCount = maxOccludingCount
-        )
+        ).repairInvalid()
     }
 
     fun assertValid() {

@@ -60,6 +60,7 @@ import xyz.xenondevs.invui.inventory.event.UpdateReason
 import java.lang.Math
 import java.lang.invoke.MethodHandle
 import java.lang.invoke.MethodHandles
+import java.nio.ByteBuffer
 import java.util.function.Consumer
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.*
@@ -1051,3 +1052,20 @@ fun ItemStack.subtract(amount: Int = 1, replaceUseRemainder: Boolean = true) : I
 }
 
 fun Block.hasNeighborRedstoneSignal() = NmsAccessor.instance.hasNeighborRedstoneSignal(world, x, y, z)
+
+fun ByteBuffer.putBoolean(value: Boolean): ByteBuffer = put(if (value) 1 else 0)
+
+fun ByteBuffer.getBoolean(): Boolean = get() == 1.toByte()
+
+fun ByteBuffer.putBytes(bytes: ByteArray): ByteBuffer {
+    putInt(bytes.size)
+    put(bytes)
+    return this
+}
+
+fun ByteBuffer.getBytes(): ByteArray {
+    val size = getInt()
+    val bytes = ByteArray(size)
+    get(bytes)
+    return bytes
+}

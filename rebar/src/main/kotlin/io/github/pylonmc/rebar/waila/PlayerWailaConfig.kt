@@ -32,4 +32,22 @@ class PlayerWailaConfig {
         this.vanillaWailaEnabled = vanillaWailaEnabled
         this.type = type
     }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is PlayerWailaConfig) return false
+
+        if (enabled != other.enabled) return false
+        if (vanillaWailaEnabled != other.vanillaWailaEnabled) return false
+        if (type != other.type) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = enabled.hashCode()
+        result = 31 * result + vanillaWailaEnabled.hashCode()
+        result = 31 * result + type.hashCode()
+        return result
+    }
 }

@@ -30,21 +30,7 @@ public class CraftingTest extends SyncTest {
 
         // Shaped
         {
-            RecipeType.VANILLA_SHAPED.addRecipe(new ShapedRebarRecipe(
-                    CraftingRecipeShape.builder()
-                            .pattern(
-                                    " s ",
-                                    "sSs",
-                                    " s "
-                            )
-                            .fuzzyIngredient('s', Material.STICK)
-                            .fuzzyIngredient('S', stickyStick)
-                            .build(),
-                    FluidOrItem.of(diamond),
-                    CraftingBookCategory.MISC,
-                    "",
-                    RebarTest.key("sticky_stick_shaped"))
-            );
+            // See TestRecipes.STICKY_STICK_RECIPE
             ItemStack[] crafting = {
                     nothing, normalStick, nothing,
                     normalStick, stickyStick, normalStick,

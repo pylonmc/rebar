@@ -30,8 +30,9 @@ interface ProcessorRebarBlock {
     data class ProcessorData(
         var processTimeTicks: Int?,
         var processTicksRemaining: Int?,
-        var progressItem: ProgressItem?,
+        var progressItem: ProgressItem?
     )
+
     private val processorData: ProcessorData
         get() = processorBlocks.getOrPut(this) { ProcessorData(null, null, null)}
 

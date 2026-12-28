@@ -37,11 +37,11 @@ open class ProgressItem @JvmOverloads constructor(
     internal val countDown: Boolean = true
 ) : AbstractItem() {
 
-    @JvmOverloads constructor(builder: ItemStackBuilder, inverse: Boolean = true) : this(Item.simple(builder), inverse)
+    @JvmOverloads constructor(builder: ItemStackBuilder, countDown: Boolean = true) : this(Item.simple(builder), countDown)
 
-    @JvmOverloads constructor(material: Material, inverse: Boolean = true) : this(ItemStackBuilder.of(material), inverse)
+    @JvmOverloads constructor(material: Material, countDown: Boolean = true) : this(ItemStackBuilder.of(material), countDown)
 
-    @JvmOverloads constructor(stack: ItemStack, inverse: Boolean = true) : this(ItemStackBuilder.of(stack), inverse)
+    @JvmOverloads constructor(stack: ItemStack, countDown: Boolean = true) : this(ItemStackBuilder.of(stack), countDown)
 
     /**
      * The item to be displayed
@@ -169,6 +169,26 @@ open class ProgressItem @JvmOverloads constructor(
     }
 
     override fun handleClick(clickType: ClickType, player: Player, click: Click) {}
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is ProgressItem) return false
+
+        if (lastDisplayedItem != other.lastDisplayedItem) return false
+        if (countDown != other.countDown) return false
+        if (totalTime != other.totalTime) return false
+        if (progress != other.progress) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = item.hashCode()
+        result = 31 * result + countDown.hashCode()
+        result = 31 * result + totalTime.hashCode()
+        result = 31 * result + progress.hashCode()
+        return result
+    }
 
     companion object {
         private const val MAX_DURABILITY = 1000

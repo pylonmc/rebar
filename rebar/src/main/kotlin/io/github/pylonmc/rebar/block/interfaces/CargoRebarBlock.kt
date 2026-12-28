@@ -225,7 +225,7 @@ interface CargoRebarBlock : LogisticRebarBlock, EntityHolderRebarBlock {
         fun cargoItemsTransferredPerSecond(cargoTransferRate: Int)
             = (20 * cargoTransferRate * RebarConfig.CARGO_TRANSFER_RATE_MULTIPLIER).toDouble() / RebarConfig.CARGO_TICK_INTERVAL.toDouble()
 
-        internal data class CargoBlockData(
+        data class CargoBlockData(
             var groups: MutableMap<BlockFace, String>,
             var transferRate: Int,
         )

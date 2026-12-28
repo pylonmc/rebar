@@ -158,7 +158,7 @@ interface FluidBufferRebarBlock : FluidRebarBlock {
     @ApiStatus.Internal
     companion object : Listener {
 
-        internal data class FluidBufferData(
+        data class FluidBufferData(
             var amount: Double,
             var capacity: Double,
             var input: Boolean,

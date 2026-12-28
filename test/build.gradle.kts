@@ -20,7 +20,7 @@ val minecraftVersion = property("minecraft.version").toString()
 dependencies {
     compileOnly("io.papermc.paper:paper-api:$minecraftVersion.build.+")
     compileOnly(project(":rebar"))
-    implementation("org.assertj:assertj-core:3.27.2")
+    implementation("org.assertj:assertj-core:3.27.7")
 }
 
 java {

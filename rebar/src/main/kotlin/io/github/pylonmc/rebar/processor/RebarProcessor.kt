@@ -6,12 +6,28 @@ import org.jetbrains.annotations.ApiStatus
  * Unfinished, do not use
  */
 @ApiStatus.Experimental
-class RebarProcessor {
+class RebarProcessor() {
 
     internal class RebarProcess(
         var durationTicks: Int,
         var remainingTicks: Int
-    )
+    ) {
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is RebarProcess) return false
+
+            if (durationTicks != other.durationTicks) return false
+            if (remainingTicks != other.remainingTicks) return false
+
+            return true
+        }
+
+        override fun hashCode(): Int {
+            var result = durationTicks
+            result = 31 * result + remainingTicks
+            return result
+        }
+    }
 
     @JvmSynthetic
     internal var process: RebarProcess? = null
@@ -53,6 +69,10 @@ class RebarProcessor {
     val remainingProportion
         get() = process?.let { it.remainingTicks.toDouble() / it.durationTicks }
 
+    constructor(durationTicks: Int, remainingTicks: Int) : this() {
+        process = RebarProcess(durationTicks, remainingTicks)
+    }
+
     fun onStart(runnable: Runnable) { onStart = runnable }
     fun onCancel(runnable: Runnable) { onCancel = runnable }
     fun onFinish(runnable: Runnable) { onFinish = runnable }
@@ -78,5 +98,18 @@ class RebarProcessor {
             process = null
             onFinish?.run()
         }
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is RebarProcessor) return false
+
+        if (process != other.process) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        return process?.hashCode() ?: 0
     }
 }

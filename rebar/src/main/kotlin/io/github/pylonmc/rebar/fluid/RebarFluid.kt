@@ -4,6 +4,7 @@ import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.i18n.RebarTranslator.Companion.translator
 import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
+import io.github.pylonmc.rebar.recipe.ingredient.FluidWithAmount
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.util.getAddon
 import io.github.pylonmc.rebar.util.rebarKey
@@ -90,6 +91,8 @@ open class RebarFluid(
 
     inline fun <reified T: RebarFluidProperty> getProperty(): T
         = getProperty(T::class.java)
+
+    fun withAmount(amount: Double): FluidWithAmount = FluidWithAmount(this, amount)
 
     fun removeProperty(property: RebarFluidProperty) {
         properties.remove(property)

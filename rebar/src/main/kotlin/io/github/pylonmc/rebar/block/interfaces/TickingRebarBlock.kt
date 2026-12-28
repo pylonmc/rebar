@@ -101,7 +101,7 @@ interface TickingRebarBlock {
     @ApiStatus.Internal
     companion object : Listener {
 
-        internal data class TickingBlockData(
+        data class TickingBlockData(
             var tickInterval: Int,
             var isAsync: Boolean,
             var job: Job?,

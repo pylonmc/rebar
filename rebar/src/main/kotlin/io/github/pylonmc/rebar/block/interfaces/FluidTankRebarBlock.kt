@@ -211,7 +211,7 @@ interface FluidTankRebarBlock : FluidRebarBlock {
     @ApiStatus.Internal
     companion object : Listener {
 
-        internal data class FluidTankData(
+        data class FluidTankData(
             var fluid: RebarFluid?,
             var amount: Double,
             var capacity: Double,
