@@ -23,14 +23,14 @@ class AdvancementRewardsConfigAdapter(private val advancementKey: NamespacedKey)
     override val type: Type = TypeUtils.parameterize(List::class.java, AdvancementRewardInstance::class.java)
 
     override fun convert(value: Any): List<AdvancementRewardInstance> =
-        AdvancementCriteriaConfigAdapter.keyedEntries(value).map { (rawRewardKey, options) ->
+        ConfigAdapter.keyedEntries(value).map { (rawRewardKey, options) ->
             val rewardKey = NamespacedKey.fromString(rawRewardKey)
                 ?: throw IllegalArgumentException("'$rawRewardKey' is not a valid reward type key")
             val reward = RebarRegistry.ADVANCEMENT_REWARDS[rewardKey]
                 ?: throw IllegalArgumentException("Unknown advancement reward type $rewardKey")
             reward.createRewardInstance(
                 advancementKey,
-                AdvancementCriteriaConfigAdapter.entryOptions(rawRewardKey, options)
+                ConfigAdapter.entryOptions(rawRewardKey, options)
             )
         }
 }

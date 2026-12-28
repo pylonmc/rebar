@@ -49,9 +49,10 @@ object AdvancementProgressManager {
 
     private fun restoreAll(player: Player, advancements: Iterable<RebarAdvancement>) {
         for (advancement in advancements) {
-            val backup =
-                player.persistentDataContainer.get(advancement.key, RebarSerializers.ADVANCEMENT_PLAYER_PERSISTENT_DATA)
-                    ?: continue
+            val backup = player.persistentDataContainer.get(
+                advancement.key,
+                RebarSerializers.ADVANCEMENT_PLAYER_PERSISTENT_DATA
+            ) ?: continue
             val vanilla = Bukkit.getAdvancement(advancement.key) ?: continue
             val progress = player.getAdvancementProgress(vanilla)
             val awarded = progress.awardedCriteria

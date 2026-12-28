@@ -29,8 +29,7 @@ object AdvancementsListener : Listener {
         val currentPdcData = event.player.persistentDataContainer.get(
             advancement.key,
             RebarSerializers.ADVANCEMENT_PLAYER_PERSISTENT_DATA
-        )
-            ?: AdvancementPlayerPersistentData(advancement.key, emptySet(), false)
+        ) ?: AdvancementPlayerPersistentData(advancement.key, emptySet(), false)
         event.player.persistentDataContainer.set(
             advancement.key,
             RebarSerializers.ADVANCEMENT_PLAYER_PERSISTENT_DATA,
