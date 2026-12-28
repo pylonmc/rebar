@@ -1,19 +1,23 @@
 ﻿package io.github.pylonmc.rebar.advancements.reward.base
 
+import io.github.pylonmc.rebar.advancements.reward.AdvancementRewardInstance
 import io.github.pylonmc.rebar.advancements.reward.RebarAdvancementReward
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.NamespacedKey
 import org.bukkit.Registry
+import org.bukkit.entity.Player
+import org.bukkit.potion.PotionEffect
+import org.bukkit.potion.PotionEffectType
 
-object GrantPotionEffectReward : RebarAdvancementReward<GrantPotionEffectRewardInstance>(rebarKey("grant_potion_effect")) {
+object GrantPotionEffectReward :
+    RebarAdvancementReward<GrantPotionEffectReward.Instance>(rebarKey("grant_potion_effect")) {
     override fun createRewardInstance(
         advancementKey: NamespacedKey,
         options: ConfigSection
-    ): GrantPotionEffectRewardInstance {
-        return GrantPotionEffectRewardInstance(
-            key,
+    ): Instance {
+        return Instance(
             advancementKey,
             Registry.POTION_EFFECT_TYPE.get(options.getOrThrow("key", ConfigAdapter.NAMESPACED_KEY))!!,
             options.get("duration", ConfigAdapter.INTEGER, 600),
@@ -24,4 +28,18 @@ object GrantPotionEffectReward : RebarAdvancementReward<GrantPotionEffectRewardI
         )
     }
 
+    class Instance(
+        advancementKey: NamespacedKey,
+        val effectType: PotionEffectType,
+        val duration: Int,
+        val amplifier: Int,
+        val isAmbient: Boolean,
+        val hasParticles: Boolean,
+        val hasIcon: Boolean
+    ) : AdvancementRewardInstance(GrantPotionEffectReward.key, advancementKey) {
+        override fun grant(player: Player) {
+            val effect = PotionEffect(effectType, duration, amplifier, isAmbient, hasParticles, hasIcon)
+            player.addPotionEffect(effect)
+        }
+    }
 }
