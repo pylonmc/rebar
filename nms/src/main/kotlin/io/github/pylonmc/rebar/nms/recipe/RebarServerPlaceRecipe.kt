@@ -4,6 +4,7 @@ import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.nms.recipe.util.StackedItemContentsWrapper
 import io.github.pylonmc.rebar.nms.recipe.util.accountStackRebar
 import io.github.pylonmc.rebar.nms.recipe.util.canCraftRebar
+import io.github.pylonmc.rebar.nms.recipe.util.getBiggestCraftableStackRebar
 import io.papermc.paper.inventory.recipe.ItemOrExact
 import net.minecraft.recipebook.PlaceRecipeHelper
 import net.minecraft.recipebook.ServerPlaceRecipe
@@ -83,7 +84,7 @@ class RebarServerPlaceRecipe private constructor(
     private fun placeRecipe(recipe: RecipeHolder<CraftingRecipe>, stackedItemContents: StackedItemContents) {
         val recipeMatchesPlaced = this.recipeMatches(recipe)
         val selectedRecipe = recipe.value()
-        val biggestCraftableStack = stackedItemContents.getBiggestCraftableStack(selectedRecipe, null)
+        val biggestCraftableStack = stackedItemContents.getBiggestCraftableStackRebar(selectedRecipe, Int.MAX_VALUE, null)
         if (recipeMatchesPlaced) {
             for (slot in this.inputGridSlots) {
                 val item = slot.item

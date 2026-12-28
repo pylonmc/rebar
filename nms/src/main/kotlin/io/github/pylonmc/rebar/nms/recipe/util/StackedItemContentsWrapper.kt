@@ -77,3 +77,26 @@ fun StackedItemContents.canCraftRebar(recipe: Recipe<*>, output: StackedContents
     }
     return canCraft
 }
+
+
+fun StackedItemContents.getBiggestCraftableStackRebar(recipe: Recipe<*>, maxSize: Int, output: StackedContents.Output<ItemOrExact>?) : Int {
+    val info = recipe.placementInfo()
+
+    // stupid paper exact whatever is going on kaboom
+    val ingredients = info.ingredients()
+    for (ing in ingredients) {
+        if (ing.stackPredicate == null && !ing.isExact) {
+            ing.stackPredicate = NO_PREDICATE
+        }
+    }
+
+    val canCraft = this.getRaw().tryPickAll(ingredients, maxSize, output);
+
+    for (ing in ingredients) {
+        if (ing.stackPredicate == NO_PREDICATE) {
+            ing.stackPredicate = null
+        }
+    }
+
+    return canCraft
+}
