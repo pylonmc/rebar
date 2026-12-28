@@ -15,7 +15,7 @@ import java.util.*
  * from the vanilla advancements file. This class has the methods to restore that progress from the PDC.
  *
  * For Rebar advancements, the PDC is the source of truth and vanilla progress is only a copy of it. The PDC is updated
- * whenever a criterion is granted or an advancement is completed, so it never needs vanilla's progress to be saved.
+ * whenever a criterion is granted or revoked and when an advancement is completed or un-completed, so it never needs vanilla's progress to be saved.
  */
 @ApiStatus.Internal
 object AdvancementProgressManager {

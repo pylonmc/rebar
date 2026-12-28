@@ -17,7 +17,6 @@ import java.util.logging.Level
 
 /**
  * All non player specific data about an advancement is stored within this class.
- * @warning All editing of the advancement data should be done through the methods in this class to ensure parity between the vanilla advancement persistence data and our PDC advancement persistence data.
  */
 class RebarAdvancement(
     /**
@@ -119,19 +118,22 @@ class RebarAdvancement(
     }
 
     /**
-     * Revokes the criterion [criteriaKey] from [player]. If this means the advancement is no longer completed, its
-     * rewards are granted again the next time [player] completes it.
+     * Revokes the criterion [criteriaKey] from [player]. Rebar's saved progress is updated when the revoke goes
+     * through (another plugin may cancel it). If this means the advancement is no longer completed, its rewards are
+     * granted again the next time [player] completes it.
      *
-     * @return true if [player] had the criterion
+     * @return true if the criterion was revoked
      * @throws IllegalArgumentException if this advancement has no criterion [criteriaKey]
      */
     fun revokeCriteria(player: Player, criteriaKey: String): Boolean {
         requireCriteria(criteriaKey)
         val progress = player.getAdvancementProgress(vanilla())
-        val revokedFromVanilla = progress.revokeCriteria(criteriaKey)
+        // AdvancementsListener updates the saved progress from the revoke events
+        if (criteriaKey in progress.awardedCriteria) return progress.revokeCriteria(criteriaKey)
+
+        // Vanilla doesn't have the criterion, so no events will fire, but it could be restored from the saved progress
         val saved = player.persistentDataContainer.get(key, RebarSerializers.ADVANCEMENT_PLAYER_PERSISTENT_DATA)
-            ?: return revokedFromVanilla
-        val revokedFromSaved = criteriaKey in saved.completedCriteria
+        if (saved == null || criteriaKey !in saved.completedCriteria) return false
         player.persistentDataContainer.set(
             key,
             RebarSerializers.ADVANCEMENT_PLAYER_PERSISTENT_DATA,
@@ -140,20 +142,21 @@ class RebarAdvancement(
                 completed = saved.completed && progress.isDone
             )
         )
-        return revokedFromVanilla || revokedFromSaved
+        return true
     }
 
     /**
-     * Revokes every criterion of this advancement from [player]. Its rewards are granted again the next time
-     * [player] completes it.
+     * Revokes every criterion of this advancement from [player], as [revokeCriteria] does. Another plugin may cancel
+     * some or all of the revokes.
      */
     fun revoke(player: Player) {
-        val progress = player.getAdvancementProgress(vanilla())
-        for (criterion in progress.awardedCriteria.toList()) {
-            progress.revokeCriteria(criterion)
+        for (criterion in criteria) {
+            revokeCriteria(player, criterion.key)
         }
-        // No criteria and not completed, which is the same as having no saved progress
-        player.persistentDataContainer.remove(key)
+        // Criteria revokes can be canceled, so only remove the data if it's actually empty after trying to remove all of them
+        if (player.getAdvancementProgress(vanilla()).awardedCriteria.isEmpty()) {
+            player.persistentDataContainer.remove(key)
+        }
     }
 
     /**

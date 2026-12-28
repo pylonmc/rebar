@@ -5,8 +5,9 @@ import org.bukkit.NamespacedKey
 /**
  * A player's backed-up progress for one Rebar advancement. See [AdvancementProgressManager].
  *
- * @property completedCriteria the names of the criteria the player has been granted
- * @property completed whether the advancement's rewards have been granted
+ * @property completedCriteria the names of the criteria the player currently has
+ * @property completed whether rewards have been granted for the current completion, so that restoring progress doesn't
+ * grant them again. Cleared when the advancement is revoked
  */
 data class AdvancementPlayerPersistentData(
     val key: NamespacedKey,
