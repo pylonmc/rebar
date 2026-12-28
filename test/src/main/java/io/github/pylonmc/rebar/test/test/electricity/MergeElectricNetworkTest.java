@@ -32,7 +32,7 @@ public class MergeElectricNetworkTest extends ElectricityTest {
         assertThat(ElectricityManager.getNetworks().size()).isEqualTo(1);
 
         node4.disconnectAll();
-        ElectricityManager.removeNode(node4);
+        ElectricityManager.removeNode(node4, false);
         assertThat(ElectricityManager.getNetworks().size()).isEqualTo(2);
     }
 }

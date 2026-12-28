@@ -135,6 +135,7 @@ class RebarRegistry<T : Keyed> : Iterable<T> {
         @JvmField val RESEARCHES = RebarRegistry<Research>()
         @JvmField val ITEM_TAGS = RebarRegistry<Tag<ItemTypeWrapper>>()
         @JvmField val BLOCK_TAGS = RebarRegistry<Tag<BlockTypeWrapper>>()
+        @JvmField val FLUID_TAGS = RebarRegistry<Tag<RebarFluid>>()
         @JvmField val CONTEXTUAL_COMPONENT_RENDERERS = RebarRegistry<ContextualComponentRenderer>()
         @JvmField val ADVANCEMENTS = RebarRegistry<RebarAdvancement>()
         @JvmField val ADVANCEMENT_TRIGGERS = RebarRegistry<AdvancementTrigger<*>>()

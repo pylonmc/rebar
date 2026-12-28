@@ -1,7 +1,7 @@
 package io.github.pylonmc.rebar.config.adapter
 
 import io.github.pylonmc.rebar.block.BlockTypeWrapper
-import io.github.pylonmc.rebar.fluid.tags.FluidTemperature
+import io.github.pylonmc.rebar.fluid.properties.FluidTemperature
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.util.RandomizedSound
@@ -9,6 +9,7 @@ import net.kyori.adventure.sound.Sound
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
 import org.bukkit.Registry
+import org.bukkit.util.Vector
 import org.joml.*
 import java.lang.reflect.Type
 import java.util.*
@@ -90,6 +91,11 @@ interface ConfigAdapter<T> {
             check(list.size == 3) { "List must be of size 3" }
             Vector3d(list[0], list[1], list[2])
         }
+        @JvmField val BUKKIT_VECTOR = ConfigAdapter {
+            val list = LIST.from(ConfigAdapter.DOUBLE).convert(it)
+            check(list.size == 3) { "List must be of size 3" }
+            Vector(list[0], list[1], list[2])
+        }
 
         /**
          * A [ConfigAdapter] for in game [Sound]s,
@@ -142,6 +148,7 @@ interface ConfigAdapter<T> {
         @JvmField val ITEM_TYPE_WRAPPER = KEYED.fromGetter { ItemTypeWrapper(it) }
         @JvmField val ITEM_TAG = ItemTagConfigAdapter
         @JvmField val ITEM_CHOICE = ItemChoiceConfigAdapter
+        @JvmField val BLOCK_CHOICE = BlockChoiceConfigAdapter
         @JvmField val REBAR_FLUID = KEYED.fromRegistry(RebarRegistry.FLUIDS)
         @JvmField val FLUID_TEMPERATURE = ENUM.from<FluidTemperature>()
         @JvmField val FLUID_CHOICE = FluidChoiceConfigAdapter

@@ -13,7 +13,7 @@ import java.util.concurrent.CompletableFuture;
 
 
 public class GameTest implements Test {
-    private static int distance;
+    private static int chunk;
 
     private final GameTestConfig config;
 
@@ -32,10 +32,15 @@ public class GameTest implements Test {
         Instant startTime = Instant.now();
 
         GameTestFailException e = TestUtil.runSync(() -> {
-            distance += 5 + config.getSize();
-            CompletableFuture<GameTestFailException> completedFuture
-                    = config.launch(new BlockPosition(RebarTest.testWorld, distance, 1, 0));
-            distance += 5 + config.getSize();
+
+            CompletableFuture<GameTestFailException> completedFuture = config.launch(new BlockPosition(RebarTest.testWorld,
+                    chunk * 16 + config.getSize() + 1,
+                    1,
+                    config.getSize() +1
+            ));
+
+            chunk += (config.getSize() * 2 + 1) / 16 + 1;
+
             return completedFuture;
         }).join().join();
 

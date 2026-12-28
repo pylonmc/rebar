@@ -1,6 +1,7 @@
 package io.github.pylonmc.rebar.block
 
 import com.destroystokyo.paper.event.block.BlockDestroyEvent
+import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.block.interfaces.RebarMultiblock
 import io.github.pylonmc.rebar.event.*
 import io.github.pylonmc.rebar.util.position.BlockPosition
@@ -62,38 +63,65 @@ internal object MultiblockCache : Listener {
 
         override fun run() {
             for (multiblockPosition in dirtyMultiblocks) {
-                // For a multiblock to be formed, it must be fully loaded
-                val multiblock = BlockStorage.getAs<RebarMultiblock>(multiblockPosition)
-                if (multiblockPosition !in fullyLoadedMultiblocks) {
-                    if (formedMultiblocks.remove(multiblockPosition) && multiblock != null) {
-                        multiblock.onMultiblockUnformed(true)
-                        RebarMultiblockUnformEvent(multiblockPosition.block, multiblock as RebarBlock).callEvent()
-                    }
-                    continue
-                }
-
-                if (multiblock != null && multiblock.checkFormed()) {
-                    if (formedMultiblocks.add(multiblockPosition)) {
-                        multiblock.onMultiblockFormed()
-                        RebarMultiblockFormEvent(multiblockPosition.block, multiblock as RebarBlock).callEvent()
-                    } else {
-                        multiblock.onMultiblockRefreshed()
-                        RebarMultiblockRefreshEvent(multiblockPosition.block, multiblock as RebarBlock).callEvent()
-                    }
-                } else {
-                    if (formedMultiblocks.remove(multiblockPosition) && multiblock != null) {
-                        multiblock.onMultiblockUnformed(false)
-                        RebarMultiblockUnformEvent(multiblockPosition.block, multiblock as RebarBlock).callEvent()
-                    }
-                }
+                validateMultiblock(multiblockPosition)
             }
             dirtyMultiblocks.clear()
         }
     }
 
+    fun validateMultiblock(multiblockPosition: BlockPosition) {
+        try {
+            // For a multiblock to be formed, it must be fully loaded
+            val multiblock = BlockStorage.getAs<RebarMultiblock>(multiblockPosition) ?: return
+
+            if (multiblockPosition !in fullyLoadedMultiblocks) {
+                if (formedMultiblocks.remove(multiblockPosition)) {
+                    try {
+                        multiblock.onMultiblockUnformed(true)
+                    } finally {
+                        RebarMultiblockUnformEvent(multiblockPosition.block, multiblock as RebarBlock).callEvent()
+                    }
+                }
+                return
+            }
+
+            if (multiblock.checkFormed()) {
+                if (formedMultiblocks.add(multiblockPosition)) {
+                    try {
+                        multiblock.onMultiblockFormed()
+                    } finally {
+                        RebarMultiblockFormEvent(multiblockPosition.block, multiblock as RebarBlock).callEvent()
+                    }
+                } else {
+                    try {
+                        multiblock.onMultiblockRefreshed()
+                    } finally {
+                        RebarMultiblockRefreshEvent(multiblockPosition.block, multiblock as RebarBlock).callEvent()
+                    }
+                }
+            } else {
+                if (formedMultiblocks.remove(multiblockPosition)) {
+                    try {
+                        multiblock.onMultiblockUnformed(false)
+                    } finally {
+                        RebarMultiblockUnformEvent(multiblockPosition.block, multiblock as RebarBlock).callEvent()
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            formedMultiblocks.remove(multiblockPosition)
+            Rebar.logger.severe { "Error while updating multiblock state at $multiblockPosition" }
+            e.printStackTrace()
+        }
+    }
+
     @JvmSynthetic
-    internal fun isFormed(multiblock: RebarMultiblock): Boolean
-        = multiblock.block.position in formedMultiblocks
+    internal fun isFormed(multiblock: RebarMultiblock): Boolean {
+        if (dirtyMultiblocks.remove(multiblock.block.position)) {
+            validateMultiblock(multiblock.block.position)
+        }
+        return multiblock.block.position in formedMultiblocks
+    }
 
     private fun markDirty(multiblock: RebarMultiblock)
         = dirtyMultiblocks.add(multiblock.block.position)
@@ -105,8 +133,11 @@ internal object MultiblockCache : Listener {
             markDirty(multiblock)
         } else {
             if (formedMultiblocks.remove(multiblockPosition)) {
-                multiblock.onMultiblockUnformed(true)
-                RebarMultiblockUnformEvent(multiblock.block, multiblock as RebarBlock).callEvent()
+                try {
+                    multiblock.onMultiblockUnformed(true)
+                } finally {
+                    RebarMultiblockUnformEvent(multiblock.block, multiblock as RebarBlock).callEvent()
+                }
             }
             fullyLoadedMultiblocks.remove(multiblockPosition)
             dirtyMultiblocks.remove(multiblockPosition)
@@ -179,8 +210,11 @@ internal object MultiblockCache : Listener {
         for (multiblockPosition in loadedMultiblocksWithComponentsInChunk(event.chunk.position)) {
             val multiblock = BlockStorage.getAs<RebarMultiblock>(multiblockPosition)
             if (formedMultiblocks.remove(multiblockPosition) && multiblock != null) {
-                multiblock.onMultiblockUnformed(true)
-                RebarMultiblockUnformEvent(multiblockPosition.block, multiblock as RebarBlock).callEvent()
+                try {
+                    multiblock.onMultiblockUnformed(true)
+                } finally {
+                    RebarMultiblockUnformEvent(multiblockPosition.block, multiblock as RebarBlock).callEvent()
+                }
             }
             fullyLoadedMultiblocks.remove(multiblockPosition)
             dirtyMultiblocks.remove(multiblockPosition)

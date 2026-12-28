@@ -3,10 +3,9 @@ package io.github.pylonmc.rebar.block
 
 import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.addon.RebarAddon
-import io.github.pylonmc.rebar.block.BlockStorage.breakBlock
-import io.github.pylonmc.rebar.block.interfaces.BlockBreakRebarBlockHandler
 import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
+import io.github.pylonmc.rebar.block.interfaces.BlockBreakRebarBlockHandler
 import io.github.pylonmc.rebar.config.RebarConfig
 import io.github.pylonmc.rebar.culling.BlockCullingEngine
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
@@ -66,8 +65,7 @@ import kotlin.random.Random
  */
 object BlockStorage : Listener {
 
-    val rebarBlocksKey = rebarKey("blocks")
-    val rebarBlocksType = RebarSerializers.LIST.listTypeFrom(RebarSerializers.TAG_CONTAINER)
+    val rebarBlocksKey = rebarKey("blocks", RebarSerializers.LIST.listTypeFrom(RebarSerializers.TAG_CONTAINER))
 
     // Access to blocks, blocksByChunk, blocksById fields must be synchronized
     // to prevent them briefly going out of sync
@@ -579,7 +577,7 @@ object BlockStorage : Listener {
     }
 
     private fun load(world: World, chunk: Chunk): List<RebarBlock> {
-        val chunkBlocks = chunk.persistentDataContainer.get(rebarBlocksKey, rebarBlocksType)?.mapNotNull { element ->
+        val chunkBlocks = chunk.persistentDataContainer.get(rebarBlocksKey)?.mapNotNull { element ->
             RebarBlock.deserialize(world, element)
         }?.toMutableList() ?: mutableListOf()
 
@@ -590,7 +588,7 @@ object BlockStorage : Listener {
         val serializedBlocks = chunkBlocks.mapNotNull {
             RebarBlock.serialize(it, chunk.persistentDataContainer.adapterContext)
         }
-        chunk.persistentDataContainer.set(rebarBlocksKey, rebarBlocksType, serializedBlocks)
+        chunk.persistentDataContainer.set(rebarBlocksKey, serializedBlocks)
     }
 
     @EventHandler
@@ -663,10 +661,10 @@ object BlockStorage : Listener {
             if (block is PhantomBlock) { // don't try to re-phantomise phantom blocks
                 null
             } else if (block.schema.key.isFromAddon(addon)) {
+                val pdc = RebarBlock.serialize(block, block.block.chunk.persistentDataContainer.adapterContext)
+                RebarBlockUnloadEvent(block.block, block).callEvent()
                 RebarBlockSchema.schemaCache[block.block.position] = PhantomBlock.schema
-                RebarBlock.serialize(block, block.block.chunk.persistentDataContainer.adapterContext)?.let { pdc ->
-                    PhantomBlock(pdc, block.schema.key, block.block, true)
-                }
+                pdc?.let { PhantomBlock(pdc, block.schema.key, block.block, true) }
             } else {
                 null
             }

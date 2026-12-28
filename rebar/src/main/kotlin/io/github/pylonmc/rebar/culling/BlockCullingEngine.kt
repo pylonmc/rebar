@@ -12,7 +12,9 @@ import io.github.pylonmc.rebar.culling.PlayerCullingJob.Companion.cullingBoundin
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.nms.NmsAccessor
 import io.github.pylonmc.rebar.util.Octree
+import io.github.pylonmc.rebar.util.Octree.Companion.getOctreeBounds
 import io.github.pylonmc.rebar.util.delayTicks
+import io.github.pylonmc.rebar.util.getOrSupply
 import io.github.pylonmc.rebar.util.pdc
 import io.github.pylonmc.rebar.util.position.BlockPosition
 import io.github.pylonmc.rebar.util.rebarKey
@@ -40,7 +42,6 @@ import org.bukkit.event.world.ChunkUnloadEvent
 import org.bukkit.event.world.WorldLoadEvent
 import org.bukkit.event.world.WorldUnloadEvent
 import org.bukkit.util.BoundingBox
-import org.bukkit.util.Vector
 import org.jetbrains.annotations.ApiStatus
 import java.lang.invoke.MethodHandles
 import java.time.Duration
@@ -51,8 +52,8 @@ import kotlin.math.ceil
 
 object BlockCullingEngine : Listener {
 
-    val cullingEnabledKey = rebarKey("block_culling_enabled")
-    val cullingConfigKey = rebarKey("block_culling_config")
+    val cullingEnabledKey = rebarKey("block_culling_enabled", RebarSerializers.BOOLEAN)
+    val cullingConfigKey = rebarKey("block_culling_config", RebarSerializers.PLAYER_CULLING_CONFIG)
 
     private val playerConfigCache = mutableMapOf<UUID, PlayerCullingConfig>()
 
@@ -155,10 +156,10 @@ object BlockCullingEngine : Listener {
 
     @JvmStatic
     var Player.hasBlockCulling: Boolean
-        get() = (this.pdc.getOrDefault(cullingEnabledKey, RebarSerializers.BOOLEAN, RebarConfig.CullingEngineConfig.DEFAULT) || RebarConfig.CullingEngineConfig.FORCED_CULLING_PRESET != null) && !RebarConfig.CullingEngineConfig.FORCE_DISABLED
+        get() = (this.pdc.getOrDefault(cullingEnabledKey, RebarConfig.CullingEngineConfig.DEFAULT) || RebarConfig.CullingEngineConfig.FORCED_CULLING_PRESET != null) && !RebarConfig.CullingEngineConfig.FORCE_DISABLED
         set(value) {
             val actualValue = (value || RebarConfig.CullingEngineConfig.FORCED_CULLING_PRESET != null) && !RebarConfig.CullingEngineConfig.FORCE_DISABLED
-            this.pdc.set(cullingEnabledKey, RebarSerializers.BOOLEAN, actualValue)
+            this.pdc.set(cullingEnabledKey, actualValue)
             if (!actualValue) {
                 getOctree(this.world, culledBlockOctrees).query(cullingBoundingBox).forEach { block ->
                     (block as? CulledRebarBlock)?.onVisible(this)
@@ -172,7 +173,7 @@ object BlockCullingEngine : Listener {
             if (RebarConfig.CullingEngineConfig.FORCED_CULLING_PRESET != null) {
                 RebarConfig.CullingEngineConfig.FORCED_CULLING_PRESET.toPlayerConfig()
             } else {
-                val config = pdc.getOrDefault(cullingConfigKey, RebarSerializers.PLAYER_CULLING_CONFIG, RebarConfig.CullingEngineConfig.DEFAULT_CULLING_PRESET.toPlayerConfig()).repairInvalid()
+                val config = pdc.getOrSupply(cullingConfigKey) { RebarConfig.CullingEngineConfig.DEFAULT_CULLING_PRESET.toPlayerConfig() }.repairInvalid()
                 if (RebarConfig.CullingEngineConfig.PRESETS_ONLY) {
                     val preset = RebarConfig.CullingEngineConfig.CULLING_PRESETS.values.firstOrNull { it.matches(config) }
                     if (preset == null) {
@@ -186,7 +187,7 @@ object BlockCullingEngine : Listener {
             }
         }
         set(value) {
-            this.pdc.set(cullingConfigKey, RebarSerializers.PLAYER_CULLING_CONFIG, value)
+            this.pdc.set(cullingConfigKey, value)
             playerConfigCache[this.uniqueId] = value
         }
 
@@ -213,24 +214,15 @@ object BlockCullingEngine : Listener {
         }
     }
 
-    val World.octreeBounds: BoundingBox
-        get() {
-            val border = this.worldBorder
-            return BoundingBox.of(
-                Vector(border.center.x - border.size / 2, this.minHeight.toDouble(), border.center.z - border.size / 2),
-                Vector(border.center.x + border.size / 2, this.maxHeight.toDouble(), border.center.z + border.size / 2)
-            )
-        }
-
     @JvmSynthetic
     internal fun getOctree(world: World, octrees: MutableMap<UUID, Octree<RebarBlock>>): Octree<RebarBlock> {
         check(RebarConfig.CullingEngineConfig.ENABLED) { "Tried to access BlockCullingEngine octree while engine is disabled" }
         return octrees.getOrPut(world.uid) {
             Octree(
-                bounds = world.octreeBounds,
+                bounds = world.getOctreeBounds(),
                 depth = 0,
                 entryStrategy = { BoundingBox.of(it.block) },
-                storeOutOfBoundsEntries = true
+                autoResize = true
             )
         }
     }
@@ -270,16 +262,18 @@ object BlockCullingEngine : Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     private fun onWorldBorderChangeSize(event: WorldBorderBoundsChangeEvent) {
         Bukkit.getScheduler().runTask(Rebar) { _ ->
-            getOctree(event.world, blockTextureOctrees).resize(event.world.octreeBounds)
-            getOctree(event.world, culledBlockOctrees).resize(event.world.octreeBounds)
+            // We specify newSize because if it's a world border change over time, if we just query the current world border we will only get the current size,
+            // as its being interpolated, not the new final size.
+            getOctree(event.world, blockTextureOctrees).resize(event.world.getOctreeBounds(event.newSize))
+            getOctree(event.world, culledBlockOctrees).resize(event.world.getOctreeBounds(event.newSize))
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     private fun onWorldBorderChangeCenter(event: WorldBorderCenterChangeEvent) {
         Bukkit.getScheduler().runTask(Rebar) { _ ->
-            getOctree(event.world, blockTextureOctrees).resize(event.world.octreeBounds)
-            getOctree(event.world, culledBlockOctrees).resize(event.world.octreeBounds)
+            getOctree(event.world, blockTextureOctrees).resize(event.world.getOctreeBounds())
+            getOctree(event.world, culledBlockOctrees).resize(event.world.getOctreeBounds())
         }
     }
 

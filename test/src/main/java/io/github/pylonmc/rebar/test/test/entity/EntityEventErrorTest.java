@@ -25,6 +25,7 @@ public class EntityEventErrorTest extends GameTest {
                     }
                     test.succeedWhen(() -> !EntityStorage.isRebarEntity(entityUUID));
                 })
+                .tickSprint(true)
                 .cleanup(test -> RebarConfig.FULL_ERROR_STACK_TRACES = true)
                 .build());
     }

@@ -115,27 +115,6 @@ open class RecipeType<T : RebarRecipe>(private val key: NamespacedKey) : Keyed, 
         @JvmField
         val VANILLA_SMOKING = SmokingRecipeType
 
-        /**
-         * The dummy holder of all [DummyCraftingRebarRecipe]
-         * @see DummyRecipeType
-         */
-        @JvmField
-        val DUMMY_CRAFTING = DummyCraftingRecipeType
-
-        /**
-         * The dummy holder of all [DummyCookingRebarRecipe]
-         * @see DummyRecipeType
-         */
-        @JvmField
-        val DUMMY_COOKING = DummyCookingRecipeType
-
-        /**
-         * The dummy holder of all [DummySmithingRebarRecipe]
-         * @see DummyRecipeType
-         */
-        @JvmField
-        val DUMMY_SMITHING = DummySmithingRecipeType
-
         init {
             VANILLA_BLASTING.register()
             VANILLA_CAMPFIRE.register()
@@ -145,7 +124,6 @@ open class RecipeType<T : RebarRecipe>(private val key: NamespacedKey) : Keyed, 
             VANILLA_SMITHING_TRANSFORM.register()
             VANILLA_SMITHING_TRIM.register()
             VANILLA_SMOKING.register()
-            DUMMY_CRAFTING.register()
         }
 
         @JvmStatic
@@ -155,15 +133,6 @@ open class RecipeType<T : RebarRecipe>(private val key: NamespacedKey) : Keyed, 
         @JvmStatic
         fun vanillaSmithingRecipes() = VANILLA_SMITHING_TRANSFORM.recipes
             .union(VANILLA_SMITHING_TRIM.recipes)
-
-        @JvmStatic
-        fun isDummyRecipe(recipe: Recipe?) =
-            recipe is Keyed && isDummyRecipe(recipe.key)
-
-        @JvmStatic
-        fun isDummyRecipe(key: NamespacedKey) = DUMMY_CRAFTING.hasRecipe(key)
-                || DUMMY_COOKING.hasRecipe(key)
-                || DUMMY_SMITHING.hasRecipe(key)
 
         @JvmSynthetic
         internal fun addVanillaRecipes() {

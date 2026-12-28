@@ -2,6 +2,7 @@ package io.github.pylonmc.rebar.recipe.vanilla
 
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
+import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.recipe.ConfigurableRecipeType
 import io.github.pylonmc.rebar.recipe.ingredient.ItemChoice
 import io.github.pylonmc.rebar.recipe.RebarRecipe
@@ -31,28 +32,6 @@ sealed interface BukkitRebarRecipe : RebarRecipe {
 }
 
 /**
- * A dummy version of the real [BukkitRebarRecipe], these will always use
- * [RecipeChoice.MaterialChoice] so that vanilla minecraft can match against
- * the recipe before we correct it in [RecipeMatchingService]
- *
- * @see DummyCraftingRebarRecipe
- * @see DummyCookingRebarRecipe
- * @see DummySmithingRebarRecipe
- */
-sealed interface DummyBukkitRebarRecipe : BukkitRebarRecipe {
-    companion object {
-        fun dummyKey(originalKey: NamespacedKey): NamespacedKey {
-            return NamespacedKey(originalKey.namespace, "internal_dummy_" + originalKey.key)
-        }
-
-        fun recipeKey(originalKey: NamespacedKey): NamespacedKey {
-            val dummyKey = dummyKey(originalKey)
-            return if (RecipeType.isDummyRecipe(dummyKey)) dummyKey else originalKey
-        }
-    }
-}
-
-/**
  * A [ConfigurableRecipeType] that automatically handles (un)registering of its recipes' bukkit counterparts.
  */
 sealed class BukkitRecipeType<T: BukkitRebarRecipe>(key: NamespacedKey) : ConfigurableRecipeType<T>(key) {
@@ -71,34 +50,9 @@ sealed class BukkitRecipeType<T: BukkitRebarRecipe>(key: NamespacedKey) : Config
 }
 
 /**
- * [BukkitRecipeType] but for [DummyBukkitRebarRecipe]s, these are never loaded from config and
- * instead are only ever created by [VanillaRecipeType.createDummyRecipeFor] when a real recipe is added,
- * and removed when the real recipe is removed.
- *
- * @see DummyCraftingRecipeType
- * @see DummyCookingRecipeType
- * @see DummySmithingRecipeType
- */
-sealed class DummyRecipeType<T: DummyBukkitRebarRecipe>(key: NamespacedKey) : BukkitRecipeType<T>(key) {
-    override fun loadRecipe(key: NamespacedKey, section: ConfigSection): T {
-        throw IllegalAccessException("DummyRecipeType should not be loaded from config")
-    }
-
-    fun removeDummyRecipeFor(recipe: NamespacedKey) = removeRecipe(DummyBukkitRebarRecipe.dummyKey(recipe))
-}
-
-/**
  * A wrapper around a vanilla recipe type of some kind. (Crafting, Smelting, etc.)
  *
- * All vanilla recipe's are backed by a [dummy recipe][DummyBukkitRebarRecipe] automatically created
- * whenever a [a recipe is added][addRecipe], and removed whenever a recipe is removed.
- *
- * Without dummy recipes blocks like the furnace would be unable to process our custom recipes
- * as we cannot pass [ItemChoice] to the vanilla implementation. Therefor we use
- * dummy recipes to start the recipe, and correct them in [RebarRecipeListener] using [RecipeMatchingService]
- *
  * @param key The vanilla id for this recipe type (for ex: `crafting_shaped`)
- * @param dummyType The dummy type for this recipe type
  *
  * @see ShapedRecipeType
  * @see ShapelessRecipeType
@@ -106,21 +60,9 @@ sealed class DummyRecipeType<T: DummyBukkitRebarRecipe>(key: NamespacedKey) : Bu
  * @see CampfireRecipeType
  * @see SmithingTransformRecipeType
  */
-sealed class VanillaRecipeType<T : BukkitRebarRecipe, D : DummyBukkitRebarRecipe>(
-    key: String,
-    val dummyType: DummyRecipeType<D>
+sealed class VanillaRecipeType<T : BukkitRebarRecipe>(
+    key: String
 ) : BukkitRecipeType<T>(NamespacedKey.minecraft(key)) {
-    abstract fun createDummyRecipeFor(recipe: T): D
-
-    override fun addRecipe(recipe: T) {
-        super.addRecipe(recipe)
-        dummyType.addRecipe(createDummyRecipeFor(recipe))
-    }
-
-    override fun removeRecipe(recipe: NamespacedKey) {
-        super.removeRecipe(recipe)
-        dummyType.removeDummyRecipeFor(recipe)
-    }
 
     @JvmSynthetic
     internal fun addNonRebarRecipe(recipe: T) {
@@ -149,12 +91,22 @@ internal fun RecipeChoice.toItemChoice(): ItemChoice {
             }
         }.build()
 
+        is RecipeChoice.PredicateChoice -> ItemChoice.Builder().apply {
+            // TODO: Update this when the multiple example stacks is merged to use the exposed predicate instead of a lambda against test,
+            //  currently this will get very messy debug wise depending on how back and forth this goes.
+
+            // TODO: also possibly support multiple example stacks per one predicate? Soon PredicateChoice will support multiple examples
+            // so unless we want to add an internal choice per example stack all with the same predicate, we should probably support multiple examples here too
+
+            addPredicate(this@toItemChoice.itemStack, this@toItemChoice::test)
+        }.build()
+
         else -> throw IllegalArgumentException("Unsupported RecipeChoice type: ${this::class.java.name}")
     }
 }
 
 @get:JvmSynthetic
-val CookingRecipe<*>.rebarRecipeType: VanillaRecipeType<out CookingRebarRecipe, DummyCookingRebarRecipe>?
+val CookingRecipe<*>.rebarRecipeType: VanillaRecipeType<out CookingRebarRecipe>?
     get() = when (this) {
         is BlastingRecipe -> BlastingRecipeType
         is CampfireRecipe -> CampfireRecipeType

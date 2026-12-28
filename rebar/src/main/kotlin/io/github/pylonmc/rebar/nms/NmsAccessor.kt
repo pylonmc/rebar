@@ -170,6 +170,8 @@ interface NmsAccessor {
      */
     fun getRandomItems(world: World, contextSet: NamespacedKey, lootTable: LootTable, optionalRandomLootSeed: Long?, lootContext: LootTableResultBuilder): Collection<ItemStack>
 
+    fun hasNeighborRedstoneSignal(world: World, x: Int, y: Int, z: Int): Boolean
+
     /**
      * Adds [advancements] to the server in one batch, so that they may be in any order relative to their parents,
      * then resyncs online players and restores their backed-up progress. An advancement whose parent is neither in

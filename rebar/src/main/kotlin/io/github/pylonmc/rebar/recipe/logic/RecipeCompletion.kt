@@ -9,4 +9,5 @@ object RecipeCompletion : Listener {
 
     @EventHandler
     private fun onRecipeBookClick(e: PlayerRecipeBookClickEvent) = NmsAccessor.instance.handleRecipeBookClick(e)
+
 }

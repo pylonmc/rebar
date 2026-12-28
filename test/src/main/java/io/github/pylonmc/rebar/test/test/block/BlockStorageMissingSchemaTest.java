@@ -21,7 +21,7 @@ public class BlockStorageMissingSchemaTest extends AsyncTest {
     @Override
     protected void test() {
         TestUtil.runSync(() -> {
-                    RebarBlock.register(BLOCK_KEY, Material.AMETHYST_BLOCK, RebarBlock.class);
+                    RebarBlock.register(RebarBlock.class, Material.AMETHYST_BLOCK, BLOCK_KEY);
         }).join();
 
         Chunk chunk = TestUtil.getRandomChunk(false).join();
@@ -51,7 +51,7 @@ public class BlockStorageMissingSchemaTest extends AsyncTest {
 
         TestUtil.runSync(() -> {
             assertThat(BlockStorage.isRebarBlock(block)).isFalse();
-            RebarBlock.register(BLOCK_KEY, Material.AMETHYST_BLOCK, RebarBlock.class);
+            RebarBlock.register(RebarBlock.class, Material.AMETHYST_BLOCK, BLOCK_KEY);
         }).join();
 
         TestUtil.loadChunk(chunk).join();

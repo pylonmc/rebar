@@ -24,6 +24,11 @@ public class TickingErrorBlock extends RebarBlock implements TickingRebarBlock {
     }
 
     @Override
+    public void postInitialise() {
+        setTickInterval(1);
+    }
+
+    @Override
     public void tick() {
         throw new RuntimeException("This exception is thrown as part of a test");
     }

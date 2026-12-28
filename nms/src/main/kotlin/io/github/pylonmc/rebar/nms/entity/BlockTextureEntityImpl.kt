@@ -392,7 +392,7 @@ class BlockTextureEntityImpl : BlockTextureEntity, SyncedDataHolder {
                 val light = delegateBlock.lightLevel
                 if (light > brightestLight) {
                     brightestLight = light
-                    brightest = Vector3f(face.modX.toFloat(), face.modY.toFloat(), face.modZ.toFloat())
+                    brightest = Vector3f(face.modX.toFloat() * 0.501f, face.modY.toFloat() * 0.501f, face.modZ.toFloat() * 0.501f)
                     if (light >= 15) return brightest
                 }
             }
