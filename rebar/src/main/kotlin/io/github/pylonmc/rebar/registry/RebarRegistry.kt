@@ -64,7 +64,7 @@ class RebarRegistry<T : Keyed> : Iterable<T> {
 
     fun unregisterAllFromAddon(addon: RebarAddon) {
         val namespace = addon.key.namespace
-        values.keys.removeIf { it.namespace == namespace }
+        unregister(*values.keys.filter { it.namespace == namespace }.toTypedArray())
     }
 
     operator fun get(key: NamespacedKey): T? {

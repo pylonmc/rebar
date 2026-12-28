@@ -38,12 +38,16 @@ object AdvancementsListener : Listener {
         val currentPdcData = event.player.persistentDataContainer.get(
             advancement.dataKey
         ) ?: AdvancementPlayerData(advancement.key, mutableSetOf(), false)
-        currentPdcData.completedCriteria.remove(event.criterion)
-        event.player.persistentDataContainer.set(advancement.dataKey, currentPdcData)
+        // Only criteria in the saved progress count, so that a restore revoking a stale vanilla one changes nothing
+        val owned = currentPdcData.completedCriteria.remove(event.criterion)
+        event.player.persistentDataContainer.set(
+            advancement.dataKey,
+            if (owned) currentPdcData.copy(completed = false) else currentPdcData
+        )
     }
 
     // Only fired when a revoke goes through and leaves the advancement no longer completed. Clearing the flag means
-    // the rewards are granted again on the next completion.
+    // the rewards are granted again on the next completion. Revoking an owned criterion also clears it, above.
     @EventHandler(priority = EventPriority.MONITOR)
     private fun handle(event: PlayerAdvancementRevokeEvent) {
         val advancement = RebarAdvancement.fromVanilla(event.advancement) ?: return

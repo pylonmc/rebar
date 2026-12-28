@@ -32,11 +32,13 @@ class AdvancementDisplayInfoConfigAdapter(private val advancementKey: Namespaced
         val iconSection = section.getSectionOrThrow("icon")
         val iconCount = iconSection.getIfPresent("count", ConfigAdapter.INTEGER) ?: 1
         require(iconCount in 1..99) { "Advancement icon count must be between 1 and 99, but was $iconCount" }
+        val iconItem = iconSection.getOrThrow("item", ConfigAdapter.ITEM_TYPE_WRAPPER)
+        // Air and blocks without an item form can't be shown as an icon
+        require(runCatching { !iconItem.createItemStack(iconCount).isEmpty }.getOrDefault(false)) {
+            "'${iconItem.key}' can't be used as an advancement icon"
+        }
         return RebarAdvancement.DisplayInfo(
-            RebarAdvancement.Icon(
-                iconSection.getOrThrow("item", ConfigAdapter.ITEM_TYPE_WRAPPER),
-                iconCount
-            ),
+            RebarAdvancement.Icon(iconItem, iconCount),
             Component.translatable("${advancementKey.namespace}.advancements.${advancementKey.key}.title"),
             Component.translatable("${advancementKey.namespace}.advancements.${advancementKey.key}.description"),
             section.getIfPresent("frame", FRAME) ?: AdvancementDisplay.Frame.TASK,

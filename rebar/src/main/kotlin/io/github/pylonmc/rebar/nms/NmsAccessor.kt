@@ -179,8 +179,10 @@ interface NmsAccessor {
      *
      * This does not register them in [io.github.pylonmc.rebar.registry.RebarRegistry.ADVANCEMENTS], so it can be
      * called again after server resources are reloaded.
+     *
+     * @return the advancements which could not be added
      */
-    fun registerAdvancements(advancements: Collection<RebarAdvancement>)
+    fun registerAdvancements(advancements: Collection<RebarAdvancement>): Collection<RebarAdvancement>
 
     companion object {
         val instance = Class.forName("io.github.pylonmc.rebar.nms.NmsAccessorImpl")

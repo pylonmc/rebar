@@ -239,7 +239,7 @@ object NmsAccessorImpl : NmsAccessor {
         }
     }
 
-    override fun registerAdvancements(advancements: Collection<RebarAdvancement>)
+    override fun registerAdvancements(advancements: Collection<RebarAdvancement>): Collection<RebarAdvancement>
         = registerRebarAdvancements(advancements)
 
     override fun hasTracker(entity: Entity): Boolean {

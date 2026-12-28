@@ -3,7 +3,6 @@ package io.github.pylonmc.rebar.advancements
 import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.advancements.reward.AdvancementRewardInstance
 import io.github.pylonmc.rebar.advancements.reward.RebarAdvancementReward
-import io.github.pylonmc.rebar.advancements.trigger.AdvancementTrigger
 import io.github.pylonmc.rebar.advancements.trigger.AdvancementTriggerInstance
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
@@ -87,19 +86,21 @@ class RebarAdvancement(
     }
 
     override fun onRegister(registry: RebarRegistry<*>) {
-        forEachTriggerInstance { trigger, instance -> trigger.addInstance(instance) }
-    }
-
-    override fun onUnregister(registry: RebarRegistry<*>) {
-        forEachTriggerInstance { trigger, instance -> trigger.removeInstance(instance) }
-    }
-
-    private inline fun forEachTriggerInstance(action: (AdvancementTrigger<*>, AdvancementTriggerInstance) -> Unit) {
         for (criterion in criteria) {
             for (instance in criterion.triggers) {
                 val trigger = RebarRegistry.ADVANCEMENT_TRIGGERS[instance.triggerKey]
                     ?: error("Advancement $key uses trigger ${instance.triggerKey}, which is not registered")
-                action(trigger, instance)
+                trigger.addInstance(instance)
+            }
+        }
+        AdvancementsManager.onAdvancementRegistered(this)
+    }
+
+    override fun onUnregister(registry: RebarRegistry<*>) {
+        for (criterion in criteria) {
+            for (instance in criterion.triggers) {
+                // The trigger may already be gone, e.g. if the addon which added it has been disabled
+                RebarRegistry.ADVANCEMENT_TRIGGERS[instance.triggerKey]?.removeInstance(instance)
             }
         }
     }
@@ -131,8 +132,8 @@ class RebarAdvancement(
 
     /**
      * Revokes the criterion [criteriaKey] from [player]. Rebar's saved progress is updated when the revoke goes
-     * through (another plugin may cancel it). If this means the advancement is no longer completed, its rewards are
-     * granted again the next time [player] completes it.
+     * through (another plugin may cancel it). If [player] had the criterion, the advancement's rewards are granted
+     * again the next time they complete it.
      *
      * @return true if the criterion was revoked
      * @throws IllegalArgumentException if this advancement has no criterion [criteriaKey]
@@ -146,7 +147,7 @@ class RebarAdvancement(
         // Vanilla doesn't have the criterion, so no events will fire, but it could be restored from the saved progress
         val saved = player.persistentDataContainer.get(dataKey)
         if (saved == null || !saved.completedCriteria.remove(criteriaKey)) return false
-        player.persistentDataContainer.set(dataKey, saved.copy(completed = saved.completed && progress.isDone))
+        player.persistentDataContainer.set(dataKey, saved.copy(completed = false))
         return true
     }
 

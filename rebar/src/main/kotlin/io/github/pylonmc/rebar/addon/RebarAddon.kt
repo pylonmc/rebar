@@ -105,6 +105,10 @@ interface RebarAddon : Keyed {
                 RebarRegistry.ITEM_TAGS.unregisterAllFromAddon(plugin)
                 RebarRegistry.BLOCK_TAGS.unregisterAllFromAddon(plugin)
                 RebarRegistry.CONTEXTUAL_COMPONENT_RENDERERS.unregisterAllFromAddon(plugin)
+                // Advancements before the triggers they use
+                RebarRegistry.ADVANCEMENTS.unregisterAllFromAddon(plugin)
+                RebarRegistry.ADVANCEMENT_TRIGGERS.unregisterAllFromAddon(plugin)
+                RebarRegistry.ADVANCEMENT_REWARDS.unregisterAllFromAddon(plugin)
                 RebarRegistry.ADDONS.unregister(plugin)
 
                 if (plugin is Rebar) {
