@@ -262,17 +262,7 @@ object BlockStorage : Listener {
      */
     @JvmStatic
     fun <T> getByType(type: Class<T>): Collection<T> = lockBlockRead {
-        val result = mutableListOf<T>()
-
-        blocksBySchema.forEach { (schema, blocks) ->
-            if (schema.isType(type)) {
-                blocks.forEach {
-                    result.add(type.cast(it))
-                }
-            }
-        }
-
-        result
+        return blocksBySchema.filter { it.key.isType(type) }.values.flatten().map { type.cast(it) }
     }
 
     /**
