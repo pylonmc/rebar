@@ -1,5 +1,6 @@
 package io.github.pylonmc.rebar.block.interfaces
 
+import io.github.pylonmc.rebar.annotations.threading.MainThreadOnly
 import io.github.pylonmc.rebar.block.MultiblockCache
 import io.github.pylonmc.rebar.util.position.ChunkPosition
 import org.bukkit.block.Block
@@ -44,6 +45,7 @@ interface RebarMultiblock {
      * Returns true if every component of the multiblock is loaded AND the multiblock is formed.
      * Reads from a cache, so call as often as you want.
      */
+    @MainThreadOnly
     fun isFormedAndFullyLoaded(): Boolean
             = MultiblockCache.isFormed(this)
 

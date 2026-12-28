@@ -8,6 +8,7 @@ import io.github.pylonmc.rebar.util.position.BlockPosition
 import io.github.pylonmc.rebar.util.position.ChunkPosition
 import io.github.pylonmc.rebar.util.position.chunkPosition
 import io.github.pylonmc.rebar.util.position.position
+import org.bukkit.Bukkit
 import org.bukkit.block.Block
 import org.bukkit.block.BlockState
 import org.bukkit.event.EventHandler
@@ -117,6 +118,7 @@ internal object MultiblockCache : Listener {
 
     @JvmSynthetic
     internal fun isFormed(multiblock: RebarMultiblock): Boolean {
+        check(Bukkit.isPrimaryThread()) { "Method can only be called on the primary thread" }
         if (dirtyMultiblocks.remove(multiblock.block.position)) {
             validateMultiblock(multiblock.block.position)
         }

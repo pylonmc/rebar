@@ -1,8 +1,7 @@
 package io.github.pylonmc.rebar.block
 
 import io.github.pylonmc.rebar.Rebar
-import io.github.pylonmc.rebar.block.RebarBlock.Companion.rebarBlockTextureEntityKey
-import io.github.pylonmc.rebar.block.RebarBlock.Companion.register
+import io.github.pylonmc.rebar.annotations.threading.AnyThread
 import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.block.interfaces.DirectionalRebarBlock
@@ -20,13 +19,9 @@ import io.github.pylonmc.rebar.event.RebarBlockSerializeEvent
 import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.nms.NmsAccessor
 import io.github.pylonmc.rebar.registry.RebarRegistry
-import io.github.pylonmc.rebar.util.IMMEDIATE_FACES
-import io.github.pylonmc.rebar.util.editBlockDataAs
-import io.github.pylonmc.rebar.util.getBlockData
-import io.github.pylonmc.rebar.util.isChunkLoaded
+import io.github.pylonmc.rebar.util.*
 import io.github.pylonmc.rebar.util.position.BlockPosition
 import io.github.pylonmc.rebar.util.position.position
-import io.github.pylonmc.rebar.util.rebarKey
 import io.github.pylonmc.rebar.waila.WailaDisplay
 import io.github.pylonmc.rebar.waila.WailaSupplier
 import io.papermc.paper.datacomponent.DataComponentTypes
@@ -42,8 +37,8 @@ import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataAdapterContext
 import org.bukkit.persistence.PersistentDataContainer
-import java.util.function.Consumer
 import org.jetbrains.annotations.MustBeInvokedByOverriders
+import java.util.function.Consumer
 
 /**
  * Represents a Rebar block in the world.
@@ -208,6 +203,7 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
      * are preserved. (e.g. [DirectionalRebarBlock])
      */
     @MustBeInvokedByOverriders
+    @AnyThread
     open fun getBlockTextureProperties(): MutableMap<String, Pair<String, Int>> {
         val properties = mutableMapOf<String, Pair<String, Int>>()
         if (this is DirectionalRebarBlock) {
