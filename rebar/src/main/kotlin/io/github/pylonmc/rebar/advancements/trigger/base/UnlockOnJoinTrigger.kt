@@ -3,13 +3,14 @@
 import io.github.pylonmc.rebar.advancements.trigger.AdvancementTrigger
 import io.github.pylonmc.rebar.advancements.trigger.AdvancementTriggerInstance
 import io.github.pylonmc.rebar.config.ConfigSection
+import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.NamespacedKey
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerJoinEvent
 
-class UnlockOnJoinTrigger(key: NamespacedKey) : AdvancementTrigger<AdvancementTriggerInstance>(key), Listener {
+object UnlockOnJoinTrigger : AdvancementTrigger<AdvancementTriggerInstance>(rebarKey("unlock_on_join")), Listener {
     override fun createTriggerInstance(
         advancementKey: NamespacedKey,
         criteriaKey: String,

@@ -1,23 +1,27 @@
 ﻿package io.github.pylonmc.rebar.advancements.trigger.base
 
 import io.github.pylonmc.rebar.advancements.trigger.AdvancementTrigger
+import io.github.pylonmc.rebar.advancements.trigger.AdvancementTriggerInstance
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
+import io.github.pylonmc.rebar.recipe.ingredient.ItemChoice
+import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.NamespacedKey
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerItemConsumeEvent
 
-class UnlockOnItemConsumeTrigger(key: NamespacedKey) : AdvancementTrigger<UnlockOnItemConsumeTriggerInstance>(key),
+object UnlockOnItemConsumeTrigger :
+    AdvancementTrigger<UnlockOnItemConsumeTrigger.Instance>(rebarKey("unlock_on_item_consume")),
     Listener {
     override fun createTriggerInstance(
         advancementKey: NamespacedKey,
         criteriaKey: String,
         options: ConfigSection
-    ): UnlockOnItemConsumeTriggerInstance {
-        return UnlockOnItemConsumeTriggerInstance(
-            key, advancementKey, criteriaKey,
+    ): Instance {
+        return Instance(
+            advancementKey, criteriaKey,
             options.getOrThrow("item", ConfigAdapter.ITEM_CHOICE)
         )
     }
@@ -30,4 +34,10 @@ class UnlockOnItemConsumeTrigger(key: NamespacedKey) : AdvancementTrigger<Unlock
             }
         }
     }
+
+    class Instance(
+        advancementKey: NamespacedKey,
+        criteriaKey: String,
+        val itemChoice: ItemChoice
+    ) : AdvancementTriggerInstance(UnlockOnItemConsumeTrigger.key, advancementKey, criteriaKey)
 }

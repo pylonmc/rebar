@@ -1,22 +1,25 @@
 ﻿package io.github.pylonmc.rebar.advancements.trigger.base
 
 import io.github.pylonmc.rebar.advancements.trigger.AdvancementTrigger
+import io.github.pylonmc.rebar.advancements.trigger.AdvancementTriggerInstance
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
+import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.NamespacedKey
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.entity.EntityDeathEvent
 
-class UnlockOnEntityKillTrigger(key: NamespacedKey) : AdvancementTrigger<UnlockOnEntityKillTriggerInstance>(key), Listener {
+object UnlockOnEntityKillTrigger :
+    AdvancementTrigger<UnlockOnEntityKillTrigger.Instance>(rebarKey("unlock_on_entity_kill")),
+    Listener {
     override fun createTriggerInstance(
         advancementKey: NamespacedKey,
         criteriaKey: String,
         options: ConfigSection
-    ): UnlockOnEntityKillTriggerInstance {
-        return UnlockOnEntityKillTriggerInstance(
-            key,
+    ): Instance {
+        return Instance(
             advancementKey,
             criteriaKey,
             options.getOrThrow("entity-type-key", ConfigAdapter.NAMESPACED_KEY)
@@ -29,4 +32,10 @@ class UnlockOnEntityKillTrigger(key: NamespacedKey) : AdvancementTrigger<UnlockO
         instances.filter { it.entityTypeKey == event.entityType.key }
             .forEach { it.trigger(killer) }
     }
+
+    class Instance(
+        advancementKey: NamespacedKey,
+        criteriaKey: String,
+        val entityTypeKey: NamespacedKey
+    ) : AdvancementTriggerInstance(UnlockOnEntityKillTrigger.key, advancementKey, criteriaKey)
 }

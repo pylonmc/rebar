@@ -1,23 +1,26 @@
 ﻿package io.github.pylonmc.rebar.advancements.trigger.base
 
 import io.github.pylonmc.rebar.advancements.trigger.AdvancementTrigger
+import io.github.pylonmc.rebar.advancements.trigger.AdvancementTriggerInstance
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
+import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.NamespacedKey
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerChangedWorldEvent
 
-class UnlockOnEnterWorldTrigger(key: NamespacedKey) : AdvancementTrigger<UnlockOnEnterWorldTriggerInstance>(key),
+object UnlockOnEnterWorldTrigger :
+    AdvancementTrigger<UnlockOnEnterWorldTrigger.Instance>(rebarKey("unlock_on_enter_world")),
     Listener {
     override fun createTriggerInstance(
         advancementKey: NamespacedKey,
         criteriaKey: String,
         options: ConfigSection
-    ): UnlockOnEnterWorldTriggerInstance {
-        return UnlockOnEnterWorldTriggerInstance(
-            key, advancementKey, criteriaKey, options.getOrThrow(
+    ): Instance {
+        return Instance(
+            advancementKey, criteriaKey, options.getOrThrow(
                 "world-key",
                 ConfigAdapter.NAMESPACED_KEY
             )
@@ -31,4 +34,10 @@ class UnlockOnEnterWorldTrigger(key: NamespacedKey) : AdvancementTrigger<UnlockO
             instance.trigger(event.player)
         }
     }
+
+    class Instance(
+        advancementKey: NamespacedKey,
+        criteriaKey: String,
+        val worldKey: NamespacedKey
+    ) : AdvancementTriggerInstance(UnlockOnEnterWorldTrigger.key, advancementKey, criteriaKey)
 }
