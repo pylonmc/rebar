@@ -34,6 +34,8 @@ import org.bukkit.persistence.PersistentDataContainer
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantReadWriteLock
+import kotlin.concurrent.read
+import kotlin.concurrent.write
 import kotlin.random.Random
 
 /**
@@ -71,26 +73,26 @@ object BlockStorage : Listener {
     // to prevent them briefly going out of sync
     private val blockLock = ReentrantReadWriteLock()
 
-    private val blocks: MutableMap<BlockPosition, RebarBlock> = ConcurrentHashMap()
+    private val blocks: MutableMap<BlockPosition, RebarBlock> = mutableMapOf()
 
     // Only contains chunks that have been loaded (including chunks with no Rebar blocks)
-    private val blocksByChunk: MutableMap<ChunkPosition, MutableList<RebarBlock>> = ConcurrentHashMap()
+    private val blocksByChunk: MutableMap<ChunkPosition, MutableList<RebarBlock>> = mutableMapOf()
 
-    private val blocksBySchema: MutableMap<RebarBlockSchema, MutableList<RebarBlock>> = ConcurrentHashMap()
+    private val blocksBySchema: MutableMap<RebarBlockSchema, MutableList<RebarBlock>> = mutableMapOf()
 
-    private val chunkAutosaveTasks: MutableMap<ChunkPosition, Job> = ConcurrentHashMap()
+    private val chunkAutosaveTasks: MutableMap<ChunkPosition, Job> = mutableMapOf()
 
     @JvmStatic
     val loadedBlockPositions: Set<BlockPosition>
-        get() = lockBlockRead { blocks.keys.toSet() }
+        get() = blockLock.read { blocks.keys.toSet() }
 
     @JvmStatic
     val loadedChunks: Set<ChunkPosition>
-        get() = lockBlockRead { blocksByChunk.keys.toSet() }
+        get() = blockLock.read { blocksByChunk.keys.toSet() }
 
     @JvmStatic
     val loadedRebarBlocks: Collection<RebarBlock>
-        get() = lockBlockRead { blocks.values.toSet() }
+        get() = blockLock.read { blocks.values.toSet() }
 
     /**
      * Returns the Rebar block at the given [blockPosition], or null if the block does not exist
@@ -101,7 +103,7 @@ object BlockStorage : Listener {
     fun get(blockPosition: BlockPosition?): RebarBlock? {
         if (blockPosition == null) return null
         require(blockPosition.isChunkLoaded) { "You can only get Rebar blocks in loaded chunks" }
-        return lockBlockRead { blocks[blockPosition] }
+        return blockLock.read { blocks[blockPosition] }
     }
 
     /**
@@ -246,14 +248,14 @@ object BlockStorage : Listener {
     @JvmStatic
     fun getByChunk(chunkPosition: ChunkPosition): Collection<RebarBlock> {
         require(chunkPosition.isLoaded) { "You can only get Rebar blocks in loaded chunks" }
-        return lockBlockRead { blocksByChunk[chunkPosition].orEmpty().toSet() }
+        return blockLock.read { blocksByChunk[chunkPosition].orEmpty().toSet() }
     }
 
     /**
      * Returns all the Rebar blocks with schema [schema]
      */
     @JvmStatic
-    fun getBySchema(schema: RebarBlockSchema): Collection<RebarBlock> = lockBlockRead {
+    fun getBySchema(schema: RebarBlockSchema): Collection<RebarBlock> = blockLock.read {
         blocksBySchema[schema].orEmpty().toSet()
     }
 
@@ -261,7 +263,7 @@ object BlockStorage : Listener {
      * Returns all the Rebar blocks whose [Class] inherits [type]
      */
     @JvmStatic
-    fun <T> getByType(type: Class<T>): Collection<RebarBlock> = lockBlockRead {
+    fun <T> getByType(type: Class<T>): Collection<RebarBlock> = blockLock.read {
         blocksBySchema.filter { it.key.isType(type) }.values.flatten()
     }
 
@@ -372,7 +374,7 @@ object BlockStorage : Listener {
         @Suppress("UNCHECKED_CAST") // The cast will work - this is checked in the schema constructor
         val block = schema.create(blockPosition.block, context)
 
-        lockBlockWrite {
+        blockLock.write {
             check(blockPosition.chunk in blocksByChunk) { "Chunk '${blockPosition.chunk}' must be loaded" }
             blocks[blockPosition] = block
             blocksBySchema.getOrPut(schema, ::mutableListOf).add(block)
@@ -413,7 +415,7 @@ object BlockStorage : Listener {
 
         val pyBlock = RebarBlock.deserialize(block.world, pdcData)!!
 
-        lockBlockWrite {
+        blockLock.write {
             check(blockPosition.chunk in blocksByChunk) { "Chunk '${blockPosition.chunk}' must be loaded" }
             blocks[blockPosition] = pyBlock
             blocksBySchema.getOrPut(schema, ::mutableListOf).add(pyBlock)
@@ -473,7 +475,7 @@ object BlockStorage : Listener {
             block.onBlockBreak(drops, context)
         }
 
-        lockBlockWrite {
+        blockLock.write {
             blocks.remove(blockPosition)
             blocksBySchema[block.schema]?.remove(block)
             blocksByChunk[blockPosition.chunk]?.remove(block)
@@ -561,7 +563,7 @@ object BlockStorage : Listener {
             block.onBlockBreak(mutableListOf(), context)
         }
 
-        lockBlockWrite {
+        blockLock.write {
             blocks.remove(blockPosition)
             blocksBySchema[block.schema]?.remove(block)
             blocksByChunk[blockPosition.chunk]?.remove(block)
@@ -595,7 +597,7 @@ object BlockStorage : Listener {
     private fun onChunkLoad(event: ChunkLoadEvent) {
         val chunkBlocks = load(event.world, event.chunk)
 
-        lockBlockWrite {
+        blockLock.write {
             blocksByChunk[event.chunk.position] = chunkBlocks.toMutableList()
             for (block in chunkBlocks) {
                 blocks[block.block.position] = block
@@ -609,7 +611,7 @@ object BlockStorage : Listener {
                 delay(Random.nextLong(RebarConfig.BLOCK_DATA_AUTOSAVE_INTERVAL_SECONDS * 1000))
 
                 while (true) {
-                    lockBlockRead {
+                    blockLock.read {
                         val blocksInChunk = blocksByChunk[event.chunk.position]
                         check(blocksInChunk != null) { "Block autosave task was not cancelled properly" }
                         save(event.chunk, blocksInChunk)
@@ -629,7 +631,7 @@ object BlockStorage : Listener {
 
     @EventHandler
     private fun onChunkUnload(event: ChunkUnloadEvent) {
-        val chunkBlocks = lockBlockWrite {
+        val chunkBlocks = blockLock.write {
             val chunkBlocks = blocksByChunk.remove(event.chunk.position)
                 ?: error("Attempted to save Rebar data for chunk '${event.chunk.position}' but no data is stored")
             for (block in chunkBlocks) {
@@ -656,7 +658,7 @@ object BlockStorage : Listener {
      * PhantomBlocks so that they are saved. See PhantomBlock for more info.
      */
     @JvmSynthetic
-    internal fun cleanup(addon: RebarAddon) = lockBlockWrite {
+    internal fun cleanup(addon: RebarAddon) = blockLock.write {
         fun phantomise(block: RebarBlock): RebarBlock? =
             if (block is PhantomBlock) { // don't try to re-phantomise phantom blocks
                 null
@@ -691,7 +693,7 @@ object BlockStorage : Listener {
      * Turns the block into a [PhantomBlock] which represents a block which has failed for some reason
      */
     @JvmSynthetic
-    internal fun makePhantom(block: RebarBlock): Unit = lockBlockWrite {
+    internal fun makePhantom(block: RebarBlock): Unit = blockLock.write {
         val blockPos = block.block.position
         BlockCullingEngine.remove(block)
         RebarBlockSchema.schemaCache[blockPos] = PhantomBlock.schema
@@ -716,24 +718,6 @@ object BlockStorage : Listener {
                 Rebar.logger.severe("Failed to save chunk at $chunkPosition")
                 e.printStackTrace()
             }
-        }
-    }
-
-    private inline fun <T> lockBlockRead(block: () -> T): T {
-        blockLock.readLock().lock()
-        try {
-            return block()
-        } finally {
-            blockLock.readLock().unlock()
-        }
-    }
-
-    private inline fun <T> lockBlockWrite(block: () -> T): T {
-        blockLock.writeLock().lock()
-        try {
-            return block()
-        } finally {
-            blockLock.writeLock().unlock()
         }
     }
 }
