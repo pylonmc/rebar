@@ -347,7 +347,7 @@ object Rebar : JavaPlugin(), RebarAddon {
 
         RecipeType.addVanillaRecipes()
 
-        UnitFormat.Renderer.initialize()
+        UnitFormat.Renderer.register()
 
         scope.launch(mainThreadDispatcher) {
             delayTicks(1)

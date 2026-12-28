@@ -283,7 +283,7 @@ class UnitFormat @JvmOverloads constructor(
 
     internal object Renderer : ContextualComponentRenderer() {
 
-        fun initialize() {
+        fun register() {
             RebarRegistry.CONTEXTUAL_COMPONENT_RENDERERS.register(this)
         }
 
