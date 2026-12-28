@@ -132,8 +132,8 @@ class RebarAdvancement(
 
     /**
      * Revokes the criterion [criteriaKey] from [player]. Rebar's saved progress is updated when the revoke goes
-     * through (another plugin may cancel it). If [player] had the criterion, the advancement's rewards are granted
-     * again the next time they complete it.
+     * through (another plugin may cancel it). If [player] had the criterion and the advancement
+     * is left incomplete, its rewards are granted again the next time they complete it.
      *
      * @return true if the criterion was revoked
      * @throws IllegalArgumentException if this advancement has no criterion [criteriaKey]
@@ -147,7 +147,7 @@ class RebarAdvancement(
         // Vanilla doesn't have the criterion, so no events will fire, but it could be restored from the saved progress
         val saved = player.persistentDataContainer.get(dataKey)
         if (saved == null || !saved.completedCriteria.remove(criteriaKey)) return false
-        player.persistentDataContainer.set(dataKey, saved.copy(completed = false))
+        player.persistentDataContainer.set(dataKey, saved.copy(completed = saved.completed && progress.isDone))
         return true
     }
 
