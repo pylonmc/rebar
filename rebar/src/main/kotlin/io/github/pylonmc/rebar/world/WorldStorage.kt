@@ -15,7 +15,11 @@ import org.bukkit.event.world.WorldUnloadEvent
 import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.persistence.PersistentDataType
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.locks.ReentrantReadWriteLock
 import java.util.function.Supplier
+import kotlin.concurrent.read
+import kotlin.concurrent.write
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -27,6 +31,7 @@ class WorldStorage private constructor(val worldId: UUID) {
     val world: World
         get() = Bukkit.getWorld(worldId)!!
 
+    private val lock = ReentrantReadWriteLock()
     private val data = mutableMapOf<NamespacedKey, Pair<*, PersistentDataType<*, *>>>()
     private val dirtyData = mutableSetOf<NamespacedKey>()
 
@@ -38,8 +43,10 @@ class WorldStorage private constructor(val worldId: UUID) {
     }
 
     operator fun <T : Any> get(key: NamespacedKey, type: PersistentDataType<*, T>): T? {
-        val data = data.getOrPut(key) { world.persistentDataContainer.get(key, type) to type }.first
-        return type.complexType.cast(data)
+        lock.read {
+            val data = data.getOrPut(key) { world.persistentDataContainer.get(key, type) to type }.first
+            return type.complexType.cast(data)
+        }
     }
 
     fun <T : Any> getOrThrow(key: NamespacedKey, type: PersistentDataType<*, T>): T {
@@ -70,15 +77,19 @@ class WorldStorage private constructor(val worldId: UUID) {
     fun <T : Any> getOrPut(key: PersistentDataKey<T>, defaultValue: Supplier<T>): T = getOrPut(key.key(), key.dataType(), defaultValue)
 
     operator fun <T : Any> set(key: NamespacedKey, type: PersistentDataType<*, T>, value: T) {
-        data[key] = value to type
-        dirtyData.add(key)
+        lock.write {
+            data[key] = value to type
+            dirtyData.add(key)
+        }
     }
 
     operator fun <T : Any> set(key: PersistentDataKey<T>, value: T) = set(key.key(), key.dataType(), value)
 
     fun remove(key: NamespacedKey) {
-        if (data.remove(key) != null) {
-            dirtyData.add(key)
+        lock.write {
+            if (data.remove(key) != null) {
+                dirtyData.add(key)
+            }
         }
     }
 
@@ -93,21 +104,23 @@ class WorldStorage private constructor(val worldId: UUID) {
     }
 
     fun saveAll() {
-        for (key in dirtyData) {
-            val pdc = world.persistentDataContainer
-            val unsavedData = data[key]
-            if (unsavedData == null || unsavedData.first == null) {
-                pdc.remove(key)
-            } else {
-                @Suppress("UNCHECKED_CAST")
-                pdc.set(key, unsavedData.second as PersistentDataType<*, Any>, unsavedData.first as Any)
+        lock.write {
+            for (key in dirtyData) {
+                val pdc = world.persistentDataContainer
+                val unsavedData = data[key]
+                if (unsavedData == null || unsavedData.first == null) {
+                    pdc.remove(key)
+                } else {
+                    @Suppress("UNCHECKED_CAST")
+                    pdc.set(key, unsavedData.second as PersistentDataType<*, Any>, unsavedData.first as Any)
+                }
             }
+            dirtyData.clear()
         }
-        dirtyData.clear()
     }
 
     companion object : Listener {
-        private val storages = mutableMapOf<UUID, WorldStorage>()
+        private val storages = ConcurrentHashMap<UUID, WorldStorage>()
 
         fun getStorage(world: World): WorldStorage {
             return storages.getOrPut(world.uid) { WorldStorage(world.uid) }
