@@ -9,6 +9,7 @@ import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.registry.RegistryHandler
+import io.github.pylonmc.rebar.util.rebarKey
 import io.papermc.paper.advancement.AdvancementDisplay
 import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
@@ -69,6 +70,13 @@ class RebarAdvancement(
             "Advancement $key has criteria $unreferenced that are not in any requirements group"
         }
     }
+
+    /**
+     * Where a player's [AdvancementPlayerData] for this advancement is stored in their PDC. Prefixed so that it can't
+     * collide with other data stored under this advancement's namespace.
+     */
+    @get:JvmSynthetic
+    internal val dataKey = rebarKey("advancements/${key.namespace}/${key.key}", RebarSerializers.ADVANCEMENT_PLAYER_DATA)
 
     override fun getKey(): NamespacedKey {
         return key
@@ -136,16 +144,9 @@ class RebarAdvancement(
         if (criteriaKey in progress.awardedCriteria) return progress.revokeCriteria(criteriaKey)
 
         // Vanilla doesn't have the criterion, so no events will fire, but it could be restored from the saved progress
-        val saved = player.persistentDataContainer.get(key, RebarSerializers.ADVANCEMENT_PLAYER_PERSISTENT_DATA)
-        if (saved == null || criteriaKey !in saved.completedCriteria) return false
-        player.persistentDataContainer.set(
-            key,
-            RebarSerializers.ADVANCEMENT_PLAYER_PERSISTENT_DATA,
-            saved.copy(
-                completedCriteria = saved.completedCriteria - criteriaKey,
-                completed = saved.completed && progress.isDone
-            )
-        )
+        val saved = player.persistentDataContainer.get(dataKey)
+        if (saved == null || !saved.completedCriteria.remove(criteriaKey)) return false
+        player.persistentDataContainer.set(dataKey, saved.copy(completed = saved.completed && progress.isDone))
         return true
     }
 
@@ -159,7 +160,7 @@ class RebarAdvancement(
         }
         // Criteria revokes can be canceled, so only remove the data if it's actually empty after trying to remove all of them
         if (player.getAdvancementProgress(vanilla()).awardedCriteria.isEmpty()) {
-            player.persistentDataContainer.remove(key)
+            player.persistentDataContainer.remove(dataKey.key())
         }
     }
 

@@ -1,6 +1,5 @@
 package io.github.pylonmc.rebar.advancements
 
-import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.jetbrains.annotations.ApiStatus
@@ -21,7 +20,9 @@ import java.util.*
 object AdvancementProgressManager {
 
     /**
-     * Awards [player] every criterion of [advancements] that is in the PDC but missing from vanilla's progress.
+     * Makes vanilla's progress of [player] on [advancements] match the PDC: awards every criterion that is in the PDC
+     * but missing from vanilla, then revokes every criterion that vanilla has but the PDC does not. An advancement
+     * with nothing saved in the PDC counts as no progress, so all of its vanilla progress is revoked.
      * To avoid toasts, this is called either on join or between `PlayerAdvancements.reload` and `flushDirty`, where the next packet resets the client's advancements
      * and chat announcements are suppressed by [AdvancementsListener] via [isRestoring].
      */
@@ -49,19 +50,21 @@ object AdvancementProgressManager {
 
     private fun restoreAll(player: Player, advancements: Iterable<RebarAdvancement>) {
         for (advancement in advancements) {
-            val backup = player.persistentDataContainer.get(
-                advancement.key,
-                RebarSerializers.ADVANCEMENT_PLAYER_PERSISTENT_DATA
-            ) ?: continue
             val vanilla = Bukkit.getAdvancement(advancement.key) ?: continue
             val progress = player.getAdvancementProgress(vanilla)
             val awarded = progress.awardedCriteria
             val criterionNames = advancement.criteria.mapTo(HashSet()) { it.key }
-            for (criterion in backup.completedCriteria) {
+            val saved = player.persistentDataContainer.get(advancement.dataKey)?.completedCriteria ?: emptySet()
+            for (criterion in saved) {
                 // Skip criteria that have since been removed from the advancement's config
                 if (criterion in criterionNames && criterion !in awarded) {
                     progress.awardCriteria(criterion)
                 }
+            }
+            // Only after awarding, so that an advancement that stays completed is never briefly un-completed, which
+            // would grant its rewards again
+            for (criterion in progress.awardedCriteria.filter { it !in saved }) {
+                progress.revokeCriteria(criterion)
             }
         }
     }

@@ -9,8 +9,8 @@ import org.bukkit.NamespacedKey
  * @property completed whether rewards have been granted for the current completion, so that restoring progress doesn't
  * grant them again. Cleared when the advancement is revoked
  */
-data class AdvancementPlayerPersistentData(
+data class AdvancementPlayerData(
     val key: NamespacedKey,
-    val completedCriteria: Set<String>,
+    val completedCriteria: MutableSet<String>,
     val completed: Boolean
 )
