@@ -32,7 +32,7 @@ interface LogisticSlot {
     fun canSet(stack: ItemStack?, amount: Long): Boolean = true
 
     /**
-     * After cargo has made any changes to group containing this slot, this function will be called.
+     * After plugins have made any changes to the group containing this slot, this function will be called.
      * It will only do so after all changes have been made, so if multiple [set] calls are made
      * at once, this function will only be called once after all of them have been made.
      *
