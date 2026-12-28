@@ -174,6 +174,17 @@ fun rotateVectorToFace(vector: Vector3d, face: BlockFace) = when (face) {
 }
 
 /**
+ * Rotates [vector] to face a direction
+ *
+ * Assumes north to be the default direction (i.e. supplying north will result in no rotation)
+ *
+ * @param face Must be a immediate direction (north, east, south, west, up, down)
+ * @return The rotated vector
+ */
+fun rotateVectorToFace(vector: Vector3f, face: BlockFace) =
+    Vector3f(rotateVectorToFace(Vector3d(vector), face))
+
+/**
  * Rotates [face] to be relative to [referenceFace].
  *
  * Assumes north to be the default direction (i.e. supplying north will result in no rotation)
