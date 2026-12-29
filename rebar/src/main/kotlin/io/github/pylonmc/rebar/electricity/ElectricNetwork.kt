@@ -135,16 +135,22 @@ class ElectricNetwork {
         var edgeLoads: Object2DoubleMap<Edge> = Object2DoubleOpenHashMap()
         var disconnectedEdges = setOf<Edge>()
         for (consumer in consumers.sortedBy { it.requiredPower }) {
+            // All-or-nothing consumer admission: trial paths may not debit
+            // real producers until the entire consumer load has been funded.
+            val tentativeProducers = sortedProducers.mapTo(mutableListOf()) {
+                ObjectDoubleMutablePair(it.key(), it.valueDouble())
+            }
             var powerLeft = consumer.requiredPower
             var currentEdgeLoads: Object2DoubleMap<Edge> = Object2DoubleOpenHashMap(edgeLoads)
             val currentDisconnectedEdges = disconnectedEdges.toMutableSet()
             var iterations = 0
             while (!(powerLeft roughlyEquals 0.0)) {
+                var progressed = false
                 if (iterations++ == 100_000) {
                     throw RuntimeException("Infinite loop detected")
                 }
                 var noPath = 0
-                for (pair in sortedProducers) {
+                for (pair in tentativeProducers) {
                     val (producer, produced) = pair
                     if (produced roughlyEquals 0.0) {
                         noPath++
@@ -158,6 +164,12 @@ class ElectricNetwork {
 
                     val loadResult = calculateLoadOnEdges(path, currentEdgeLoads, min(produced, powerLeft))
                     val powerDelivered = min(loadResult.finalPower, powerLeft)
+                    if (powerDelivered roughlyEquals 0.0) {
+                        // Saturated wire or zero-delivery path: never spin.
+                        noPath++
+                        continue
+                    }
+                    progressed = true
                     currentEdgeLoads = loadResult.currents
                     powerLeft -= powerDelivered
                     pair.value(produced - powerDelivered)
@@ -169,13 +181,18 @@ class ElectricNetwork {
                     if (powerLeft roughlyEquals 0.0) break
                 }
 
-                if (noPath == sortedProducers.size) {
-                    // no paths from any producer to this consumer, give up
+                if (noPath == tentativeProducers.size || !progressed) {
+                    // No eligible path or no useful power delivered.
                     break
                 }
             }
 
             if (powerLeft roughlyEquals 0.0) {
+                // Commit the producer deductions only after full funding.
+                // Seggan's later onPowerChange callbacks are preserved.
+                for (i in sortedProducers.indices) {
+                    sortedProducers[i].value(tentativeProducers[i].valueDouble())
+                }
                 consumer.isPowered = true
                 edgeLoads = currentEdgeLoads
                 disconnectedEdges = currentDisconnectedEdges
@@ -212,50 +229,60 @@ class ElectricNetwork {
         disconnectedEdges: MutableSet<Edge>,
         edgeLoads: Object2DoubleMap<Edge>
     ) {
-        var edgeLoads = edgeLoads
-        do {
-            var notAccepted = 0
-            acceptorLoop@ for (acceptor in acceptors) {
-                var remaining = surplusPower.sumOf { it.valueDouble() } / acceptors.size
-                if (remaining roughlyEquals 0.0) {
-                    notAccepted++
-                    continue
-                }
-                var noPath = 0
-                for (pair in surplusPower) {
-                    val (producer, surplus) = pair
-                    if (surplus roughlyEquals 0.0) {
-                        noPath++
-                        continue
-                    }
-                    val path = findBestPath(producer, acceptor, disconnectedEdges)
-                    if (path == null) {
-                        noPath++
-                    } else {
-                        val loadResult = calculateLoadOnEdges(path, edgeLoads, surplus)
-                        val accepted = acceptor.handler.onAccept(loadResult.finalPower * POWER_ADJUSTMENT)
-                        if (accepted roughlyEquals 0.0) {
-                            notAccepted++
-                            continue@acceptorLoop
-                        } else {
-                            edgeLoads = loadResult.currents
-                            remaining -= accepted
-                            pair.value(surplus - accepted)
-                            for ((edge, load) in loadResult.currents) {
-                                if (load roughlyEquals edge.powerLimit) {
-                                    disconnectedEdges.add(edge)
-                                }
-                            }
-                        }
-                    }
-                }
+        if (acceptors.isEmpty() || surplusPower.isEmpty()) return
+        check(POWER_ADJUSTMENT > 0.0 && POWER_ADJUSTMENT.isFinite()) {
+            "Electricity tick interval must have a positive finite conversion"
+        }
 
-                if (noPath == surplusPower.size) {
-                    // no paths from any producer to this acceptor, give up
-                    notAccepted++
+        var committedEdgeLoads = edgeLoads
+        // Bound repeated partial acceptors to 64 fair-share rounds to avoid
+        // monopolizing the main server tick. Unspent energy stays with sources.
+        repeat(64) {
+            var anyAccepted = false
+            for (acceptor in acceptors) {
+                var remainingWatts = surplusPower.sumOf { it.valueDouble() } / acceptors.size
+                if (remainingWatts roughlyEquals 0.0) continue
+                for (pair in surplusPower) {
+                    if (remainingWatts roughlyEquals 0.0) break
+                    val (producer, surplusWatts) = pair
+                    if (surplusWatts roughlyEquals 0.0) continue
+                    val path = findBestPath(producer, acceptor, disconnectedEdges) ?: continue
+                    val offeredLoad = calculateLoadOnEdges(
+                        path, committedEdgeLoads, min(surplusWatts, remainingWatts)
+                    )
+                    val offeredWatts = offeredLoad.finalPower
+                    if (offeredWatts roughlyEquals 0.0) continue
+
+                    // Rebar's acceptor callback receives interval ENERGY,
+                    // whereas producers and wire capacities are WATTS.
+                    val offeredEnergy = offeredWatts * POWER_ADJUSTMENT
+                    val acceptedEnergy = acceptor.handler.onAccept(offeredEnergy)
+                    check(acceptedEnergy.isFinite() && acceptedEnergy >= 0.0 &&
+                            acceptedEnergy <= offeredEnergy + 1e-6) {
+                        "Electric acceptor returned a negative, nonfinite, or over-offered amount"
+                    }
+                    if (acceptedEnergy roughlyEquals 0.0) break
+
+                    val acceptedWatts = min(acceptedEnergy / POWER_ADJUSTMENT, offeredWatts)
+                    // Account for the accepted fraction of wire load, not
+                    // the offered amount that may have been refused.
+                    val committedLoad = calculateLoadOnEdges(
+                        path, committedEdgeLoads, acceptedWatts
+                    )
+                    check(committedLoad.finalPower roughlyEquals acceptedWatts) {
+                        "Electric acceptor receipt exceeds wire capacity"
+                    }
+                    pair.value((surplusWatts - acceptedWatts).coerceAtLeast(0.0))
+                    committedEdgeLoads = committedLoad.currents
+                    remainingWatts -= acceptedWatts
+                    anyAccepted = true
+                    for ((edge, load) in committedEdgeLoads) {
+                        if (load roughlyEquals edge.powerLimit) disconnectedEdges.add(edge)
+                    }
                 }
             }
-        } while (notAccepted != acceptors.size)
+            if (!anyAccepted) return
+        }
     }
 
     /**
