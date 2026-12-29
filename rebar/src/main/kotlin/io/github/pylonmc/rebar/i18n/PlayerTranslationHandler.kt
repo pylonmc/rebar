@@ -7,6 +7,7 @@ import io.github.pylonmc.rebar.fluid.RebarFluid
 import io.github.pylonmc.rebar.i18n.RebarTranslator.Companion.translate
 import io.github.pylonmc.rebar.i18n.RebarTranslator.Companion.untranslate
 import io.github.pylonmc.rebar.item.RebarItem
+import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.resourcepack.armor.ArmorTextureEngine
 import io.github.pylonmc.rebar.util.editData
 import io.github.pylonmc.rebar.util.rebarKey
@@ -33,22 +34,28 @@ class PlayerTranslationHandler internal constructor(private val player: Player) 
         stack.translate(player, placeholders)
 
         if ((rebarItem != null || rebarFluid != null) && !stack.persistentDataContainer.has(footerAppendedKey)) {
-            stack.editData(DataComponentTypes.LORE) { lore ->
-                val newLore = lore.lines().toMutableList()
-                if (!stack.enchantments.isEmpty()) {
-                    newLore.addFirst(Component.empty())
-                }
-                val addon = rebarItem?.addon ?: rebarFluid?.addon!!
-                newLore.add(GlobalTranslator.render(addon.footerName, player.locale()))
-                if (rebarItem?.isDisabled ?: false) {
-                    newLore.add(
-                        GlobalTranslator.render(
-                            Component.translatable("rebar.message.disabled.lore"),
-                            player.locale()
+            val footerDisabled = stack.persistentDataContainer.getOrDefault(ItemStackBuilder.disableFooterKey, false)
+            val itemDisabled = rebarItem?.isDisabled ?: false
+            if (!footerDisabled || itemDisabled) {
+                stack.editData(DataComponentTypes.LORE) { lore ->
+                    val newLore = lore.lines().toMutableList()
+                    if (!stack.enchantments.isEmpty()) {
+                        newLore.addFirst(Component.empty())
+                    }
+                    if (!footerDisabled) {
+                        val addon = rebarItem?.addon ?: rebarFluid?.addon!!
+                        newLore.add(GlobalTranslator.render(addon.footerName, player.locale()))
+                    }
+                    if (itemDisabled) {
+                        newLore.add(
+                            GlobalTranslator.render(
+                                Component.translatable("rebar.message.disabled.lore"),
+                                player.locale()
+                            )
                         )
-                    )
+                    }
+                    ItemLore.lore(newLore)
                 }
-                ItemLore.lore(newLore)
             }
 
             stack.editPersistentDataContainer {

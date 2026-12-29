@@ -114,6 +114,12 @@ open class ItemStackBuilder internal constructor(val stack: ItemStack) : ItemPro
      */
     fun disableNameHacks() = editPdc { pdc -> pdc.set(disableNameHacksKey, true) }
 
+    /**
+     * Stops the addon's footer text (for example the addon name) from being appended to this
+     * item's lore when it is shown to a player. The disabled-item lore, if any, is still shown.
+     */
+    fun disableFooter() = editPdc { pdc -> pdc.set(disableFooterKey, true) }
+
     fun lore(): ItemLore?
         = stack.getData(DataComponentTypes.LORE)
 
@@ -329,6 +335,7 @@ open class ItemStackBuilder internal constructor(val stack: ItemStack) : ItemPro
         val baseAttackKnockback = NamespacedKey.minecraft("base_attack_knockback")
 
         val disableNameHacksKey = rebarKey("disable_name_hacks", RebarSerializers.BOOLEAN)
+        val disableFooterKey = rebarKey("disable_footer", RebarSerializers.BOOLEAN)
 
         private fun vanillaArmorType(slot: EquipmentSlotGroup) = when (slot) {
             EquipmentSlotGroup.HEAD -> "helmet"
