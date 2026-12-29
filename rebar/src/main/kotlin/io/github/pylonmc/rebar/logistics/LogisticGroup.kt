@@ -53,7 +53,12 @@ class LogisticGroup(
 
         @JvmStatic
         fun getVanillaLogisticSlots(block: Block?): Map<String, LogisticGroup> {
-            if (block == null || BlockStorage.get(block) is NoVanillaInventoryRebarBlock) {
+            if (block == null) {
+                return mapOf()
+            }
+
+            val noVanillaInventoryBlock = BlockStorage.getAs<NoVanillaInventoryRebarBlock>(block)
+            if (noVanillaInventoryBlock != null && noVanillaInventoryBlock.disableVanillaLogisticSlots) {
                 return mapOf()
             }
 
