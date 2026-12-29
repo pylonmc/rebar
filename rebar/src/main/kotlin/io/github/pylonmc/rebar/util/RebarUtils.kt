@@ -370,6 +370,24 @@ fun Inventory.findType(targetType: ItemTypeWrapper): Int? {
     return null
 }
 
+/**
+ * Finds an item that's similar (using [ItemStack.isSimilar]) to the target item in this inventory.
+ *
+ * @param targetItem the item to check against
+ * @return The slot containing the item, or null if no item was found
+ * @see ItemStack.isSimilar
+ */
+fun Inventory.findSimilar(targetItem: ItemStack): Int? {
+    for (i in 0..<size) {
+        val item = getItem(i) ?: continue
+
+        if (item.isSimilar(targetItem)) {
+            return i
+        }
+    }
+    return null
+}
+
 fun Inventory.swapItem(from: Int, to: Int) {
     val fromItem = getItem(from)
     val toItem = getItem(to)

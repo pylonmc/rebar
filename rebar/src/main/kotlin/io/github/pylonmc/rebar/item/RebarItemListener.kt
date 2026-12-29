@@ -6,6 +6,7 @@ import io.github.pylonmc.rebar.block.BlockStorage
 import io.github.pylonmc.rebar.entity.EntityStorage
 import io.github.pylonmc.rebar.item.research.Research.Companion.canUse
 import io.github.pylonmc.rebar.util.findRebar
+import io.github.pylonmc.rebar.util.findSimilar
 import io.github.pylonmc.rebar.util.findType
 import io.papermc.paper.event.player.PlayerPickBlockEvent
 import io.papermc.paper.event.player.PlayerPickEntityEvent
@@ -165,6 +166,7 @@ internal object RebarItemListener : Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     private fun handle(event: PlayerPickBlockEvent) {
         val player = event.player
+        val includeData = event.isIncludeData
         val rebarBlock = BlockStorage.get(event.block) ?: return
         val blockItem = rebarBlock.getPickItem(player) ?: return
         val blockSchema = RebarItemSchema.fromStack(blockItem) ?: return
@@ -173,17 +175,28 @@ internal object RebarItemListener : Listener {
         if (sourceSlot != -1) {
             val sourceItem = player.inventory.getItem(event.sourceSlot)
             if (sourceItem != null) {
-                val sourceSchema = RebarItemSchema.fromStack(sourceItem)
-                if (sourceSchema == blockSchema) {
-                    // The source item is already of the correct Rebar type, so we shouldn't interfere with the event
-                    return
+                if (!includeData) {
+                    val sourceSchema = RebarItemSchema.fromStack(sourceItem)
+                    if (sourceSchema == blockSchema) {
+                        // The source item is already of the correct Rebar type, so we shouldn't interfere with the event
+                        return
+                    }
+                } else {
+                    if (sourceItem.isSimilar(blockItem)) {
+                        // The source item matches the correct item, so we don't need to interfere with the event further
+                        return
+                    }
                 }
             }
         }
 
-        // If we reach this point, the source item is not of the correct type
-        // So we're going to search the inventory for a block of the correct type
-        val existingSlot = player.inventory.findRebar(blockSchema)
+        // If we reach this point, the source item is not of the correct type or doesn't have the required components
+        // So we're going to search the inventory for a block that matches the requirements
+        val existingSlot = if (includeData) {
+            player.inventory.findSimilar(blockItem)
+        } else {
+            player.inventory.findRebar(blockSchema)
+        }
         if (existingSlot != null) {
             // If we find one, we'll set the source to that slot
             event.sourceSlot = existingSlot
