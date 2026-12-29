@@ -1,8 +1,7 @@
 package io.github.pylonmc.rebar.recipe.vanilla
 
-import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
-import io.github.pylonmc.rebar.item.RebarItem
+import io.github.pylonmc.rebar.item.RebarItemSchema
 import io.github.pylonmc.rebar.recipe.ConfigurableRecipeType
 import io.github.pylonmc.rebar.recipe.RebarRecipe
 import io.github.pylonmc.rebar.recipe.RecipeType
@@ -21,8 +20,11 @@ import org.bukkit.inventory.*
  * @see CookingRebarRecipe
  * @see SmithingRebarRecipe
  */
-sealed interface BukkitRebarRecipe : RebarRecipe {
-    val bukkitRecipe: Recipe
+sealed class BukkitRebarRecipe : RebarRecipe {
+    abstract val bukkitRecipe: Recipe
+    val resultRebarItemSchema: RebarItemSchema? by lazy {
+        RebarItemSchema.fromStack(bukkitRecipe.result)
+    }
 }
 
 /**

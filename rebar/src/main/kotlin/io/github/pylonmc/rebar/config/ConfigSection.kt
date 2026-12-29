@@ -118,7 +118,7 @@ open class ConfigSection private constructor(val name: String?, val internalSect
                 return clazz.cast(cached)
             } catch (e: Exception) {
                 throw IllegalArgumentException(
-                    "You have attempted to access ${getKeyPath(key)} with two different config adapters. Ensure you are using the same config adapater every time you read this value.",
+                    "You have attempted to access ${getKeyPath(key)} with two different config adapters. Ensure you are using the same config adapter every time you read this value.",
                     e
                 )
             }

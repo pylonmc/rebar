@@ -261,8 +261,8 @@ object BlockStorage : Listener {
      * Returns all the Rebar blocks whose [Class] inherits [type]
      */
     @JvmStatic
-    fun <T> getByType(type: Class<T>): Collection<RebarBlock> = lockBlockRead {
-        blocksBySchema.filter { it.key.isType(type) }.values.flatten()
+    fun <T> getByType(type: Class<T>): Collection<T> = lockBlockRead {
+        return blocksBySchema.filter { it.key.isType(type) }.values.flatten().map { type.cast(it) }
     }
 
     /**

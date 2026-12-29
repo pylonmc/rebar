@@ -49,6 +49,7 @@ import io.github.pylonmc.rebar.registry.tag.RebarBlockTag
 import io.github.pylonmc.rebar.registry.tag.RebarFluidTag
 import io.github.pylonmc.rebar.registry.tag.RebarItemTag
 import io.github.pylonmc.rebar.util.delayTicks
+import io.github.pylonmc.rebar.util.gui.unit.UnitFormat
 import io.github.pylonmc.rebar.util.mergeResource
 import io.github.pylonmc.rebar.waila.Waila
 import io.github.pylonmc.rebar.world.WorldStorage
@@ -349,6 +350,8 @@ object Rebar : JavaPlugin(), RebarAddon {
         RebarEntity.register<ItemDisplay, WireEntity>(WireEntity.KEY)
 
         RecipeType.addVanillaRecipes()
+
+        UnitFormat.Renderer.register()
 
         scope.launch(mainThreadDispatcher) {
             delayTicks(1)

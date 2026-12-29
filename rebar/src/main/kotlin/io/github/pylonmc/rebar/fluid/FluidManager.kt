@@ -114,7 +114,7 @@ object FluidManager {
      */
     @JvmStatic
     fun remove(point: VirtualFluidPoint) {
-        check(point.id in points) { "Nonexistant connection point" }
+        check(point.id in points) { "Nonexistent connection point" }
 
         // Clone to prevent ConcurrentModificationException; disconnect modifies point.connectedPoints
         for (otherPointId in point.connectedPoints.toSet()) {
@@ -133,7 +133,7 @@ object FluidManager {
      */
     @JvmStatic
     fun unload(point: VirtualFluidPoint) {
-        check(point.id in points) { "Nonexistant connection point" }
+        check(point.id in points) { "Nonexistent connection point" }
 
         removeFromSegment(point)
 
@@ -184,8 +184,8 @@ object FluidManager {
      */
     @JvmStatic
     fun connect(point1: VirtualFluidPoint, point2: VirtualFluidPoint) {
-        check(point1.segment in segments) { "Attempt to connect a nonexistant segment" }
-        check(point2.segment in segments) { "Attempt to connect a nonexistant segment" }
+        check(point1.segment in segments) { "Attempt to connect a nonexistent segment" }
+        check(point2.segment in segments) { "Attempt to connect a nonexistent segment" }
 
         if (!PreRebarFluidPointConnectEvent(point1, point2).callEvent()) {
             return
@@ -219,8 +219,8 @@ object FluidManager {
      */
     @JvmStatic
     fun disconnect(point1: VirtualFluidPoint, point2: VirtualFluidPoint) {
-        check(point1.segment in segments) { "Attempt to disconnect a nonexistant segment" }
-        check(point2.segment in segments) { "Attempt to disconnect a nonexistant segment" }
+        check(point1.segment in segments) { "Attempt to disconnect a nonexistent segment" }
+        check(point2.segment in segments) { "Attempt to disconnect a nonexistent segment" }
         check(point2.id in point1.connectedPoints) { "Attempt to disconnect two points that are not connected" }
         check(point1.id in point2.connectedPoints) { "Attempt to disconnect two points that are not connected" }
 

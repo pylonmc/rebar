@@ -71,7 +71,7 @@ interface NmsAccessor {
      * Furnaces have a recipe cache of the last recipe smelted, this is great
      * for performance but has an unexpected side effect once rebar items are introduced.
      *
-     * Lets say you have a furnace with nothing cached and you put in a raw tin (rebar item) to smelt.
+     * Let's say you have a furnace with nothing cached and you put in a raw tin (rebar item) to smelt.
      * The furnace is going to search for a recipe that matches and there are 2 possible choices
      * 1. the raw tin -> tin ingot recipe, supplied by rebar using exact choice
      * 2. the raw iron -> iron ingot recipe, supplied by Minecraft, using material choice, so it validates even if the item is a rebar item

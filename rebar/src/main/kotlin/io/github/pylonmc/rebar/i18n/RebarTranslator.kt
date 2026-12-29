@@ -7,8 +7,6 @@ import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.event.RebarRegisterEvent
 import io.github.pylonmc.rebar.event.RebarUnregisterEvent
-import io.github.pylonmc.rebar.i18n.RebarTranslator.Companion.translate
-import io.github.pylonmc.rebar.i18n.RebarTranslator.Companion.translator
 import io.github.pylonmc.rebar.item.RebarItemSchema
 import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.nms.NmsAccessor
@@ -149,7 +147,7 @@ class RebarTranslator private constructor(private val addon: RebarAddon) : Trans
             val translation = (findTranslations(locale) + findTranslations(this.addon.defaultLanguage))
                 .firstNotNullOfOrNull { it.get(key, ConfigAdapter.STRING) }
                 ?: return null
-            customMiniMessage.deserialize(translation)
+            this.addon.miniMessage.deserialize(translation)
         }
     }
 
@@ -288,7 +286,6 @@ class RebarTranslator private constructor(private val addon: RebarAddon) : Trans
          */
         @JvmStatic
         @JvmName("translateItem")
-        @Suppress("UnstableApiUsage")
         fun ItemStack.untranslate() {
             val originalName = persistentDataContainer.get(originalNameKey)
             val originalLore = persistentDataContainer.get(originalLoreKey)
