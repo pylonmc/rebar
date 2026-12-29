@@ -287,7 +287,7 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
      *
      * @return the item the block should give when middle clicked, or null if none
      */
-    open fun getPickItem(player: Player) = defaultItem?.createNewItemStack()
+    open fun getPickItem(player: Player, includeData: Boolean) = defaultItem?.createNewItemStack()
 
     /**
      * Called when debug info is requested for the block by someone

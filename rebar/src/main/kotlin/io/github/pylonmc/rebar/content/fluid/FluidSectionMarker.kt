@@ -48,7 +48,7 @@ class FluidSectionMarker : RebarBlock, BlockBreakRebarBlockHandler, EntityHolder
 
     override fun getDropItem(context: BlockBreakContext) = null
 
-    override fun getPickItem(player: Player) = pipe!!.stack
+    override fun getPickItem(player: Player, includeData: Boolean) = pipe!!.stack
 
     companion object {
         val KEY = rebarKey("fluid_pipe_section_marker")
