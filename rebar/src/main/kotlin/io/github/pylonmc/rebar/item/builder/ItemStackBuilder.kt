@@ -150,6 +150,10 @@ open class ItemStackBuilder internal constructor(val stack: ItemStack) : ItemPro
     fun defaultTranslatableLore(key: NamespacedKey) =
         lore(Component.translatable(loreKey(key), ""))
 
+    fun itemModel(key: Key) = set(DataComponentTypes.ITEM_MODEL, key)
+
+    fun itemModel(material: Material) = itemModel(material.key)
+
     fun editCustomModelData(editFunction: Consumer<CustomModelDataBuilder>) = apply {
         val newCustomModelData = CustomModelDataBuilder.of(this)
         editFunction.accept(newCustomModelData)
