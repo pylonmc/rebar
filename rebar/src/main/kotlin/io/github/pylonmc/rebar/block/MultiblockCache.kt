@@ -176,7 +176,13 @@ internal object MultiblockCache : Listener {
 
     private fun loadedMultiblocksWithComponent(block: Block): List<BlockPosition>
             = loadedMultiblocksWithComponentsInChunk(block.chunkPosition).filter {
-        BlockStorage.getAs<RebarMultiblock>(it)?.isPartOfMultiblock(block) == true
+        try {
+            BlockStorage.getAs<RebarMultiblock>(it)?.isPartOfMultiblock(block) == true
+        } catch (e: Exception) {
+            Rebar.logger.severe { "Error while checking if block $block is part of multiblock at $it" }
+            e.printStackTrace()
+            false
+        }
     }
 
     private fun loadedMultiblocksWithComponentsInChunk(chunkPosition: ChunkPosition): Set<BlockPosition>
