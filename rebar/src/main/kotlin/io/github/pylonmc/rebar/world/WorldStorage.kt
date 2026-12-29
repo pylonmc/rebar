@@ -51,7 +51,7 @@ class WorldStorage private constructor(val worldId: UUID) {
             obt
         }
 
-        return type.complexType.cast(dataValue)
+        return type.complexType.cast(dataValue.first)
     }
 
     fun <T : Any> getOrThrow(key: NamespacedKey, type: PersistentDataType<*, T>): T {
