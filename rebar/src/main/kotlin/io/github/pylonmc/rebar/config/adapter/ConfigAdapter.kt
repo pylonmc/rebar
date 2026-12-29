@@ -5,6 +5,7 @@ import io.github.pylonmc.rebar.fluid.properties.FluidTemperature
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.util.RandomizedSound
+import io.github.pylonmc.rebar.util.fromMiniMessage
 import net.kyori.adventure.sound.Sound
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
@@ -59,6 +60,7 @@ interface ConfigAdapter<T> {
         @JvmField val MATERIAL = KEYED.fromRegistry(Registry.MATERIAL)
         @JvmField val BLOCK_DATA = ConfigAdapter { Bukkit.createBlockData(STRING.convert(it)) }
         @JvmField val LOCALE = ConfigAdapter { Locale.of(STRING.convert(it)) }
+        @JvmField val COMPONENT = ConfigAdapter { fromMiniMessage(STRING.convert(it)) }
 
         @JvmField val VECTOR_2I = ConfigAdapter {
             val list = (it as List<*>).filterIsInstance<Int>()
