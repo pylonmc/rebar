@@ -1,42 +1,32 @@
 package io.github.pylonmc.rebar.async
 
+import io.github.pylonmc.rebar.util.asImmutableList
 import java.util.function.Consumer
 import java.util.function.Function
-import java.util.function.Supplier
 
 class TaskChain<@Suppress("unused") /* used by TaskExecutor.schedule for type safety */ R> private constructor(val tasks: List<Task<*, *>>) {
 
     class Builder<I> private constructor(private val task: Task<*, I>, private val previous: Builder<*>?) {
 
-        private fun <O> link(async: Boolean = false, function: Function<I, O>) = Builder(Task.create(async, 0, function), this)
-
-        fun delay(ticks: Long): Builder<I> {
+        fun thenDelay(ticks: Long): Builder<I> {
             require(ticks >= 0) { "Ticks must be positive" }
             if (ticks == 0L) {
                 // due to the dummy function introducing a single tick of delay, if we have 0 delay we just treat this call as a nop
                 // otherwise we reduce the delay by 1 to account for the single tick it takes to schedule the next function
                 return this
             }
-            return Builder(Task.create<I, I>(false, ticks - 1, Function.identity()), this)
+            return Builder(Task.create<I, I>(false, ticks - 1) { it.value }, this)
         }
 
-        fun thenRun(async: Boolean, runnable: Runnable) = link(async) { runnable.run() }
-        fun thenRunSync(runnable: Runnable) = thenRun(false, runnable)
-        fun thenRunAsync(runnable: Runnable) = thenRun(true, runnable)
+        fun thenRunSync(block: Consumer<TaskContext<I>>) = thenRun(false, block)
+        fun thenRunAsync(block: Consumer<TaskContext<I>>) = thenRun(true, block)
+        fun thenRun(async: Boolean, block: Consumer<TaskContext<I>>) = thenApply(async) { it.also(block::accept).value }
 
-        fun thenAccept(async: Boolean, consumer: Consumer<I>) = link(async) { consumer.accept(it) }
-        fun thenAcceptSync(consumer: Consumer<I>) = thenAccept(false, consumer)
-        fun thenAcceptAsync(consumer: Consumer<I>) = thenAccept(true, consumer)
+        fun <O> thenApplySync(function: Function<TaskContext<I>, O>) = thenApply(false, function)
+        fun <O> thenApplyAsync(function: Function<TaskContext<I>, O>) = thenApply(true, function)
+        fun <O> thenApply(async: Boolean, function: Function<TaskContext<I>, O>) = Builder(Task.create(async, 0, function), this)
 
-        fun <O> thenSupply(async: Boolean, supplier: Supplier<O>) = link(async) { supplier.get() }
-        fun <O> thenSupplySync(supplier: Supplier<O>) = thenSupply(false, supplier)
-        fun <O> thenSupplyAsync(supplier: Supplier<O>) = thenSupply(true, supplier)
-
-        fun <O> thenApply(async: Boolean, function: Function<I, O>) = link(async, function)
-        fun <O> thenApplySync(function: Function<I, O>) = thenApply(false, function)
-        fun <O> thenApplyAsync(function: Function<I, O>) = thenApply(true, function)
-
-        fun build(): TaskChain<I> {
+        private fun buildTaskList(): MutableList<Task<*, *>> {
             val tasks = mutableListOf<Task<*, *>>()
             var link: Builder<*>? = this
             while (link != null) {
@@ -44,7 +34,20 @@ class TaskChain<@Suppress("unused") /* used by TaskExecutor.schedule for type sa
                 link = link.previous
             }
             tasks.removeLast() // first task is always a dummy
-            return TaskChain(tasks.asReversed())
+            tasks.reverse()
+            return tasks
+        }
+
+        fun build() = TaskChain<I>(buildTaskList().asImmutableList())
+
+        fun buildRepeating(): TaskChain<I> {
+            val tasks = buildTaskList()
+            val chain = TaskChain<I>(tasks.asImmutableList())
+            // modify the last task so it reschedules on the appropriate thread
+            val lastTask = tasks.last()
+            tasks[tasks.lastIndex] =
+                Task.create(lastTask.async, lastTask.delay) { context -> lastTask.function.apply(context).also { context.executor.schedule(chain) } }
+            return chain
         }
 
         companion object {
@@ -54,11 +57,11 @@ class TaskChain<@Suppress("unused") /* used by TaskExecutor.schedule for type sa
         }
     }
 
-    class Task<I, O> private constructor(val async: Boolean, val delay: Long, val function: Function<I, O>) {
+    class Task<I, O> private constructor(val async: Boolean, val delay: Long, val function: Function<TaskContext<I>, O>) {
         companion object {
             @JvmName("stupidstudpistupid")
             @JvmSynthetic
-            internal fun <I, O> create(async: Boolean, delay: Long, function: Function<I, O>) = Task(async, delay, function)
+            internal fun <I, O> create(async: Boolean, delay: Long, function: Function<TaskContext<I>, O>) = Task(async, delay, function)
         }
     }
 

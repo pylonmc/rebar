@@ -203,15 +203,12 @@ interface TickingRebarBlock : Keyed {
                     try {
                         tickingBlock.tick()
                     } catch (e: Exception) {
-                        if (e is CancellationException) {
-                            throw e
-                        }
-                        withContext(Rebar.mainThreadDispatcher) {
-                            BlockListener.logEventHandleErr(null, e, tickingBlock as RebarBlock)
-                        }
+                        RebarBlock.logBlockErr("ticking error", e, rebarBlock)
                     }
                 }
-            }
+                .thenDelay(tickingBlock.tickInterval.toLong())
+                .build()
+            rebarBlock.executor.scheduleRepeating(task)
         }
     }
 }

@@ -97,68 +97,77 @@ class GameTest(
     companion object {
         @JvmSynthetic
         internal fun submit(gameTest: GameTest, delay: Long): CompletableFuture<GameTestFailException?> {
-            return Rebar.scope.future {
-                val chunks = mutableSetOf<Chunk>()
-                for (x in gameTest.boundingBox.minX.toInt()..gameTest.boundingBox.maxX.toInt()) {
-                    for (z in gameTest.boundingBox.minZ.toInt()..gameTest.boundingBox.maxZ.toInt()) {
-                        val chunk = gameTest.world.getBlockAt(x, 0, z).chunk
-                        chunk.isForceLoaded = true
-                        chunks.add(chunk)
-                    }
+            val chunks = mutableSetOf<Chunk>()
+            for (x in gameTest.boundingBox.minX.toInt()..gameTest.boundingBox.maxX.toInt()) {
+                for (z in gameTest.boundingBox.minZ.toInt()..gameTest.boundingBox.maxZ.toInt()) {
+                    val chunk = gameTest.world.getBlockAt(x, 0, z).chunk
+                    chunk.isForceLoaded = true
+                    chunks.add(chunk)
                 }
-                delayTicks(delay)
-                var result: GameTestFailException? = null
-                val ticksAtStart = Bukkit.getCurrentTick()
-                Bukkit.getServerTickManager().apply {
-                    if (gameTest.config.tickSprint) {
-                        requestGameToSprint(gameTest.config.timeoutTicks.toInt())
-                    } else {
-                        tickRate = gameTest.config.tickRate.toFloat()
-                    }
-                }
-
-                try {
-                    while (true) {
-                        val currentTick = Bukkit.getCurrentTick()
-                        if (currentTick - ticksAtStart >= gameTest.config.timeoutTicks) {
-                            result = GameTestFailException(gameTest, "Test timed out")
-                            break
+            }
+            return Rebar.executor.schedule(
+                TaskChain.builder()
+                    .thenDelay(delay)
+                    .thenSupplySync {
+                        val ticksAtStart = Bukkit.getCurrentTick()
+                        Bukkit.getServerTickManager().apply {
+                            if (gameTest.config.tickSprint) {
+                                requestGameToSprint(gameTest.config.timeoutTicks.toInt())
+                            } else {
+                                tickRate = gameTest.config.tickRate.toFloat()
+                            }
                         }
-                        if (gameTest.successCondition()) {
-                            result = null
-                            break
+                        ticksAtStart
+                    }
+                    .thenApplyAsync { ticksAtStart ->
+                        var result: GameTestFailException? = null
+                        try {
+                            while (true) {
+                                val currentTick = Bukkit.getCurrentTick()
+                                if (currentTick - ticksAtStart >= gameTest.config.timeoutTicks) {
+                                    result = GameTestFailException(gameTest, "Test timed out")
+                                    break
+                                }
+                                if (gameTest.successCondition()) {
+                                    result = null
+                                    break
+                                }
+                                delayTicks(1)
+                            }
+                        } catch (e: GameTestFailException) {
+                            result = e
+                        } catch (e: Throwable) {
+                            result = GameTestFailException(gameTest, "An exception occurred", e)
                         }
-                        delayTicks(1)
+                        result
                     }
-                } catch (e: GameTestFailException) {
-                    result = e
-                } catch (e: Throwable) {
-                    result = GameTestFailException(gameTest, "An exception occurred", e)
-                }
-                Bukkit.getServerTickManager().apply {
-                    if (gameTest.config.tickSprint) {
-                        stopSprinting()
-                    } else {
-                        tickRate = 20f
-                    }
-                }
-                gameTest.config.cleanup.accept(gameTest)
-                for (entity in gameTest.world.getNearbyEntities(gameTest.boundingBox)) {
-                    if (entity !is Player) {
-                        entity.remove()
-                    }
-                }
-                for (x in gameTest.boundingBox.minX.toInt()..gameTest.boundingBox.maxX.toInt()) {
-                    for (y in gameTest.boundingBox.minY.toInt()..gameTest.boundingBox.maxY.toInt()) {
-                        for (z in gameTest.boundingBox.minZ.toInt()..gameTest.boundingBox.maxZ.toInt()) {
-                            gameTest.world.getBlockAt(x, y, z).setType(Material.AIR, false)
+                    .thenApplySync { result ->
+                        Bukkit.getServerTickManager().apply {
+                            if (gameTest.config.tickSprint) {
+                                stopSprinting()
+                            } else {
+                                tickRate = 20f
+                            }
                         }
+                        gameTest.config.cleanup.accept(gameTest)
+                        for (entity in gameTest.world.getNearbyEntities(gameTest.boundingBox)) {
+                            if (entity !is Player) {
+                                entity.remove()
+                            }
+                        }
+                        for (x in gameTest.boundingBox.minX.toInt()..gameTest.boundingBox.maxX.toInt()) {
+                            for (y in gameTest.boundingBox.minY.toInt()..gameTest.boundingBox.maxY.toInt()) {
+                                for (z in gameTest.boundingBox.minZ.toInt()..gameTest.boundingBox.maxZ.toInt()) {
+                                    gameTest.world.getBlockAt(x, y, z).setType(Material.AIR, false)
+                                }
+                            }
+                        }
+                        for (chunk in chunks) {
+                            chunk.isForceLoaded = false
+                        }
+                        result
                     }
-                }
-                for (chunk in chunks) {
-                    chunk.isForceLoaded = false
-                }
-                return@future result
+                    .build()).future
             }
         }
 
