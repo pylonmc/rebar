@@ -74,7 +74,7 @@ class FileStorage private constructor(val path: Path, private val pdc: Persisten
             obt
         }
 
-        return type.complexType.cast(dataValue)
+        return type.complexType.cast(dataValue.first)
     }
 
     fun <T : Any> getOrThrow(key: NamespacedKey, type: PersistentDataType<*, T>): T {
