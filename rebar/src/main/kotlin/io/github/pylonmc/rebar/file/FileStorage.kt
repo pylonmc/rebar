@@ -66,10 +66,15 @@ class FileStorage private constructor(val path: Path, private val pdc: Persisten
     }
 
     operator fun <T : Any> get(key: NamespacedKey, type: PersistentDataType<*, T>): T? {
-        return lock.read {
-            val data = data.getOrPut(key) { pdc.get(key, type) to type }.first
-            type.complexType.cast(data)
+        val dataNullable = lock.read { data[key] }
+
+        val dataValue: Pair<*, PersistentDataType<*, *>> = dataNullable ?: lock.write {
+            val obt = pdc.get(key, type) to type
+            data[key] = obt
+            obt
         }
+
+        return type.complexType.cast(dataValue)
     }
 
     fun <T : Any> getOrThrow(key: NamespacedKey, type: PersistentDataType<*, T>): T {
