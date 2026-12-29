@@ -18,7 +18,7 @@ interface JobRebarBlockHandler {
     companion object : MultiListener {
         @UniversalHandler
         private fun onVillagerAcquireJob(event: VillagerCareerChangeEvent, priority: EventPriority) {
-            if (event.reason != VillagerCareerChangeEvent.ChangeReason.EMPLOYED) return;
+            if (event.reason != VillagerCareerChangeEvent.ChangeReason.EMPLOYED) return
             val jobSite = event.entity.getMemory(MemoryKey.JOB_SITE) ?: return
             val rebarBlock = BlockStorage.get(jobSite)
             if (rebarBlock is JobRebarBlockHandler) {

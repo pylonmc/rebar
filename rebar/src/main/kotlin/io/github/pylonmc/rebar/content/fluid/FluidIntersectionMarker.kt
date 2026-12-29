@@ -8,11 +8,9 @@ import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockBreakContext.PlayerBreak
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.entity.EntityStorage
-import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.util.rebarKey
 import io.github.pylonmc.rebar.waila.WailaDisplay
-import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
@@ -38,12 +36,12 @@ class FluidIntersectionMarker : RebarBlock, EntityHolderRebarBlock, BlockBreakRe
         get() = getHeldRebarEntityOrThrow(FluidIntersectionDisplay::class.java, "intersection")
 
     override fun onBlockBreak(drops: MutableList<ItemStack>, context: BlockBreakContext) {
-        var player: Player? = if (context is PlayerBreak) context.event.player else null
+        val player: Player? = if (context is PlayerBreak) context.event.player else null
 
         // Clone to prevent ConcurrentModificationException if pipeDisplay.delete modified connectedPipeDisplays
         for (pipeDisplayId in fluidIntersectionDisplay.connectedPipeDisplays.toSet()) {
             val pipeDisplay = EntityStorage.getAs<FluidPipeDisplay>(pipeDisplayId)
-            // can be null if called from two different location (eg two different connection points removing the display)
+            // can be null if called from two different location (e.g. two different connection points removing the display)
             pipeDisplay?.delete(player, drops)
         }
     }

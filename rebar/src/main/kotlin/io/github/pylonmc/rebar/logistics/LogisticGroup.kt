@@ -10,7 +10,7 @@ import org.bukkit.inventory.ItemStack
  * A collection of logistic slots that share the same functionality.
  *
  * For example, a machine might have an 'input' group with 9 slots, a
- * 'catalyst' group with 1 slot, and a 'output' group with 9 slots.
+ * 'catalyst' group with 1 slot, and an 'output' group with 9 slots.
  *
  * When mutating [slots] (the slots themselves, not the list) make
  * sure to call [notifySlotsIfChanged] when appropriate.

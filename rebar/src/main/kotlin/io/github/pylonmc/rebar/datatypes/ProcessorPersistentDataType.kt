@@ -3,7 +3,6 @@ package io.github.pylonmc.rebar.datatypes
 import io.github.pylonmc.rebar.processor.RebarProcessor
 import io.github.pylonmc.rebar.util.rebarKey
 import io.github.pylonmc.rebar.util.setNullable
-import org.bukkit.Bukkit
 import org.bukkit.persistence.PersistentDataAdapterContext
 import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.persistence.PersistentDataType

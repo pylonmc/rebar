@@ -304,7 +304,7 @@ class Research(
 
         /**
          * Checks whether a player can craft an item (ie has the associated research, or
-         * has permission to bypass research.
+         * has permission to bypass research).
          *
          * @param sendMessage Whether, if the player cannot craft the item, a message should be sent to them
          * to notify them of this fact
@@ -346,7 +346,7 @@ class Research(
 
         /**
          * Checks whether a player can pick up an item (ie has the associated research, or
-         * has permission to bypass research.
+         * has permission to bypass research).
          *
          * @param sendMessage Whether, if the player cannot pick up the item, a message should be sent to them
          * to notify them of this fact
@@ -358,7 +358,7 @@ class Research(
 
         /**
          * Checks whether a player can pick up an item based off its key (ie has the associated
-         * research, or has permission to bypass research.
+         * research, or has permission to bypass research).
          *
          * @param sendMessage Whether, if the player cannot pick up the item, a message should be sent to them
          * to notify them of this fact
@@ -370,7 +370,7 @@ class Research(
 
         /**
          * Checks whether a player can pick up an item (ie has the associated research, or
-         * has permission to bypass research.
+         * has permission to bypass research).
          *
          * @param sendMessage Whether, if the player cannot pick up the item, a message should be sent to them
          * to notify them of this fact
@@ -394,7 +394,7 @@ class Research(
 
         /**
          * Checks whether a player can use an item (ie has the associated research, or
-         * has permission to bypass research.
+         * has permission to bypass research).
          *
          * @param sendMessage Whether, if the player cannot use the item, a message should be sent to them
          * to notify them of this fact

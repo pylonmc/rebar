@@ -1,8 +1,6 @@
 package io.github.pylonmc.rebar.block
 
 import io.github.pylonmc.rebar.Rebar
-import io.github.pylonmc.rebar.block.RebarBlock.Companion.rebarBlockTextureEntityKey
-import io.github.pylonmc.rebar.block.RebarBlock.Companion.register
 import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.block.interfaces.DirectionalRebarBlock
@@ -131,7 +129,7 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
      * This is necessary because "external" stuff like [GuiRebarBlock], [io.github.pylonmc.rebar.block.interfaces.FluidBufferRebarBlock]
      * and [EntityHolderRebarBlock] load their data *after* the load constructor is called.
      * If you need to use data from these interfaces (such as the amount of fluid stored in
-     * a [io.github.pylonmc.rebar.block.interfaces.FluidBufferRebarBlock], you must use this
+     * a [io.github.pylonmc.rebar.block.interfaces.FluidBufferRebarBlock]), you must use this
      * instead of using the data in the load constructor.
      */
     protected open fun postLoad() {}
