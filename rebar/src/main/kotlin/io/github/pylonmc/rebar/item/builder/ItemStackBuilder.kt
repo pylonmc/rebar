@@ -8,7 +8,6 @@ import io.github.pylonmc.rebar.i18n.PlayerTranslationHandler
 import io.github.pylonmc.rebar.i18n.RebarTranslator
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.RebarItemSchema
-import io.github.pylonmc.rebar.item.builder.ItemStackBuilder.Companion.rebar
 import io.github.pylonmc.rebar.util.*
 import io.github.pylonmc.rebar.util.gui.GuiItems
 import io.papermc.paper.datacomponent.DataComponentBuilder

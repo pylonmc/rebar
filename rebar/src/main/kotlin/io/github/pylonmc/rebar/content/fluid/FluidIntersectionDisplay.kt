@@ -22,7 +22,7 @@ import org.bukkit.persistence.PersistentDataContainer
 import java.util.*
 
 /**
- * A 'intersection display' is one of the gray displays that indicates one or more pipes being joined together.
+ * An 'intersection display' is one of the gray displays that indicates one or more pipes being joined together.
  */
 class FluidIntersectionDisplay : RebarEntity<ItemDisplay>, RemoveRebarEntityHandler, FluidPointDisplay {
     override val point: VirtualFluidPoint

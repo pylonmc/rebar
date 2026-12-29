@@ -312,7 +312,7 @@ sealed class CraftingRebarRecipe(
     val category: CraftingBookCategory,
     val group: String,
     @JvmField val key: NamespacedKey
-) : BukkitRebarRecipe {
+) : BukkitRebarRecipe() {
     abstract fun matches(input: CraftingInput): Boolean
     override fun getKey() = this.key
 }

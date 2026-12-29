@@ -174,7 +174,7 @@ interface CargoRebarBlock : LogisticRebarBlock, EntityHolderRebarBlock {
                 val targetAmount = targetSlot.getAmount()
                 val targetMaxAmount = targetSlot.getMaxAmount(sourceStack)
 
-                if (targetAmount == targetMaxAmount || (targetStack != null && !targetStack.isEmpty && !sourceStack.isSimilar(targetStack))) {
+                if (targetAmount >= targetMaxAmount || (targetStack != null && !targetStack.isEmpty && !sourceStack.isSimilar(targetStack))) {
                     continue
                 }
 
@@ -201,15 +201,16 @@ interface CargoRebarBlock : LogisticRebarBlock, EntityHolderRebarBlock {
                 targetSlot.set(sourceStack, targetAmount + toTransfer)
 
                 remainingAvailableTransfers -= toTransfer
-                if (remainingAvailableTransfers <= 0) {
-                    return
-                }
-
                 wasTargetModified = true
+                if (remainingAvailableTransfers <= 0) {
+                    break
+                }
             }
 
             if (wasTargetModified) {
                 // We've already partially transferred one source slot; don't try to transfer any others
+                sourceGroup.notifySlotsIfChanged()
+                targetGroup.notifySlotsIfChanged()
                 return
             }
         }

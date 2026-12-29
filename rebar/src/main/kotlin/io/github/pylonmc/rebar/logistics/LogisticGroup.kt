@@ -10,7 +10,10 @@ import org.bukkit.inventory.ItemStack
  * A collection of logistic slots that share the same functionality.
  *
  * For example, a machine might have an 'input' group with 9 slots, a
- * 'catalyst' group with 1 slot, and a 'output' group with 9 slots.
+ * 'catalyst' group with 1 slot, and an 'output' group with 9 slots.
+ *
+ * When mutating [slots] (the slots themselves, not the list) make
+ * sure to call [notifySlotsIfChanged] when appropriate.
  */
 class LogisticGroup(
     val slotType: LogisticGroupType,
@@ -33,6 +36,17 @@ class LogisticGroup(
 
     fun withFilter(filter: (ItemStack) -> Boolean) = apply {
         this.filter = filter
+    }
+
+    /**
+     * Notifies all slots in this group that they may have been changed. This
+     * should be called only after you are done iterating over every slot, and
+     * after you've made ALL of your changes. This should not be called after
+     * every single change when multiple changes are made at once.
+     * @see LogisticSlot.notifyIfChanged
+     */
+    fun notifySlotsIfChanged() {
+        slots.forEach { it.notifyIfChanged() }
     }
 
     companion object {
