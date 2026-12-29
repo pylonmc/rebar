@@ -51,13 +51,12 @@ class RebarChunkOwnership {
         refreshPDC()
     }
 
-    fun canPlayerPlace(player: Player, key: NamespacedKey, chunk: Chunk): Boolean {
-        if (player.hasPermission("rebar.ownership-ignore-limits.chunk")) return true
+    fun canPlayerPlace(player: Player?, key: NamespacedKey, pos: ChunkPosition): Boolean {
+        if (player?.hasPermission("rebar.ownership-ignore-limits.chunk") ?: false) return true
 
         val chunkBlockLimit = limitOf(key)
         if (chunkBlockLimit < 0) return true
 
-        val pos = chunk.position
         val amount = keyBlockPosMap[pos]?.get(key)?.size ?: 0
         return  chunkBlockLimit >= amount + 1
     }
@@ -126,15 +125,9 @@ class RebarChunkOwnership {
         }
 
         @JvmSynthetic
-        fun processedPlacing(key: NamespacedKey, context: BlockCreateContext): RebarBlockProcessingResult {
-            if (context !is BlockCreateContext.PlayerPlace) return RebarBlockProcessingResult.IGNORE
-
+        fun processedPlacing(key: NamespacedKey, pos: ChunkPosition, player: Player?): Boolean {
             val ownership = getOwnership()
-            if (ownership.canPlayerPlace(context.player, key, context.block.chunk)) {
-                return RebarBlockProcessingResult.ALLOW
-            }
-
-            return RebarBlockProcessingResult.DENY
+            return ownership.canPlayerPlace(player, key, pos)
         }
 
         fun processRemoval(blockPosition: BlockPosition) {
@@ -142,9 +135,9 @@ class RebarChunkOwnership {
             ownership.remove(blockPosition)
         }
 
-        fun sendError(player: Player, key: NamespacedKey) {
+        fun sendError(player: Player?, key: NamespacedKey) {
             val chunkBlockLimit = limitOf(key)
-            player.sendMessage(
+            player?.sendMessage(
                 Component.translatable(
                     "rebar.message.rebar_block_limit.chunk_limit",
                     RebarArgument.of("limit", chunkBlockLimit)

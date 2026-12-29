@@ -126,16 +126,9 @@ class RebarPlayerOwnership {
         }
 
         @JvmSynthetic
-        fun processedPlacing(key: NamespacedKey, context: BlockCreateContext): RebarBlockProcessingResult {
-            if (context !is BlockCreateContext.PlayerPlace) return RebarBlockProcessingResult.IGNORE
-            val player = context.player
+        fun processedPlacing(key: NamespacedKey, player: Player): Boolean {
             val ownership = getOwnership()
-
-            if (ownership.canPlayerPlace(player, key)) {
-                return RebarBlockProcessingResult.ALLOW
-            }
-
-            return RebarBlockProcessingResult.DENY
+            return ownership.canPlayerPlace(player, key)
         }
 
         @JvmSynthetic
@@ -144,9 +137,9 @@ class RebarPlayerOwnership {
             ownership.remove(blockPosition)
         }
 
-        fun sendError(player: Player, key: NamespacedKey) {
+        fun sendError(player: Player?, key: NamespacedKey) {
             val playerBlockLimit = limitOf(key)
-            player.sendMessage(
+            player?.sendMessage(
                 Component.translatable(
                     "rebar.message.rebar_block_limit.player_limit",
                     RebarArgument.of("limit", playerBlockLimit)

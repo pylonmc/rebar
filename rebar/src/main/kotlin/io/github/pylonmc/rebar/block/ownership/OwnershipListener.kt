@@ -1,9 +1,8 @@
 package io.github.pylonmc.rebar.block.ownership
 
-import io.github.pylonmc.rebar.block.RebarBlockProcessingResult
-import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.event.PreRebarBlockPlaceEvent
 import io.github.pylonmc.rebar.event.RebarBlockBreakEvent
+import io.github.pylonmc.rebar.util.position.chunkPosition
 import io.github.pylonmc.rebar.util.position.position
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -15,23 +14,37 @@ object OwnershipListener : Listener {
     private fun onRebarPlace(event: PreRebarBlockPlaceEvent) {
         val key = event.blockSchema.key
         val context = event.context
-        if (context !is BlockCreateContext.PlayerPlace) return
 
-        val playerCheck = RebarPlayerOwnership.processedPlacing(key, context)
-        if (playerCheck == RebarBlockProcessingResult.DENY) {
-            RebarPlayerOwnership.sendError(context.player, key)
-            event.isCancelled = true
+        if (context.respectBlockLimits == RespectOwnership.NONE) return
+        val player = context.player
+        val respectOwnership = context.respectBlockLimits
+
+        if (respectOwnership.checksPlayer) {
+            if (player == null) {
+                event.isCancelled = true
+                return
+            }
+
+            if (!RebarPlayerOwnership.processedPlacing(key, player)) {
+                RebarPlayerOwnership.sendError(player, key)
+                event.isCancelled = true
+                return
+            }
         }
 
-        val chunkCheck = RebarChunkOwnership.processedPlacing(key, context)
-        if (chunkCheck == RebarBlockProcessingResult.DENY) {
-            RebarChunkOwnership.sendError(context.player, key)
-            event.isCancelled = true
+        if (respectOwnership.checksChunks) {
+            if (!RebarChunkOwnership.processedPlacing(key, event.block.chunkPosition, player)) {
+                RebarChunkOwnership.sendError(player, key)
+                event.isCancelled = true
+                return
+            }
         }
 
-        if (playerCheck == chunkCheck && playerCheck == RebarBlockProcessingResult.ALLOW) {
-            val player = context.player
+        if (respectOwnership.checksPlayer && player != null) {
             RebarPlayerOwnership.getOwnership().add(player.uniqueId, key, context.block.position)
+        }
+
+        if (respectOwnership.checksChunks) {
             RebarChunkOwnership.getOwnership().add(key, context.block.position)
         }
     }
