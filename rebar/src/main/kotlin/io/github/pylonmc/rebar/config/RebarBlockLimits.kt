@@ -4,7 +4,7 @@ import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 
 object RebarBlockLimits {
-    private val config = ConfigSection.copyResource(Rebar, "limits.yml")
+    private val config = ConfigSection.copyResource(Rebar, "block-limits.yml")
     private val adapter = ConfigAdapter.MAP.from(
         ConfigAdapter.NAMESPACED_KEY,
         ConfigAdapter.INTEGER
