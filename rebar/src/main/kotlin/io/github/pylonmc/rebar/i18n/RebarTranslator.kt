@@ -147,7 +147,7 @@ class RebarTranslator private constructor(private val addon: RebarAddon) : Trans
             val translation = (findTranslations(locale) + findTranslations(this.addon.defaultLanguage))
                 .firstNotNullOfOrNull { it.get(key, ConfigAdapter.STRING) }
                 ?: return null
-            customMiniMessage.deserialize(translation)
+            this.addon.miniMessage.deserialize(translation)
         }
     }
 

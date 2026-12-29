@@ -81,15 +81,11 @@ object RecipeMatchingService {
             return lastRecipe
         }
 
-        for (shapedRecipe in RecipeType.VANILLA_SHAPED) {
-            if (shapedRecipe.matches(input)) {
-                return shapedRecipe
-            }
-        }
-
-        for (shapelessRecipe in RecipeType.VANILLA_SHAPELESS) {
-            if (shapelessRecipe.matches(input)) {
-                return shapelessRecipe
+        for (type in RecipeType.VANILLA_CRAFTING_TYPES) {
+            for (recipe in type) {
+                if (recipe.matches(input)) {
+                    return recipe
+                }
             }
         }
 
@@ -179,15 +175,11 @@ object RecipeMatchingService {
             return lastRecipe
         }
 
-        for (transformRecipe in RecipeType.VANILLA_SMITHING_TRANSFORM) {
-            if (transformRecipe.matches(template, base, addition)) {
-                return transformRecipe
-            }
-        }
-
-        for (trimRecipe in RecipeType.VANILLA_SMITHING_TRIM) {
-            if (trimRecipe.matches(template, base, addition)) {
-                return trimRecipe
+        for (type in RecipeType.VANILLA_SMITHING_TYPES) {
+            for (recipe in type) {
+                if (recipe.matches(template, base, addition)) {
+                    return recipe
+                }
             }
         }
 
