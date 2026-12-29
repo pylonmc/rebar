@@ -1,6 +1,8 @@
 package io.github.pylonmc.rebar.block.interfaces
 
 import io.github.pylonmc.rebar.block.*
+import io.github.pylonmc.rebar.block.ownership.RebarChunkOwnership
+import io.github.pylonmc.rebar.block.ownership.RebarPlayerOwnership
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.entity.EntityStorage
 import io.github.pylonmc.rebar.entity.RebarEntity

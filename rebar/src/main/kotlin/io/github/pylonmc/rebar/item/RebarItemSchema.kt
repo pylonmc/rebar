@@ -2,9 +2,6 @@ package io.github.pylonmc.rebar.item
 
 import io.github.pylonmc.rebar.block.BlockStorage
 import io.github.pylonmc.rebar.block.RebarBlock
-import io.github.pylonmc.rebar.block.RebarBlockProcessingResult
-import io.github.pylonmc.rebar.block.RebarChunkOwnership
-import io.github.pylonmc.rebar.block.RebarPlayerOwnership
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.config.RebarConfig
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
@@ -88,27 +85,7 @@ class RebarItemSchema @JvmOverloads internal constructor(
             return false
         }
 
-        if (!PreRebarBlockPlaceEvent(context.block, blockSchema, context).callEvent()) return false
-
-        val playerCheck = RebarPlayerOwnership.processedPlacing(key, context)
-        if (playerCheck == RebarBlockProcessingResult.DENY) {
-            RebarPlayerOwnership.sendError(context.player!!, key)
-            return false
-        }
-
-        val chunkCheck = RebarChunkOwnership.processedPlacing(key, context)
-        if (chunkCheck == RebarBlockProcessingResult.DENY) {
-            RebarChunkOwnership.sendError(context.player!!, key)
-            return false
-        }
-
-        if (playerCheck == chunkCheck && playerCheck == RebarBlockProcessingResult.ALLOW) {
-            val player = context.player!!
-            RebarPlayerOwnership.getOwnership().add(player.uniqueId, key, context.block.position)
-            RebarChunkOwnership.getOwnership().add(key, context.block.position)
-        }
-
-        return true
+        return PreRebarBlockPlaceEvent(context.block, blockSchema, context).callEvent()
     }
 
     /**

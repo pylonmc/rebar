@@ -1,10 +1,9 @@
-package io.github.pylonmc.rebar.block
+package io.github.pylonmc.rebar.block.ownership
 
 import io.github.pylonmc.rebar.Rebar
+import io.github.pylonmc.rebar.block.RebarBlockProcessingResult
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
-import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.RebarBlockLimits
-import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.util.position.BlockPosition
@@ -17,6 +16,7 @@ import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.persistence.PersistentDataType
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.collections.iterator
 
 class RebarPlayerOwnership {
     private val ownershipMap: MutableMap<UUID, MutableMap<NamespacedKey, MutableList<BlockPosition>>> = ConcurrentHashMap()

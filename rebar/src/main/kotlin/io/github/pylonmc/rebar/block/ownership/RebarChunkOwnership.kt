@@ -1,6 +1,7 @@
-package io.github.pylonmc.rebar.block
+package io.github.pylonmc.rebar.block.ownership
 
 import io.github.pylonmc.rebar.Rebar
+import io.github.pylonmc.rebar.block.RebarBlockProcessingResult
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.config.RebarBlockLimits
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
@@ -16,6 +17,7 @@ import org.bukkit.persistence.PersistentDataAdapterContext
 import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.persistence.PersistentDataType
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.collections.iterator
 
 class RebarChunkOwnership {
 
@@ -134,7 +136,6 @@ class RebarChunkOwnership {
 
             return RebarBlockProcessingResult.DENY
         }
-
 
         fun processRemoval(blockPosition: BlockPosition) {
             val ownership = getOwnership()
