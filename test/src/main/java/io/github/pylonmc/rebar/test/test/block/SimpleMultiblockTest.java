@@ -22,42 +22,43 @@ public class SimpleMultiblockTest extends SyncTest {
 
     @Override
     protected void test() {
-        Chunk chunk = TestUtil.getRandomChunk(false).join();
+        Chunk chunk = TestUtil.getRandomChunkSync(false);
 
         Location multiblockLocation = chunk.getBlock(5, 100, 5).getLocation();
         Location component1Location = multiblockLocation.clone().add(1, 1, 4);
         Location component2Location = multiblockLocation.clone().add(2, -1, 0);
 
-        TestUtil.runSync(() -> BlockStorage.placeBlock(multiblockLocation, TestRebarSimpleMultiblock.KEY)).join();
-        TestUtil.sleepTicks(2).join();
+        BlockStorage.placeBlock(multiblockLocation, TestRebarSimpleMultiblock.KEY);
         assertMultiblockFormed(multiblockLocation, false);
 
-        TestUtil.runSync(() -> BlockStorage.placeBlock(component1Location, TestBlocks.SIMPLE_BLOCK_KEY)).join();
-        TestUtil.sleepTicks(2).join();
+        BlockStorage.placeBlock(component1Location, TestBlocks.SIMPLE_BLOCK_KEY);
+        
         assertMultiblockFormed(multiblockLocation, false);
 
-        TestUtil.runSync(() -> BlockStorage.placeBlock(component2Location, TestBlocks.SIMPLE_BLOCK_KEY)).join();
-        TestUtil.sleepTicks(2).join();
+        BlockStorage.placeBlock(component2Location, TestBlocks.SIMPLE_BLOCK_KEY);
+        
         assertMultiblockFormed(multiblockLocation, true);
 
-        TestUtil.runSync(() -> BlockStorage.breakBlock(component2Location)).join();
-        TestUtil.sleepTicks(2).join();
+        BlockStorage.breakBlock(component2Location);
+        
         assertMultiblockFormed(multiblockLocation, false);
 
-        TestUtil.unloadChunk(chunk).join();
-        TestUtil.loadChunk(chunk).join();
+        chunk.setForceLoaded(false);
+        chunk.unload();
+        chunk.load();
+        chunk.setForceLoaded(true);
 
-        TestUtil.runSync(() -> BlockStorage.placeBlock(component2Location, TestBlocks.SIMPLE_BLOCK_KEY)).join();
-        TestUtil.sleepTicks(2).join();
+        BlockStorage.placeBlock(component2Location, TestBlocks.SIMPLE_BLOCK_KEY);
+        
         assertMultiblockFormed(multiblockLocation, true);
 
-        TestUtil.runSync(() -> {
-            BlockStorage.breakBlock(multiblockLocation);
-            BlockStorage.placeBlock(multiblockLocation, TestRebarSimpleMultiblock.KEY);
-        }).join();
-        TestUtil.sleepTicks(2).join();
+        BlockStorage.breakBlock(multiblockLocation);
+        BlockStorage.placeBlock(multiblockLocation, TestRebarSimpleMultiblock.KEY);
+
+        
         assertMultiblockFormed(multiblockLocation, true);
 
-        TestUtil.unloadChunk(chunk).join();
+        chunk.setForceLoaded(false);
+        chunk.unload();
     }
 }

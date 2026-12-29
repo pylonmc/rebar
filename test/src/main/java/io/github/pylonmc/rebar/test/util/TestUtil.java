@@ -101,26 +101,28 @@ public final class TestUtil {
 
     @CheckReturnValue
     public static @NotNull CompletableFuture<Chunk> getRandomChunk(boolean waitForUnload) {
-        return runAsync(() -> {
-            double max = 10000;
-            int x = (int) random.nextDouble(-max, max);
-            int z = (int) random.nextDouble(-max, max);
-            Chunk chunk = RebarTest.testWorld.getChunkAt(x, z);
+        return runAsync(() -> getRandomChunkSync(waitForUnload));
+    }
 
-            if (waitForUnload) {
-                while (chunk.isLoaded()) {
-                    try {
-                        Thread.sleep(5);
-                    } catch (InterruptedException e) {
-                        throw new RuntimeException(e);
-                    }
+    public static Chunk getRandomChunkSync(boolean waitForUnload) {
+        double max = 10000;
+        int x = (int) random.nextDouble(-max, max);
+        int z = (int) random.nextDouble(-max, max);
+        Chunk chunk = RebarTest.testWorld.getChunkAt(x, z);
+
+        if (waitForUnload) {
+            while (chunk.isLoaded()) {
+                try {
+                    Thread.sleep(5);
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
                 }
-            } else {
-                chunk.setForceLoaded(true);
             }
+        } else {
+            chunk.setForceLoaded(true);
+        }
 
-            return chunk;
-        });
+        return chunk;
     }
 
     @CheckReturnValue
