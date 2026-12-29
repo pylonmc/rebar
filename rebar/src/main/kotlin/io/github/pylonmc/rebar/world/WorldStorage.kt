@@ -43,10 +43,15 @@ class WorldStorage private constructor(val worldId: UUID) {
     }
 
     operator fun <T : Any> get(key: NamespacedKey, type: PersistentDataType<*, T>): T? {
-        lock.read {
-            val data = data.getOrPut(key) { world.persistentDataContainer.get(key, type) to type }.first
-            return type.complexType.cast(data)
+        val dataNullable = lock.read { data[key] }
+
+        val dataValue: Pair<*, PersistentDataType<*, *>> = dataNullable ?: lock.write {
+            val obt = world.persistentDataContainer.get(key, type) to type
+            data[key] = obt
+            obt
         }
+
+        return type.complexType.cast(dataValue)
     }
 
     fun <T : Any> getOrThrow(key: NamespacedKey, type: PersistentDataType<*, T>): T {
