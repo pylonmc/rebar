@@ -36,8 +36,9 @@ waila:
 
 message:
   rebar_block_limit:
-    player_limit: "<red>You cannot place any more Rebar blocks of this kind, the limit is: %limit%"
-    chunk_limit: "<red>Nobody can place any more Rebar blocks of this kind in this chunk, the limit is: %limit%"
+    unknown_block: "Unknown Block"
+    player_limit: "<red>You cannot place any more %block-name%, the limit is: %limit%"
+    chunk_limit: "<red>Nobody can place any more %block-name% in this chunk, the limit is: %limit%"
 
   debug:
     not_a_block: "<red>This is not a Rebar block"

@@ -1,11 +1,10 @@
 package io.github.pylonmc.rebar.block.ownership
 
 import io.github.pylonmc.rebar.Rebar
-import io.github.pylonmc.rebar.block.RebarBlockProcessingResult
-import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.config.RebarBlockLimits
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.i18n.RebarArgument
+import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.util.position.BlockPosition
 import net.kyori.adventure.text.Component
 import org.bukkit.NamespacedKey
@@ -142,7 +141,11 @@ class RebarPlayerOwnership {
             player?.sendMessage(
                 Component.translatable(
                     "rebar.message.rebar_block_limit.player_limit",
-                    RebarArgument.of("limit", playerBlockLimit)
+                    RebarArgument.of("limit", playerBlockLimit),
+                    RebarArgument.of("block-name",
+                        RebarRegistry.BLOCKS[key]?.nameTranslationKey
+                            ?: Component.translatable("rebar.message.rebar_block_limit.unknown_block")
+                    )
                 )
             )
         }

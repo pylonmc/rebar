@@ -1,23 +1,19 @@
 package io.github.pylonmc.rebar.block.ownership
 
 import io.github.pylonmc.rebar.Rebar
-import io.github.pylonmc.rebar.block.RebarBlockProcessingResult
-import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.config.RebarBlockLimits
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.i18n.RebarArgument
+import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.util.position.BlockPosition
 import io.github.pylonmc.rebar.util.position.ChunkPosition
-import io.github.pylonmc.rebar.util.position.position
 import net.kyori.adventure.text.Component
-import org.bukkit.Chunk
 import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
 import org.bukkit.persistence.PersistentDataAdapterContext
 import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.persistence.PersistentDataType
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.collections.iterator
 
 class RebarChunkOwnership {
 
@@ -140,7 +136,11 @@ class RebarChunkOwnership {
             player?.sendMessage(
                 Component.translatable(
                     "rebar.message.rebar_block_limit.chunk_limit",
-                    RebarArgument.of("limit", chunkBlockLimit)
+                    RebarArgument.of("limit", chunkBlockLimit),
+                    RebarArgument.of("block-name",
+                        RebarRegistry.BLOCKS[key]?.nameTranslationKey
+                            ?: Component.translatable("rebar.message.rebar_block_limit.unknown_block")
+                    )
                 )
             )
         }
