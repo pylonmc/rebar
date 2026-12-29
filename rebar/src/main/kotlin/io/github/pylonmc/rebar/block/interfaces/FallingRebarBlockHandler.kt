@@ -149,16 +149,18 @@ interface FallingRebarBlockHandler {
 
                 // checks apply to player owned blocks only, for now at least
                 val key = rebarEntity.blockSchema.key
-                val ownership = RebarPlayerOwnership.getOwnership()
-                val playerCheck = ownership.canPlayerPlace(player, key)
-                val chunkCheck = RebarChunkOwnership.canPlayerPlace(player, key, block.chunk)
+                val playerOwnership = RebarPlayerOwnership.getOwnership()
+                val chunkOwnership = RebarChunkOwnership.getOwnership()
+
+                val playerCheck = playerOwnership.canPlayerPlace(player, key)
+                val chunkCheck = chunkOwnership.canPlayerPlace(player, key, block.chunk)
                 if (!playerCheck || !chunkCheck) {
                     cancelFall(event, entity)
                     return
                 }
 
-                ownership.add(owner, key, block.position)
-                RebarChunkOwnership.add(key, block.chunk)
+                playerOwnership.add(owner, key, block.position)
+                chunkOwnership.add(key, block.position)
             }
 
             val rebarBlock = BlockStorage.loadBlock(
@@ -207,7 +209,7 @@ interface FallingRebarBlockHandler {
 
             if (event.isCancelled) return
 
-            RebarChunkOwnership.remove(rebarBlock.schema.key, block.chunk)
+            RebarChunkOwnership.processRemoval(pos)
             val ownership = RebarPlayerOwnership.getOwnership()
             val owner = ownership.getOwnerOf(pos)
             ownership.remove(pos)

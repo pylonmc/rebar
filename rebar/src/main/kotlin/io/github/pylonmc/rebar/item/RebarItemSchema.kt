@@ -105,7 +105,7 @@ class RebarItemSchema @JvmOverloads internal constructor(
         if (playerCheck == chunkCheck && playerCheck == RebarBlockProcessingResult.ALLOW) {
             val player = context.player!!
             RebarPlayerOwnership.getOwnership().add(player.uniqueId, key, context.block.position)
-            RebarChunkOwnership.add(key, context.block.chunk)
+            RebarChunkOwnership.getOwnership().add(key, context.block.position)
         }
 
         return true
