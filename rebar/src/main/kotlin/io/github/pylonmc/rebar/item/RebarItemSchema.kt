@@ -84,7 +84,6 @@ class RebarItemSchema @JvmOverloads internal constructor(
         if (BlockStorage.isRebarBlock(context.block)) { // special case: you can place on top of replaceable blocks
             return false
         }
-
         return PreRebarBlockPlaceEvent(context.block, blockSchema, context).callEvent()
     }
 
