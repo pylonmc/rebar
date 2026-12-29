@@ -1,5 +1,6 @@
-package io.github.pylonmc.rebar.async
+package io.github.pylonmc.rebar.async.scopes
 
+import io.github.pylonmc.rebar.async.TaskScope
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority

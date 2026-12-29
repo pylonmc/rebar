@@ -2,6 +2,7 @@
 
 package io.github.pylonmc.rebar.async
 
+import io.github.pylonmc.rebar.async.scopes.PluginTaskScope
 import org.bukkit.Bukkit
 import org.bukkit.scheduler.BukkitTask
 import java.util.*
@@ -157,17 +158,6 @@ class TaskExecutor {
 
     fun repeatSync(interval: Long, task: Runnable) = scheduleRepeating(TaskChain.builder().thenRunSync(task).delay(interval).build())
     fun repeatAsync(interval: Long, task: Runnable) = scheduleRepeating(TaskChain.builder().thenRunAsync(task).delay(interval).build())
-
-    class RunningTask<T> private constructor(val executor: TaskExecutor, val id: UUID, val future: CompletableFuture<T>) {
-        fun cancel() {
-            executor.cancelTask(id)
-        }
-
-        companion object {
-            @JvmSynthetic
-            internal fun <T> create(executor: TaskExecutor, id: UUID, future: CompletableFuture<T>) = RunningTask<T>(executor, id, future)
-        }
-    }
 
     private class TaskChainState(val chain: TaskChain<*>, val future: CompletableFuture<Any?>?) {
         val id = UUID.randomUUID()
