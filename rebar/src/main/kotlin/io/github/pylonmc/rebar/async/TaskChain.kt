@@ -26,7 +26,7 @@ class TaskChain<@Suppress("unused") /* used by TaskExecutor.schedule for type sa
         fun <O> thenApplyAsync(function: Function<TaskContext<I>, O>) = thenApply(true, function)
         fun <O> thenApply(async: Boolean, function: Function<TaskContext<I>, O>) = Builder(Task.create(async, 0, function), this)
 
-        private fun buildTaskList(): MutableList<Task<*, *>> {
+        fun build(): TaskChain<I> {
             val tasks = mutableListOf<Task<*, *>>()
             var link: Builder<*>? = this
             while (link != null) {
@@ -35,19 +35,7 @@ class TaskChain<@Suppress("unused") /* used by TaskExecutor.schedule for type sa
             }
             tasks.removeLast() // first task is always a dummy
             tasks.reverse()
-            return tasks
-        }
-
-        fun build() = TaskChain<I>(buildTaskList().asImmutableList())
-
-        fun buildRepeating(): TaskChain<I> {
-            val tasks = buildTaskList()
-            val chain = TaskChain<I>(tasks.asImmutableList())
-            // modify the last task so it reschedules on the appropriate thread
-            val lastTask = tasks.last()
-            tasks[tasks.lastIndex] =
-                Task.create(lastTask.async, lastTask.delay) { context -> lastTask.function.apply(context).also { context.executor.schedule(chain) } }
-            return chain
+            return TaskChain(tasks.asImmutableList())
         }
 
         companion object {

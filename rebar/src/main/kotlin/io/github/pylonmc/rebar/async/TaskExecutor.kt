@@ -70,14 +70,21 @@ class TaskExecutor {
                 val result = (task.function as Function<TaskContext<Any?>, Any?>).apply(TaskContext.create(this, state.id, value))
 
                 if (state.isComplete) {
-                    state.future.complete(result)
-                    states.remove(state)
+                    if (state.future == null) {
+                        // repeating task
+                        state.value.store(Unit)
+                        state.step.store(0)
+                        scheduleNextTask(state)
+                    } else {
+                        state.future.complete(result)
+                        states.remove(state)
+                    }
                 } else {
                     state.value.store(result)
                     scheduleNextTask(state)
                 }
             } catch (_: CancellationException) {
-                state.future.cancel(true)
+                state.future?.cancel(true)
                 states.remove(state)
             } catch (e: Throwable) {
                 states.remove(state)
@@ -133,16 +140,27 @@ class TaskExecutor {
         return RunningTask.create(this, id, future)
     }
 
+    fun scheduleRepeating(chain: TaskChain<*>): RunningTask<Unit> {
+        val id = if (chain.tasks.isEmpty()) {
+            UUID(0, 0)
+        } else {
+            val state = TaskChainState(chain, null)
+            scheduleNextTask(state)
+            state.id
+        }
+        return RunningTask.create(this, id, CompletableFuture.completedFuture(Unit))
+    }
+
     fun runSync(delay: Long, task: Consumer<TaskContext<Unit>>) = schedule(TaskChain.builder().thenDelay(delay).thenRunSync(task).build())
     fun runSync(task: Consumer<TaskContext<Unit>>) = runSync(0, task)
 
     fun runAsync(delay: Long, task: Consumer<TaskContext<Unit>>) = schedule(TaskChain.builder().thenDelay(delay).thenRunAsync(task).build())
     fun runAsync(task: Consumer<TaskContext<Unit>>) = runAsync(0, task)
 
-    fun repeatSync(interval: Long, task: Consumer<TaskContext<Unit>>) = schedule(TaskChain.builder().thenRunSync(task).thenDelay(interval).buildRepeating())
-    fun repeatAsync(interval: Long, task: Consumer<TaskContext<Unit>>) = schedule(TaskChain.builder().thenRunAsync(task).thenDelay(interval).buildRepeating())
+    fun repeatSync(interval: Long, task: Consumer<TaskContext<Unit>>) = scheduleRepeating(TaskChain.builder().thenRunSync(task).thenDelay(interval).build())
+    fun repeatAsync(interval: Long, task: Consumer<TaskContext<Unit>>) = scheduleRepeating(TaskChain.builder().thenRunAsync(task).thenDelay(interval).build())
 
-    private class TaskChainState(val chain: TaskChain<*>, val future: CompletableFuture<Any?>) {
+    private class TaskChainState(val chain: TaskChain<*>, val future: CompletableFuture<Any?>?) {
         val id = UUID.randomUUID()
         val step = AtomicInt(0)
         val value = AtomicReference<Any?>(Unit)
