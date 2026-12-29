@@ -84,6 +84,9 @@ object RebarConfig {
     @JvmField
     val GHOST_BLOCK_TICK_INTERVAL = config.getOrThrow("ghost-block-tick-interval", ConfigAdapter.INTEGER)
 
+    @JvmField
+    val FILE_AUTOSAVE_DURATION = config.getOrThrow("file-autosave-duration", ConfigAdapter.LONG)
+
     object GuideConfig {
 
         @JvmField

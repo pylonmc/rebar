@@ -1,6 +1,7 @@
 package io.github.pylonmc.rebar.file
 
 import io.github.pylonmc.rebar.Rebar
+import io.github.pylonmc.rebar.config.RebarConfig
 import io.github.pylonmc.rebar.nms.NmsAccessor
 import io.papermc.paper.persistence.PersistentDataKey
 import kotlinx.coroutines.Dispatchers
@@ -11,18 +12,11 @@ import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.persistence.PersistentDataType
 import java.nio.file.Path
 import java.time.Duration
-import java.util.NoSuchElementException
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import java.util.function.Supplier
-import kotlin.collections.set
 import kotlin.concurrent.read
 import kotlin.concurrent.write
-import kotlin.io.path.createDirectories
-import kotlin.io.path.createFile
-import kotlin.io.path.exists
-import kotlin.io.path.readBytes
-import kotlin.io.path.writeBytes
+import kotlin.io.path.*
 
 class FileStorage private constructor(val path: Path, private val pdc: PersistentDataContainer) {
 
@@ -33,7 +27,7 @@ class FileStorage private constructor(val path: Path, private val pdc: Persisten
         while (true) {
             // save every 5 min
             saveAll()
-            delay(Duration.ofMinutes(5))
+            delay(Duration.ofSeconds(RebarConfig.FILE_AUTOSAVE_DURATION))
         }
     }
 
