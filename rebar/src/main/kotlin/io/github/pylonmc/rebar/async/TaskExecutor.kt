@@ -10,12 +10,14 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.locks.ReentrantLock
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import java.util.function.Consumer
 import java.util.function.Function
 import java.util.logging.Level
 import kotlin.concurrent.atomics.*
 import kotlin.concurrent.read
+import kotlin.concurrent.withLock
 import kotlin.concurrent.write
 
 class TaskExecutor {
@@ -52,7 +54,7 @@ class TaskExecutor {
     private val states = mutableSetOf<TaskChainState>()
     private val statesLock = ReentrantReadWriteLock()
 
-    private val syncTaskWheel = TimingWheel<Runnable>(20 * 5)
+    private val syncTaskWheel = TimingWheel<Runnable>(20 * 4)
     private var tick = AtomicLong(0)
 
     private var isCancelledAtomic = AtomicBoolean(false)
@@ -205,30 +207,34 @@ class TaskExecutor {
 private class TimingWheel<E>(size: Int) {
 
     private val wheel = Array<MutableList<Entry>>(size) { mutableListOf() }
+    private val locks = Array(16) { ReentrantLock() }
 
-    @Synchronized
     fun getAndRemoveEntriesFor(time: Long): List<E> {
-        val bucket = wheel[wheelIndex(time)]
         val entries = mutableListOf<E>()
-        for (i in bucket.size - 1 downTo 0) {
-            val entry = bucket[i]
-            if (entry.scheduledTime > time) continue
-            entries.add(entry.entry)
-            bucket.removeAt(i)
+        val index = wheelIndex(time)
+        locks[index % locks.size].withLock {
+            val bucket = wheel[index]
+            for (i in bucket.size - 1 downTo 0) {
+                val entry = bucket[i]
+                if (entry.scheduledTime > time) continue
+                entries.add(entry.entry)
+                bucket.removeAt(i)
+            }
         }
         return entries
     }
 
-    @Synchronized
     fun schedule(entry: E, time: Long) {
-        wheel[wheelIndex(time)].add(Entry(entry, time))
+        val index = wheelIndex(time)
+        locks[index % locks.size].withLock { wheel[index].add(Entry(entry, time)) }
     }
 
-    @Synchronized
     fun clear() {
+        locks.forEach { it.lock() }
         for (bucket in wheel) {
             bucket.clear()
         }
+        locks.forEach { it.unlock() }
     }
 
     private fun wheelIndex(time: Long) = (time % wheel.size).toInt()
