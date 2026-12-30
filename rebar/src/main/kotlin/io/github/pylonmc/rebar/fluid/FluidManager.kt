@@ -1,6 +1,7 @@
 package io.github.pylonmc.rebar.fluid
 
 import io.github.pylonmc.rebar.Rebar
+import io.github.pylonmc.rebar.async.RunningTask
 import io.github.pylonmc.rebar.block.BlockStorage
 import io.github.pylonmc.rebar.block.interfaces.FluidRebarBlock
 import io.github.pylonmc.rebar.config.RebarConfig
@@ -8,9 +9,6 @@ import io.github.pylonmc.rebar.event.PreRebarFluidPointConnectEvent
 import io.github.pylonmc.rebar.event.PreRebarFluidPointDisconnectEvent
 import io.github.pylonmc.rebar.event.RebarFluidPointConnectEvent
 import io.github.pylonmc.rebar.event.RebarFluidPointDisconnectEvent
-import io.github.pylonmc.rebar.util.delayTicks
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import java.util.*
 import java.util.function.Predicate
 import kotlin.math.min
@@ -62,7 +60,7 @@ object FluidManager {
     /**
      * Each segment has a corresponding ticker
      */
-    private val tickers: MutableMap<UUID, Job> = mutableMapOf()
+    private val tickers: MutableMap<UUID, RunningTask<*>> = mutableMapOf()
 
     /**
      * Adds the point to its stored segment, creating the segment and starting a ticker for it if it does not exist
@@ -426,11 +424,8 @@ object FluidManager {
     private fun startTicker(segment: UUID) {
         check(segment !in tickers) { "Ticker already active" }
 
-        tickers[segment] = Rebar.scope.launch {
-            while (true) {
-                delayTicks(RebarConfig.FLUID_TICK_INTERVAL.toLong())
-                tick(segment)
-            }
+        tickers[segment] = Rebar.executor.repeatSync(RebarConfig.FLUID_TICK_INTERVAL.toLong()) {
+            tick(segment)
         }
     }
 

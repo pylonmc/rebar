@@ -1,12 +1,9 @@
 package io.github.pylonmc.rebar.block
 
 import com.destroystokyo.paper.event.block.BlockDestroyEvent
-import io.github.pylonmc.rebar.Rebar
-import io.github.pylonmc.rebar.block.interfaces.TickingRebarBlock
 import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.block.interfaces.EntityConstructRebarBlockHandler
-import io.github.pylonmc.rebar.config.RebarConfig
 import io.github.pylonmc.rebar.event.api.MultiListener
 import io.github.pylonmc.rebar.event.api.annotation.MultiHandler
 import io.github.pylonmc.rebar.item.RebarItem
@@ -26,7 +23,6 @@ import org.bukkit.event.block.*
 import org.bukkit.event.entity.EntityExplodeEvent
 import org.bukkit.event.player.PlayerBucketEmptyEvent
 import org.bukkit.event.world.StructureGrowEvent
-import java.util.*
 
 
 /**
@@ -37,7 +33,6 @@ import java.util.*
  * includes vanilla blocks)
  */
 internal object BlockListener : MultiListener {
-    private val blockErrMap: MutableMap<RebarBlock, Int> = WeakHashMap()
 
     @JvmSynthetic
     internal val blockBreakProgressMap: MutableMap<BlockPosition, Float> = HashMap()
@@ -290,19 +285,7 @@ internal object BlockListener : MultiListener {
     }
 
     @JvmSynthetic
-    internal fun BlockListener.logEventHandleErr(event: Event?, e: Exception, block: RebarBlock) {
-        if (event != null) {
-            Rebar.logger.severe("Error when handling block(${block.key}, ${block.block.location}) event handler ${event.javaClass.simpleName}: ${e.localizedMessage}")
-        } else {
-            Rebar.logger.severe("Error when handling block(${block.key}, ${block.block.location}) ticking: ${e.localizedMessage}")
-        }
-        if (RebarConfig.FULL_ERROR_STACK_TRACES) e.printStackTrace()
-        blockErrMap[block] = blockErrMap[block]?.plus(1) ?: 1
-        if (blockErrMap[block]!! > RebarConfig.ALLOWED_BLOCK_ERRORS) {
-            BlockStorage.makePhantom(block)
-            if (block is TickingRebarBlock) {
-                TickingRebarBlock.stopTicking(block)
-            }
-        }
+    internal fun logEventHandleErr(event: Event, e: Exception, block: RebarBlock) {
+        RebarBlock.logBlockErr("event handler ${event.javaClass.simpleName}", e, block)
     }
 }

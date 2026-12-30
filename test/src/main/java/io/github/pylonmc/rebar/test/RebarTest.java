@@ -8,13 +8,14 @@ import io.github.pylonmc.rebar.test.block.TestBlocks;
 import io.github.pylonmc.rebar.test.entity.TestEntities;
 import io.github.pylonmc.rebar.test.fluid.TestFluids;
 import io.github.pylonmc.rebar.test.item.TestItems;
+import io.github.pylonmc.rebar.test.test.async.*;
 import io.github.pylonmc.rebar.test.test.block.*;
 import io.github.pylonmc.rebar.test.test.electricity.*;
 import io.github.pylonmc.rebar.test.test.entity.*;
 import io.github.pylonmc.rebar.test.test.fluid.*;
 import io.github.pylonmc.rebar.test.test.i18n.TranslationFallbackTest;
-import io.github.pylonmc.rebar.test.test.item.RebarItemStackInterfaceTest;
 import io.github.pylonmc.rebar.test.test.item.BrewingStandFuelTest;
+import io.github.pylonmc.rebar.test.test.item.RebarItemStackInterfaceTest;
 import io.github.pylonmc.rebar.test.test.misc.GametestTest;
 import io.github.pylonmc.rebar.test.test.recipe.CraftingTest;
 import io.github.pylonmc.rebar.test.test.recipe.FurnaceTest;
@@ -42,8 +43,6 @@ import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 
-import javax.inject.Inject;
-
 @Slf4j
 public class RebarTest extends JavaPlugin implements RebarAddon, Listener {
     @Accessors(fluent = true)
@@ -70,6 +69,15 @@ public class RebarTest extends JavaPlugin implements RebarAddon, Listener {
 
         tests.add(new GametestTest());
         tests.add(new TranslationFallbackTest());
+
+        tests.add(new TaskChainTest());
+        tests.add(new TaskExecutorSyncTest());
+        tests.add(new TaskExecutorAsyncTest());
+        tests.add(new TaskExecutorErrorTest());
+        tests.add(new TaskExecutorCancelTest());
+        tests.add(new TaskExecutorParentChildTest());
+        tests.add(new TaskExecutorRepeatTest());
+        tests.add(new TaskExecutorTaskCancelByContextTest());
 
         tests.add(new SerializerTestBlockPosition());
         tests.add(new SerializerTestBlockPositionNoWorld());

@@ -1,6 +1,8 @@
 package io.github.pylonmc.rebar.block
 
 import io.github.pylonmc.rebar.Rebar
+import io.github.pylonmc.rebar.async.TaskExecutor
+import io.github.pylonmc.rebar.async.scopes.RebarBlockTaskScope
 import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.block.interfaces.DirectionalRebarBlock
@@ -37,6 +39,7 @@ import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataAdapterContext
 import org.bukkit.persistence.PersistentDataContainer
 import org.jetbrains.annotations.MustBeInvokedByOverriders
+import java.util.*
 import java.util.function.Consumer
 
 /**
@@ -99,6 +102,11 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
 
     val isChunkLoaded: Boolean
         get() = block.isChunkLoaded
+
+    /**
+     * An executor scoped to this block
+     */
+    val executor = TaskExecutor(schema.addon.executor, RebarBlockTaskScope(this))
 
     /**
      * This constructor is called when a *new* block is created in the world.
@@ -453,6 +461,18 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
                 } else {
                     null
                 }
+            }
+        }
+
+        private val blockErrMap: MutableMap<RebarBlock, Int> = WeakHashMap()
+
+        @JvmSynthetic
+        internal fun logBlockErr(occasion: String, e: Throwable, block: RebarBlock) {
+            Rebar.logger.severe("Error when handling block(${block.key}, ${block.block.location}) $occasion: ${e.localizedMessage}")
+            if (RebarConfig.FULL_ERROR_STACK_TRACES) e.printStackTrace()
+            blockErrMap.merge(block, 1, Int::plus)
+            if (blockErrMap[block]!! > RebarConfig.ALLOWED_BLOCK_ERRORS) {
+                BlockStorage.makePhantom(block)
             }
         }
     }

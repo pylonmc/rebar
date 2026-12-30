@@ -1,6 +1,8 @@
 package io.github.pylonmc.rebar.entity
 
 import io.github.pylonmc.rebar.Rebar
+import io.github.pylonmc.rebar.async.TaskExecutor
+import io.github.pylonmc.rebar.async.scopes.EntityTaskScope
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.content.debug.DebugWaxedWeatheredCutCopperStairs
@@ -37,6 +39,11 @@ abstract class RebarEntity<out E: Entity>(val entity: E) : WailaSupplier, Keyed 
     val uuid = entity.uniqueId
 
     override fun getKey() = key
+
+    /**
+     * An executor scoped to this entity
+     */
+    val executor = TaskExecutor(schema.addon.executor, EntityTaskScope(entity))
 
     constructor(key: NamespacedKey, entity: E): this(initialiseRebarEntity<E>(key, entity))
 

@@ -1,5 +1,8 @@
 package io.github.pylonmc.rebar.culling
 
+import io.github.pylonmc.rebar.async.TaskContext
+import io.github.pylonmc.rebar.async.TaskExecutor
+import io.github.pylonmc.rebar.async.scopes.PlayerTaskScope
 import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.block.interfaces.CulledRebarBlock
 import io.github.pylonmc.rebar.block.interfaces.GroupCulledRebarBlock
@@ -14,7 +17,6 @@ import io.github.pylonmc.rebar.culling.BlockCullingEngine.playerCullingConfig
 import io.github.pylonmc.rebar.culling.BlockCullingEngine.syncJobGroupTasks
 import io.github.pylonmc.rebar.culling.BlockCullingEngine.syncJobTasks
 import io.github.pylonmc.rebar.resourcepack.block.BlockTextureEngine.hasCustomBlockTextures
-import io.github.pylonmc.rebar.util.delayTicks
 import io.github.pylonmc.rebar.util.position.BlockPosition
 import org.bukkit.Bukkit
 import org.bukkit.Chunk
@@ -22,17 +24,27 @@ import org.bukkit.block.Block
 import org.bukkit.entity.Player
 import org.bukkit.util.BoundingBox
 import org.bukkit.util.Vector
-import java.util.UUID
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
+import java.util.function.Consumer
 
 class PlayerCullingJob(
+    parentExecutor: TaskExecutor,
     val playerId: UUID,
-    val visible: MutableMap<Long, RebarBlock> = ConcurrentHashMap(),
-    val lightDelegates: MutableMap<Long, MutableSet<RebarBlock>> = ConcurrentHashMap(),
+) : Consumer<TaskContext<Unit>> {
+
+    private val executor = TaskExecutor(parentExecutor, PlayerTaskScope(Bukkit.getPlayer(playerId)!!))
+    val visible: MutableMap<Long, RebarBlock> = ConcurrentHashMap()
+    val lightDelegates: MutableMap<Long, MutableSet<RebarBlock>> = ConcurrentHashMap()
     var tick: Int = 0
-) {
-    suspend fun run() {
+    var stopped = false
+
+    fun start() {
+        executor.runAsync(this)
+    }
+
+    override fun accept(t: TaskContext<Unit>) {
         val player = Bukkit.getPlayer(playerId)
         if (player == null || !BlockCullingEngine.hasCullingJob(playerId)) {
             BlockCullingEngine.stopCullingJob(playerId)
@@ -62,7 +74,9 @@ class PlayerCullingJob(
                     entity.lightDelegatePositions.forEach { lightDelegates.getOrPut(it) { CopyOnWriteArraySet() }.add(block) }
                 }
             }
-            delayTicks(RebarConfig.CullingEngineConfig.DISABLED_UPDATE_INTERVAL.toLong())
+            if (!stopped) {
+                executor.runAsync(RebarConfig.CullingEngineConfig.DISABLED_UPDATE_INTERVAL.toLong(), this)
+            }
             return
         }
 
@@ -213,7 +227,9 @@ class PlayerCullingJob(
             }
         }
 
-        delayTicks(config.updateInterval.toLong())
+        if (!stopped) {
+            executor.runAsync(config.updateInterval.toLong(), this)
+        }
         tick++
     }
 

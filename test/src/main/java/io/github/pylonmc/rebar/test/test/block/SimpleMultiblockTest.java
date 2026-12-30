@@ -58,6 +58,10 @@ public class SimpleMultiblockTest extends AsyncTest {
         TestUtil.sleepTicks(2).join();
         assertMultiblockFormed(multiblockLocation, true);
 
+        TestUtil.runSync(() -> {
+                    BlockStorage.breakBlock(multiblockLocation);
+        }).join();
+
         TestUtil.unloadChunk(chunk).join();
     }
 }

@@ -1,25 +1,27 @@
 package io.github.pylonmc.rebar.test.util;
 
+import com.destroystokyo.paper.util.SneakyThrow;
+import io.github.pylonmc.rebar.async.TaskChain;
 import io.github.pylonmc.rebar.test.RebarTest;
 import io.github.pylonmc.rebar.util.position.ChunkPosition;
-import org.bukkit.Bukkit;
-import org.bukkit.Chunk;
-import org.jetbrains.annotations.CheckReturnValue;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.jetbrains.annotations.CheckReturnValue;
+import org.jetbrains.annotations.NotNull;
 
 
 public final class TestUtil {
 
     private static final Random random = new Random();
 
-    private TestUtil() {}
+    private TestUtil() {
+    }
 
     public static void setTickRate(int tickRate) {
         Bukkit.getServerTickManager().setTickRate(tickRate);
@@ -39,15 +41,18 @@ public final class TestUtil {
 
     @CheckReturnValue
     public static <T> @NotNull CompletableFuture<T> runSync(@NotNull Callable<T> callable, int delayTicks) {
-        CompletableFuture<T> future = new CompletableFuture<>();
-        Bukkit.getScheduler().runTaskLater(RebarTest.instance(), () -> {
-            try {
-                future.complete(callable.call());
-            } catch (Throwable e) {
-                future.completeExceptionally(e);
-            }
-        }, delayTicks);
-        return future;
+        return RebarTest.instance().getExecutor().schedule(TaskChain.builder()
+                .thenDelay(delayTicks)
+                .thenApplySync(_ -> {
+                    try {
+                        return callable.call();
+                    } catch (Exception e) {
+                        SneakyThrow.sneaky(e);
+                        throw new AssertionError();
+                    }
+                })
+                .build()
+        ).getFuture();
     }
 
     @CheckReturnValue
@@ -70,15 +75,17 @@ public final class TestUtil {
 
     @CheckReturnValue
     public static <T> @NotNull CompletableFuture<T> runAsync(@NotNull Callable<T> callable, int delayTicks) {
-        CompletableFuture<T> future = new CompletableFuture<>();
-        Bukkit.getScheduler().runTaskLaterAsynchronously(RebarTest.instance(), () -> {
-            try {
-                future.complete(callable.call());
-            } catch (Throwable e) {
-                future.completeExceptionally(e);
-            }
-        }, delayTicks);
-        return future;
+        return RebarTest.instance().getExecutor().schedule(TaskChain.builder()
+                .thenDelay(delayTicks)
+                .thenApplyAsync(_ -> {
+                    try {
+                        return callable.call();
+                    } catch (Exception e) {
+                        SneakyThrow.sneaky(e);
+                        throw new AssertionError();
+                    }
+                }).build()
+        ).getFuture();
     }
 
     @CheckReturnValue

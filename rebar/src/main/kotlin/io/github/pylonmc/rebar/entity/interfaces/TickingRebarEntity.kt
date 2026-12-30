@@ -1,17 +1,13 @@
 package io.github.pylonmc.rebar.entity.interfaces
 
-import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.RebarConfig
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.entity.EntityListener
 import io.github.pylonmc.rebar.entity.RebarEntity
-import io.github.pylonmc.rebar.entity.RebarEntitySchema
 import io.github.pylonmc.rebar.event.*
-import io.github.pylonmc.rebar.util.delayTicks
 import io.github.pylonmc.rebar.util.rebarKey
-import kotlinx.coroutines.*
 import org.bukkit.Keyed
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
@@ -27,7 +23,6 @@ interface TickingRebarEntity : Keyed {
         get() = tickingEntities.getOrPut(this) { TickingEntityData(
             RebarConfig.DEFAULT_TICK_INTERVAL,
             false,
-            null
         )}
 
     /**
@@ -81,7 +76,6 @@ interface TickingRebarEntity : Keyed {
         data class TickingEntityData(
             var tickInterval: Int,
             var isAsync: Boolean,
-            var job: Job?,
         )
 
         private val tickingEntityKey = rebarKey("ticking_entity_data", RebarSerializers.TICKING_ENTITY_DATA)
@@ -116,7 +110,7 @@ interface TickingRebarEntity : Keyed {
         private fun onUnload(event: RebarEntityUnloadEvent) {
             val entity = event.rebarEntity
             if (entity is TickingRebarEntity) {
-                tickingEntities.remove(entity)?.job?.cancel()
+                tickingEntities.remove(entity)
             }
         }
 
@@ -124,7 +118,7 @@ interface TickingRebarEntity : Keyed {
         private fun onRemove(event: RebarEntityRemoveEvent) {
             val entity = event.rebarEntity
             if (entity is TickingRebarEntity) {
-                tickingEntities.remove(entity)?.job?.cancel()
+                tickingEntities.remove(entity)
             }
         }
 
@@ -135,34 +129,15 @@ interface TickingRebarEntity : Keyed {
         @JvmStatic
         @ApiStatus.Internal
         fun isTicking(entity: RebarEntity<*>?): Boolean {
-            return entity is TickingRebarEntity && tickingEntities[entity]?.job?.isActive == true
+            return entity is TickingRebarEntity && tickingEntities[entity] != null
         }
-
-        @JvmSynthetic
-        internal fun stopTicking(entity: TickingRebarEntity) {
-            tickingEntities[entity]?.job?.cancel()
-        }
-
-        private val dispatchers = mutableMapOf<RebarEntitySchema, CoroutineDispatcher>()
 
         private fun startTicker(tickingEntity: TickingRebarEntity) {
-            val dispatcher = dispatchers.getOrPut((tickingEntity as RebarEntity<*>).schema) {
-                if (tickingEntity.isAsync) Dispatchers.Default
-                else Rebar.mainThreadDispatcher
-            }
-            tickingEntities[tickingEntity]?.job = Rebar.scope.launch(dispatcher) {
-                while (true) {
-                    delayTicks(tickingEntity.tickInterval.toLong())
-                    try {
-                        tickingEntity.tick()
-                    } catch (e: Exception) {
-                        if (e is CancellationException) {
-                            throw e
-                        }
-                        withContext(Rebar.mainThreadDispatcher) {
-                            EntityListener.logTickingErr(e, tickingEntity as RebarEntity<*>)
-                        }
-                    }
+            (tickingEntity as RebarEntity<*>).executor.repeatSync(tickingEntity.tickInterval.toLong()) {
+                try {
+                    tickingEntity.tick()
+                } catch (e: Exception) {
+                    EntityListener.logTickingErr(e, tickingEntity as RebarEntity<*>)
                 }
             }
         }

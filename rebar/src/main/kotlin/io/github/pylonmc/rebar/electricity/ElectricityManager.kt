@@ -5,8 +5,6 @@ import io.github.pylonmc.rebar.config.RebarConfig
 import io.github.pylonmc.rebar.electricity.nodes.ElectricNode
 import io.github.pylonmc.rebar.event.RebarElectricNodeAddEvent
 import io.github.pylonmc.rebar.event.RebarElectricNodeRemoveEvent
-import io.github.pylonmc.rebar.util.delayTicks
-import kotlinx.coroutines.launch
 import java.util.UUID
 import kotlin.collections.ArrayDeque
 
@@ -24,13 +22,10 @@ object ElectricityManager {
     var dontAutoTickNetworks = false
 
     init {
-        Rebar.scope.launch {
-            while (true) {
-                if (!dontAutoTickNetworks) {
-                    @Suppress("DEPRECATION")
-                    tick()
-                }
-                delayTicks(RebarConfig.ELECTRICITY_TICK_INTERVAL.toLong())
+        Rebar.executor.repeatSync(RebarConfig.ELECTRICITY_TICK_INTERVAL.toLong()) {
+            if (!dontAutoTickNetworks) {
+                @Suppress("DEPRECATION")
+                tick()
             }
         }
     }

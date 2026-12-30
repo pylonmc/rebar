@@ -1,6 +1,7 @@
 package io.github.pylonmc.rebar.addon
 
 import io.github.pylonmc.rebar.Rebar
+import io.github.pylonmc.rebar.async.TaskExecutor
 import io.github.pylonmc.rebar.block.BlockStorage
 import io.github.pylonmc.rebar.entity.EntityStorage
 import io.github.pylonmc.rebar.i18n.RebarTranslator.Companion.translator
@@ -69,6 +70,13 @@ interface RebarAddon : Keyed {
             .color(NamedTextColor.BLUE)
 
     /**
+     * Returns a [TaskExecutor] scoped to this plugin
+     */
+    @get:ApiStatus.NonExtendable
+    val executor: TaskExecutor
+        get() = executors.getOrPut(this) { TaskExecutor(javaPlugin) }
+
+    /**
      * If you use something besides the default `<your-addon-key>.addon` translation key for the addon name,
      * set this to true to suppress warnings about the "missing" key.
      */
@@ -100,10 +108,14 @@ interface RebarAddon : Keyed {
 
     @ApiStatus.Internal
     companion object : Listener {
+
+        private val executors = WeakHashMap<RebarAddon, TaskExecutor>()
+
         @EventHandler
         private fun onPluginDisable(event: PluginDisableEvent) {
             val plugin = event.plugin
             if (plugin is RebarAddon) {
+                executors.remove(plugin)?.cancel()
                 BlockStorage.cleanup(plugin)
                 RebarRegistry.BLOCKS.unregisterAllFromAddon(plugin)
                 EntityStorage.cleanup(plugin)

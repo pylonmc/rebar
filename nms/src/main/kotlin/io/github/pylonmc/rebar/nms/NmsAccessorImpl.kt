@@ -4,7 +4,8 @@ import com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent
 import com.mojang.brigadier.StringReader
 import com.mojang.brigadier.exceptions.CommandSyntaxException
 import io.github.pylonmc.rebar.Rebar
-import io.github.pylonmc.rebar.async.PlayerScope
+import io.github.pylonmc.rebar.async.TaskExecutor
+import io.github.pylonmc.rebar.async.scopes.PlayerTaskScope
 import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.entity.packet.BlockTextureEntity
 import io.github.pylonmc.rebar.i18n.PlayerTranslationHandler
@@ -20,8 +21,6 @@ import io.github.pylonmc.rebar.util.position.BlockPosition
 import io.papermc.paper.adventure.PaperAdventure
 import io.papermc.paper.datacomponent.DataComponentType
 import io.papermc.paper.datacomponent.PaperDataComponentType
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import net.minecraft.commands.arguments.EntityArgument
 import net.minecraft.commands.arguments.item.ItemParser
@@ -86,7 +85,6 @@ import java.lang.reflect.Field
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Function
-import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.math.max
 import kotlin.math.min
 import com.mojang.datafixers.util.Pair as NmsPair
@@ -229,7 +227,7 @@ object NmsAccessorImpl : NmsAccessor {
         event.isCancelled = true
         if (postPlaceAction != PostPlaceAction.PLACE_GHOST_RECIPE || displayRecipes.isEmpty()) return
 
-        PlayerScope(EmptyCoroutineContext, event.player).launch(Dispatchers.Default) {
+        TaskExecutor(Rebar.executor, PlayerTaskScope(serverPlayer.bukkitEntity)).runSync {
             val max = displayRecipes.size
             for (i in 0..<max) {
                 serverPlayer.connection.send(
