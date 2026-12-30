@@ -4,6 +4,7 @@ package io.github.pylonmc.rebar.async
 
 import io.github.pylonmc.rebar.async.scopes.PluginTaskScope
 import org.bukkit.Bukkit
+import org.bukkit.plugin.Plugin
 import org.bukkit.scheduler.BukkitTask
 import java.util.*
 import java.util.concurrent.CancellationException
@@ -37,10 +38,10 @@ class TaskExecutor {
         this.asyncExecutor = executor
     }
 
-    constructor(scope: PluginTaskScope) {
+    constructor(plugin: Plugin) {
         this.parent = null
-        this.scope = scope
-        this.ticker = Bukkit.getScheduler().runTaskTimer(scope.plugin, ::tick, 0, 1)
+        this.scope = PluginTaskScope(plugin)
+        this.ticker = Bukkit.getScheduler().runTaskTimer(plugin, ::tick, 0, 1)
     }
 
     @JvmOverloads

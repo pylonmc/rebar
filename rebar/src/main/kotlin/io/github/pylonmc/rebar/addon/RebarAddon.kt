@@ -2,7 +2,6 @@ package io.github.pylonmc.rebar.addon
 
 import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.async.TaskExecutor
-import io.github.pylonmc.rebar.async.scopes.PluginTaskScope
 import io.github.pylonmc.rebar.block.BlockStorage
 import io.github.pylonmc.rebar.entity.EntityStorage
 import io.github.pylonmc.rebar.i18n.RebarTranslator.Companion.translator
@@ -75,7 +74,7 @@ interface RebarAddon : Keyed {
      */
     @get:ApiStatus.NonExtendable
     val executor: TaskExecutor
-        get() = executors.getOrPut(this) { TaskExecutor(PluginTaskScope(javaPlugin)) }
+        get() = executors.getOrPut(this) { TaskExecutor(javaPlugin) }
 
     /**
      * If you use something besides the default `<your-addon-key>.addon` translation key for the addon name,
