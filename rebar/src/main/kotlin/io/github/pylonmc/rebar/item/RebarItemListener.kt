@@ -8,6 +8,7 @@ import io.github.pylonmc.rebar.item.research.Research.Companion.canUse
 import io.github.pylonmc.rebar.util.findRebar
 import io.github.pylonmc.rebar.util.findSimilar
 import io.github.pylonmc.rebar.util.findType
+import io.github.pylonmc.rebar.util.firstEmptyAfter
 import io.papermc.paper.event.player.PlayerPickBlockEvent
 import io.papermc.paper.event.player.PlayerPickEntityEvent
 import org.bukkit.GameMode
@@ -198,13 +199,28 @@ internal object RebarItemListener : Listener {
 
         // Otherwise, we'll just attempt to add a new item and set the source to be that item
         if (player.gameMode == GameMode.CREATIVE) {
-            val emptySlot = player.inventory.firstEmpty()
+            var emptySlot = -1
+            val inventory = player.inventory
+            val heldSlot = inventory.heldItemSlot
+
+            for (offset in 0..8) {
+                val currentIdx = (offset + heldSlot) % 9
+                if (inventory.getItem(currentIdx)?.isEmpty != false) {
+                    emptySlot = currentIdx
+                    break
+                }
+            }
+
+            if (emptySlot == -1) {
+                emptySlot = inventory.firstEmptyAfter(8, false)
+            }
+
             if (emptySlot == -1) {
                 // Inventory full, can't pick the item
                 event.isCancelled = true
                 return
             } else {
-                player.inventory.setItem(emptySlot, blockItem)
+                inventory.setItem(emptySlot, blockItem)
                 event.sourceSlot = emptySlot
                 if (emptySlot <= 8) {
                     event.targetSlot = emptySlot
