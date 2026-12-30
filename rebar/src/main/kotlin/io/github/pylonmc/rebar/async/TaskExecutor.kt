@@ -62,6 +62,10 @@ class TaskExecutor {
     private var isCancelledAtomic = AtomicBoolean(false)
     val isCancelled: Boolean get() = isCancelledAtomic.load()
 
+    private fun checkNotCancelled() {
+        check(!isCancelled) { "Executor is cancelled" }
+    }
+
     private fun tick() {
         if (scope.shouldCancel) {
             cancel()
@@ -157,6 +161,7 @@ class TaskExecutor {
     }
 
     fun <R> schedule(chain: TaskChain<R>): RunningTask<R> {
+        checkNotCancelled()
         val future = CompletableFuture<R>()
 
         @Suppress("UNCHECKED_CAST") // safety guaranteed by the task chain builder
@@ -174,6 +179,7 @@ class TaskExecutor {
     }
 
     fun scheduleRepeating(chain: TaskChain<*>): RunningTask<Nothing> {
+        checkNotCancelled()
         val future: CompletableFuture<Nothing> = CompletableFuture()
         val id = if (chain.tasks.isEmpty()) {
             future.cancel(true)
