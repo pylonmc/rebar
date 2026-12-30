@@ -17,7 +17,8 @@ class PluginTaskScope(val plugin: Plugin) : TaskScope, Listener {
     }
 
     @EventHandler
-    private fun onPluginDisable(@Suppress("UNUSED_PARAMETER") event: PluginDisableEvent) {
+    private fun onPluginDisable(event: PluginDisableEvent) {
+        if (event.plugin != plugin) return
         shouldCancel = true
         PluginDisableEvent.getHandlerList().unregister(this)
     }

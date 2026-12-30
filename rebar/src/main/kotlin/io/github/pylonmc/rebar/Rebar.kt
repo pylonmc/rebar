@@ -3,9 +3,7 @@
 package io.github.pylonmc.rebar
 
 import io.github.pylonmc.rebar.addon.RebarAddon
-import io.github.pylonmc.rebar.async.scopes.ChunkTaskScope
-import io.github.pylonmc.rebar.async.scopes.PlayerTaskScope
-import io.github.pylonmc.rebar.async.scopes.RebarBlockTaskScope
+import io.github.pylonmc.rebar.async.scopes.*
 import io.github.pylonmc.rebar.block.*
 import io.github.pylonmc.rebar.block.interfaces.*
 import io.github.pylonmc.rebar.command.ROOT_COMMAND
@@ -124,6 +122,8 @@ object Rebar : JavaPlugin(), RebarAddon {
         pm.registerEvents(ChunkTaskScope, this)
         pm.registerEvents(RebarBlockTaskScope, this)
         pm.registerEvents(PlayerTaskScope, this)
+        pm.registerEvents(EntityTaskScope, this)
+        pm.registerEvents(WorldTaskScope, this)
 
         pm.registerEvents(EntityStorage, this)
         pm.registerEvents(BlockStorage, this)

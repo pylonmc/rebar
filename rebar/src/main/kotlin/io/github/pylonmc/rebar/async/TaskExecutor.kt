@@ -24,7 +24,8 @@ class TaskExecutor {
 
     private val parent: TaskExecutor?
 
-    private val children = Collections.synchronizedSet(Collections.newSetFromMap<TaskExecutor>(WeakHashMap()))
+    private val children = Collections.newSetFromMap<TaskExecutor>(WeakHashMap())
+    private val childrenLock = ReentrantReadWriteLock()
 
     private val ticker: BukkitTask?
     private var asyncExecutor = Executors.newCachedThreadPool()
@@ -45,7 +46,7 @@ class TaskExecutor {
         this.parent = parent
         this.scope = scope ?: parent.scope
         this.ticker = null
-        parent.children.add(this)
+        parent.childrenLock.write { parent.children.add(this) }
     }
 
     private val states = mutableSetOf<TaskChainState>()
@@ -64,6 +65,9 @@ class TaskExecutor {
         }
         for (runnable in syncTaskWheel.getAndRemoveEntriesFor(tick.fetchAndIncrement())) {
             runnable.run()
+        }
+        for (child in childrenLock.read { children.toList() }) {
+            child.tick()
         }
     }
 
@@ -121,11 +125,16 @@ class TaskExecutor {
         ticker?.cancel()
         asyncExecutor.shutdownNow()
         syncTaskWheel.clear()
-        statesLock.write { states.clear() }
-        for (child in children.toList()) {
+        statesLock.write {
+            for (state in states) {
+                state.future.cancel(true)
+            }
+            states.clear()
+        }
+        for (child in childrenLock.read { children.toList() }) {
             child.cancel()
         }
-        parent?.children?.remove(this)
+        parent?.childrenLock?.write { parent.children.remove(this) }
     }
 
     fun cancelTask(id: UUID) {
@@ -179,8 +188,11 @@ class TaskExecutor {
     fun runAsync(delay: Long, task: Consumer<TaskContext<Unit>>) = schedule(TaskChain.builder().thenDelay(delay).thenRunAsync(task).build())
     fun runAsync(task: Consumer<TaskContext<Unit>>) = runAsync(0, task)
 
-    fun repeatSync(interval: Long, task: Consumer<TaskContext<Unit>>) = scheduleRepeating(TaskChain.builder().thenRunSync(task).thenDelay(interval).build())
-    fun repeatAsync(interval: Long, task: Consumer<TaskContext<Unit>>) = scheduleRepeating(TaskChain.builder().thenRunAsync(task).thenDelay(interval).build())
+    fun repeatSync(interval: Long, task: Consumer<TaskContext<Unit>>) =
+        scheduleRepeating(TaskChain.builder().thenRunSync(task).thenDelay(interval).build())
+
+    fun repeatAsync(interval: Long, task: Consumer<TaskContext<Unit>>) =
+        scheduleRepeating(TaskChain.builder().thenRunAsync(task).thenDelay(interval).build())
 
     private class TaskChainState(val chain: TaskChain<*>, val future: CompletableFuture<Any?>, val isRepeating: Boolean) {
         val id = UUID.randomUUID()
