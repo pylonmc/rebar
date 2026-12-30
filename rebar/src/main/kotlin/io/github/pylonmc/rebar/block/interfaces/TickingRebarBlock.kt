@@ -1,21 +1,13 @@
 package io.github.pylonmc.rebar.block.interfaces
 
-import io.github.pylonmc.rebar.Rebar
-import io.github.pylonmc.rebar.async.ChunkScope
-import io.github.pylonmc.rebar.block.BlockListener
-import io.github.pylonmc.rebar.block.BlockListener.logEventHandleErr
+import io.github.pylonmc.rebar.async.TaskChain
 import io.github.pylonmc.rebar.block.RebarBlock
-import io.github.pylonmc.rebar.block.RebarBlockSchema
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.RebarConfig
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.event.*
-import io.github.pylonmc.rebar.util.createChildContext
-import io.github.pylonmc.rebar.util.delayTicks
-import io.github.pylonmc.rebar.util.position.position
 import io.github.pylonmc.rebar.util.rebarKey
-import kotlinx.coroutines.*
 import org.bukkit.Keyed
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -45,8 +37,7 @@ interface TickingRebarBlock : Keyed {
         get() = tickingBlocks.getOrPut(this) {
             TickingBlockData(
                 RebarConfig.DEFAULT_TICK_INTERVAL,
-                false,
-                null
+                false
             )
         }
 
@@ -114,7 +105,6 @@ interface TickingRebarBlock : Keyed {
         internal data class TickingBlockData(
             var tickInterval: Int,
             var isAsync: Boolean,
-            var job: Job?,
         )
 
         private val tickingBlockKey = rebarKey("ticking_block_data", RebarSerializers.TICKING_BLOCK_DATA)
@@ -141,7 +131,7 @@ interface TickingRebarBlock : Keyed {
         private fun onUnload(event: RebarBlockUnloadEvent) {
             val block = event.rebarBlock
             if (block is TickingRebarBlock) {
-                tickingBlocks.remove(block)?.job?.cancel()
+                tickingBlocks.remove(block)
             }
         }
 
@@ -149,7 +139,7 @@ interface TickingRebarBlock : Keyed {
         private fun onBreak(event: RebarBlockBreakEvent) {
             val block = event.rebarBlock
             if (block is TickingRebarBlock) {
-                tickingBlocks.remove(block)?.job?.cancel()
+                tickingBlocks.remove(block)
             }
         }
 
@@ -176,30 +166,13 @@ interface TickingRebarBlock : Keyed {
         @JvmStatic
         @ApiStatus.Internal
         fun isTicking(block: RebarBlock?): Boolean {
-            return block is TickingRebarBlock && tickingBlocks[block]?.job?.isActive == true
+            return block is TickingRebarBlock && tickingBlocks[block] != null
         }
-
-        @JvmSynthetic
-        internal fun stopTicking(block: TickingRebarBlock) {
-            tickingBlocks[block]?.job?.cancel()
-        }
-
-        private val dispatchers = mutableMapOf<RebarBlockSchema, CoroutineDispatcher>()
 
         private fun startTicker(tickingBlock: TickingRebarBlock) {
-            if (tickingBlock.tickingData.job != null) {
-                tickingBlock.tickingData.job!!.cancel()
-            }
-
             val rebarBlock = tickingBlock as RebarBlock
-            val dispatcher = dispatchers.getOrPut(rebarBlock.schema) {
-                if (tickingBlock.isAsync) Dispatchers.Default
-                else Rebar.mainThreadDispatcher
-            }
-            val scope = ChunkScope(Rebar.scope.coroutineContext.createChildContext(), rebarBlock.block.chunk.position)
-            tickingBlock.tickingData.job = scope.launch(dispatcher) {
-                while (true) {
-                    delayTicks(tickingBlock.tickInterval.toLong())
+            val task = TaskChain.builder()
+                .thenRun(tickingBlock.isAsync) {
                     try {
                         tickingBlock.tick()
                     } catch (e: Exception) {

@@ -4,6 +4,7 @@ import com.destroystokyo.paper.event.block.BlockDestroyEvent
 import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
 import io.github.pylonmc.rebar.Rebar
+import io.github.pylonmc.rebar.async.TaskExecutor
 import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.block.interfaces.CulledRebarBlock
 import io.github.pylonmc.rebar.block.interfaces.GroupCulledRebarBlock
@@ -13,17 +14,12 @@ import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.nms.NmsAccessor
 import io.github.pylonmc.rebar.util.Octree
 import io.github.pylonmc.rebar.util.Octree.Companion.getOctreeBounds
-import io.github.pylonmc.rebar.util.delayTicks
 import io.github.pylonmc.rebar.util.getOrSupply
 import io.github.pylonmc.rebar.util.pdc
 import io.github.pylonmc.rebar.util.position.BlockPosition
 import io.github.pylonmc.rebar.util.rebarKey
 import io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent
 import io.papermc.paper.event.world.border.WorldBorderCenterChangeEvent
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import org.bukkit.Bukkit
 import org.bukkit.World
 import org.bukkit.block.Block
@@ -45,7 +41,7 @@ import org.bukkit.util.BoundingBox
 import org.jetbrains.annotations.ApiStatus
 import java.lang.invoke.MethodHandles
 import java.time.Duration
-import java.util.UUID
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.collections.Map.Entry
 import kotlin.math.ceil
@@ -68,22 +64,23 @@ object BlockCullingEngine : Listener {
     val blockTextureOctrees = ConcurrentHashMap<UUID, Octree<RebarBlock>>()
     internal val culledBlockOctrees = ConcurrentHashMap<UUID, Octree<RebarBlock>>()
 
-    private val jobs = ConcurrentHashMap<UUID, Pair<PlayerCullingJob, Job>>()
+    private val jobs = ConcurrentHashMap<UUID, PlayerCullingJob>()
     internal val syncJobTasks = ConcurrentHashMap<UUID, MutableMap<CulledRebarBlock, Boolean>>()
     internal val syncJobGroupTasks = ConcurrentHashMap<UUID, MutableMap<GroupCulledRebarBlock, MutableMap<GroupCulledRebarBlock.CullingGroup, Boolean>>>()
 
-    /**
-     * Periodically invalidates a share of the occluding cache, to ensure stale data isn't perpetuated.
-     * Every [RebarConfig.CullingEngineConfig.OCCLUDING_CACHE_INVALIDATE_INTERVAL] ticks, it will invalidate [RebarConfig.CullingEngineConfig.OCCLUDING_CACHE_INVALIDATE_SHARE]
-     * percent of the cache, starting with the oldest entries.
-     *
-     * Normally, blocks occluding state is cached the first time its requested, and is only updated when placed or broken.
-     * If a block changes its occluding state in any other way the cache will no longer be accurate. This job corrects that.
-     */
+    private val cullingExecutor = TaskExecutor(Rebar.executor)
+
     @JvmSynthetic
-    internal val invalidateOccludingCacheJob = Rebar.scope.launch(start = CoroutineStart.LAZY) {
-        while (true) {
-            delayTicks(RebarConfig.CullingEngineConfig.OCCLUDING_CACHE_INVALIDATE_INTERVAL.toLong())
+    internal fun startCullingJobs() {
+        /*
+         * Periodically invalidates a share of the occluding cache, to ensure stale data isn't perpetuated.
+         * Every [RebarConfig.CullingEngineConfig.OCCLUDING_CACHE_INVALIDATE_INTERVAL] ticks, it will invalidate [RebarConfig.CullingEngineConfig.OCCLUDING_CACHE_INVALIDATE_SHARE]
+         * percent of the cache, starting with the oldest entries.
+         *
+         * Normally, blocks occluding state is cached the first time its requested, and is only updated when placed or broken.
+         * If a block changes its occluding state in any other way the cache will no longer be accurate. This job corrects that.
+         */
+        cullingExecutor.repeatSync(RebarConfig.CullingEngineConfig.OCCLUDING_CACHE_INVALIDATE_INTERVAL.toLong()) {
             val now = System.currentTimeMillis()
             for ((worldId, chunkMap) in occludingCache) {
                 var invalidated = 0
@@ -105,14 +102,9 @@ object BlockCullingEngine : Listener {
                 }
             }
         }
-    }
 
-    @JvmSynthetic
-    internal val syncCullingJob = Rebar.scope.launch(start = CoroutineStart.LAZY) {
         var tick = 0
-        while (true) {
-            delayTicks(RebarConfig.CullingEngineConfig.SYNC_APPLY_INTERVAL.toLong())
-
+        cullingExecutor.repeatSync(RebarConfig.CullingEngineConfig.SYNC_APPLY_INTERVAL.toLong()) {
             for ((uuid, tasks) in syncJobTasks) {
                 val player = Bukkit.getPlayer(uuid) ?: continue
                 for ((block, shouldShow) in tasks) {
@@ -232,23 +224,20 @@ object BlockCullingEngine : Listener {
         val playerId = player.uniqueId
         if (!RebarConfig.CullingEngineConfig.ENABLED || jobs.containsKey(playerId) || !player.isValid) return
 
-        val job = PlayerCullingJob(playerId)
-        jobs[playerId] = job to Rebar.scope.launch(Dispatchers.Default) {
-            while (true) {
-                job.run()
-            }
-        }
+        val job = PlayerCullingJob(cullingExecutor, playerId)
+        job.start()
+        jobs[playerId] = job
     }
 
     @JvmSynthetic
     internal fun hasCullingJob(playerId: UUID): Boolean = jobs.containsKey(playerId)
 
     @JvmSynthetic @ApiStatus.Internal
-    fun getCullingJob(playerId: UUID): PlayerCullingJob? = jobs[playerId]?.first
+    fun getCullingJob(playerId: UUID): PlayerCullingJob? = jobs[playerId]
 
     @JvmSynthetic
     internal fun stopCullingJob(playerId: UUID) {
-        jobs.remove(playerId)?.second?.cancel()
+        jobs.remove(playerId)?.stopped = true
         blockTextureOctrees.values.forEach { it.allEntries().forEach { b -> b.blockTextureEntity?.removeViewer(playerId) } }
     }
 

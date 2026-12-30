@@ -3,8 +3,9 @@
 package io.github.pylonmc.rebar
 
 import io.github.pylonmc.rebar.addon.RebarAddon
-import io.github.pylonmc.rebar.async.ChunkTaskScope
-import io.github.pylonmc.rebar.async.RebarBlockTaskScope
+import io.github.pylonmc.rebar.async.scopes.ChunkTaskScope
+import io.github.pylonmc.rebar.async.scopes.PlayerTaskScope
+import io.github.pylonmc.rebar.async.scopes.RebarBlockTaskScope
 import io.github.pylonmc.rebar.block.*
 import io.github.pylonmc.rebar.block.interfaces.*
 import io.github.pylonmc.rebar.command.ROOT_COMMAND
@@ -47,7 +48,6 @@ import io.github.pylonmc.rebar.registry.tag.AppendableTag
 import io.github.pylonmc.rebar.registry.tag.RebarBlockTag
 import io.github.pylonmc.rebar.registry.tag.RebarFluidTag
 import io.github.pylonmc.rebar.registry.tag.RebarItemTag
-import io.github.pylonmc.rebar.util.delayTicks
 import io.github.pylonmc.rebar.util.gui.unit.UnitFormat
 import io.github.pylonmc.rebar.util.mergeResource
 import io.github.pylonmc.rebar.waila.Waila
@@ -123,6 +123,7 @@ object Rebar : JavaPlugin(), RebarAddon {
 
         pm.registerEvents(ChunkTaskScope, this)
         pm.registerEvents(RebarBlockTaskScope, this)
+        pm.registerEvents(PlayerTaskScope, this)
 
         pm.registerEvents(EntityStorage, this)
         pm.registerEvents(BlockStorage, this)
@@ -279,8 +280,7 @@ object Rebar : JavaPlugin(), RebarAddon {
 
         if (RebarConfig.BlockTextureConfig.ENABLED) {
             pm.registerEvents(BlockCullingEngine, this)
-            BlockCullingEngine.invalidateOccludingCacheJob.start()
-            BlockCullingEngine.syncCullingJob.start()
+            BlockCullingEngine.startCullingJobs()
         }
 
         Bukkit.getScheduler().runTaskTimer(

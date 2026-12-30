@@ -1,6 +1,8 @@
 package io.github.pylonmc.rebar.entity.interfaces
 
 import io.github.pylonmc.rebar.Rebar
+import io.github.pylonmc.rebar.async.TaskExecutor
+import io.github.pylonmc.rebar.async.scopes.WorldTaskScope
 import io.github.pylonmc.rebar.entity.display.transform.TransformUtil.toMatrix
 import io.github.pylonmc.rebar.event.RebarEntityAddEvent
 import io.github.pylonmc.rebar.event.RebarEntityRemoveEvent
@@ -9,9 +11,6 @@ import io.github.pylonmc.rebar.util.BinaryBvhTree
 import io.github.pylonmc.rebar.util.PlayerTarget
 import io.github.pylonmc.rebar.util.ReadWriteLockableReference
 import io.github.pylonmc.rebar.util.getTargetIncludingInteractableDisplays
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.bukkit.Location
 import org.bukkit.World
 import org.bukkit.entity.ItemDisplay
@@ -26,10 +25,7 @@ import org.jetbrains.annotations.ApiStatus
 import org.joml.Matrix4d
 import org.joml.Matrix4dc
 import org.joml.Vector3dc
-import java.lang.ref.WeakReference
 import java.util.*
-import java.util.concurrent.ThreadLocalRandom
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Implemented by item displays that wish to listen for player interactions. Normally, display entities cannot
@@ -141,22 +137,16 @@ interface InteractableRebarItemDisplay : BinaryBvhTree.Element {
             trees[event.world] = tree
 
             // occasionally rebuild trees that have been modified a lot in order to improve performance
-            val world = WeakReference(event.world)
-            Rebar.scope.launch(Dispatchers.IO) {
-                delay(ThreadLocalRandom.current().nextInt(1, 10).seconds)
-                while (true) {
-                    delay(10.seconds)
-                    if (world.get() == null) break
-                    val mutations = tree.read { it.mutationsSinceCreation }
-                    if (mutations < 64) continue
+            TaskExecutor(Rebar.executor, WorldTaskScope(event.world)).runAsync(10 * 20) {
+                val mutations = tree.read { it.mutationsSinceCreation }
+                if (mutations < 64) return@runAsync
 
-                    val elements = tree.read { it.toList() }
-                    val newTree = BinaryBvhTree.buildFromElements(elements)
+                val elements = tree.read { it.toList() }
+                val newTree = BinaryBvhTree.buildFromElements(elements)
 
-                    tree.write {
-                        if (tree.get().mutationsSinceCreation != mutations) continue // tree has been modified while rebuilding, try again next loop
-                        tree.set(newTree)
-                    }
+                tree.write {
+                    if (tree.get().mutationsSinceCreation != mutations) return@runAsync // tree has been modified while rebuilding, try again next loop
+                    tree.set(newTree)
                 }
             }
         }

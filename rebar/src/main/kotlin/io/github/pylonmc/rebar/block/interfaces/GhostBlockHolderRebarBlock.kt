@@ -1,6 +1,7 @@
 package io.github.pylonmc.rebar.block.interfaces
 
-import io.github.pylonmc.rebar.Rebar
+import io.github.pylonmc.rebar.async.TaskExecutor
+import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.config.RebarConfig
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.entity.EntityStorage
@@ -19,7 +20,6 @@ import io.github.pylonmc.rebar.nms.NmsAccessor
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.util.*
 import io.github.pylonmc.rebar.waila.WailaDisplay
-import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import org.bukkit.Color
 import org.bukkit.GameMode
@@ -414,21 +414,19 @@ interface GhostBlockHolderRebarBlock : EntityHolderRebarBlock {
             return
         }
 
+        val executor = TaskExecutor((this as RebarBlock).executor)
         var i = 0
-        Rebar.scope.launch(Rebar.mainThreadDispatcher) {
-            while (true) {
-                if (vanillaGhostBlock != null && !vanillaGhostBlock.entity.isValid
-                    || rebarGhostBlock != null && !rebarGhostBlock.entity.isValid
-                ) {
-                    break
-                }
-
-                updateTasks[i].run()
-                i++
-                i %= updateTasks.size
-
-                delayTicks(RebarConfig.GHOST_BLOCK_TICK_INTERVAL.toLong())
+        executor.runSync(RebarConfig.GHOST_BLOCK_TICK_INTERVAL.toLong()) {
+            if (vanillaGhostBlock != null && !vanillaGhostBlock.entity.isValid
+                || rebarGhostBlock != null && !rebarGhostBlock.entity.isValid
+            ) {
+                executor.cancel()
+                return@runSync
             }
+
+            updateTasks[i].run()
+            i++
+            i %= updateTasks.size
         }
     }
 

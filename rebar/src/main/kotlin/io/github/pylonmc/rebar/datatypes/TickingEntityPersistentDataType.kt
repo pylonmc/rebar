@@ -21,7 +21,7 @@ internal object TickingEntityPersistentDataType : PersistentDataType<PersistentD
     ): TickingRebarEntity.Companion.TickingEntityData {
         val tickInterval = primitive.get(tickIntervalKey)!!
         val isAsync = primitive.get(isAsyncKey)!!
-        return TickingRebarEntity.Companion.TickingEntityData(tickInterval, isAsync, null)
+        return TickingRebarEntity.Companion.TickingEntityData(tickInterval, isAsync)
     }
 
     override fun toPrimitive(

@@ -25,8 +25,6 @@ import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.persistence.PersistentDataContainerView
 import io.papermc.paper.persistence.PersistentDataKey
 import io.papermc.paper.registry.keys.tags.BlockTypeTagKeys
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TranslatableComponent
 import net.kyori.adventure.text.TranslationArgumentLike
@@ -63,7 +61,6 @@ import java.lang.invoke.MethodHandle
 import java.lang.invoke.MethodHandles
 import java.util.*
 import java.util.function.Consumer
-import kotlin.coroutines.CoroutineContext
 import kotlin.math.*
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
@@ -767,15 +764,6 @@ fun getBlockBreakTicks(tool: ItemStack, block: Block) = round(100 * block.type.g
 fun Entity.scheduleRemove() = Bukkit.getScheduler().runTask(Rebar, this::remove)
 
 fun Block.getRelative(vector: Vector3i) = this.getRelative(vector.x, vector.y, vector.z)
-
-@JvmSynthetic
-suspend fun delayTicks(ticks: Long) = delay(ticks * 50)
-
-/**
- * Creates a [CoroutineContext] for a child coroutine, with a [Job] that is a child of the current context's [Job]
- */
-@JvmSynthetic
-fun CoroutineContext.createChildContext(): CoroutineContext = this + Job(this[Job])
 
 /**
  * @return Whether the entity has at least one tracking player, a tracking player is just a player who has & is receiving packets for the entity.

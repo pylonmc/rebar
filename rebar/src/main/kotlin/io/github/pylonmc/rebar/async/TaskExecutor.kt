@@ -140,7 +140,7 @@ class TaskExecutor {
         return RunningTask.create(this, id, future)
     }
 
-    fun scheduleRepeating(chain: TaskChain<*>): RunningTask<Unit> {
+    fun scheduleRepeating(chain: TaskChain<*>): RunningTask<Nothing> {
         val id = if (chain.tasks.isEmpty()) {
             UUID(0, 0)
         } else {
@@ -148,7 +148,7 @@ class TaskExecutor {
             scheduleNextTask(state)
             state.id
         }
-        return RunningTask.create(this, id, CompletableFuture.completedFuture(Unit))
+        return RunningTask.create(this, id, CompletableFuture())
     }
 
     fun runSync(delay: Long, task: Consumer<TaskContext<Unit>>) = schedule(TaskChain.builder().thenDelay(delay).thenRunSync(task).build())

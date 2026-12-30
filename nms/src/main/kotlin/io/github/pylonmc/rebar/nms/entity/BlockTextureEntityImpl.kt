@@ -10,10 +10,8 @@ import io.github.pylonmc.rebar.entity.packet.BlockTextureEntity.Companion.MAX_SC
 import io.github.pylonmc.rebar.entity.packet.BlockTextureEntity.Companion.SCALE_DISTANCE_INCREASE
 import io.github.pylonmc.rebar.entity.packet.BlockTextureEntity.Companion.SCALE_DISTANCE_THRESHOLD
 import io.github.pylonmc.rebar.util.IMMEDIATE_FACES
-import io.github.pylonmc.rebar.util.delayTicks
 import io.github.pylonmc.rebar.util.isChunkLoaded
 import io.github.pylonmc.rebar.util.position.BlockPosition
-import kotlinx.coroutines.launch
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.*
 import net.minecraft.network.syncher.EntityDataAccessor
@@ -44,7 +42,6 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CopyOnWriteArraySet
 import kotlin.math.abs
 import kotlin.math.min
@@ -431,11 +428,9 @@ class BlockTextureEntityImpl : BlockTextureEntity, SyncedDataHolder {
             EntityDataAccess.DISPLAY_DATA_TRANSFORMATION_INTERPOLATION_DURATION_ID
         )
 
-        @JvmSynthetic
-        internal val tickJob = Rebar.scope.launch {
-            while (true) {
-                // TODO: Consider making this configurable & async, the delay is the delay between making a change to the entity & it being reflected to the clients
-                delayTicks(1)
+        init {
+            // TODO: Consider making this configurable & async, the delay is the delay between making a change to the entity & it being reflected to the clients
+            Rebar.executor.repeatSync(1) {
                 for (blockTextureOctree in BlockCullingEngine.blockTextureOctrees.values) {
                     for (block in blockTextureOctree) {
                         val entity = block.blockTextureEntity as? BlockTextureEntityImpl ?: continue

@@ -45,8 +45,6 @@ import io.papermc.paper.command.brigadier.argument.resolvers.RotationResolver
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.EntitySelectorArgumentResolver
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver
 import io.papermc.paper.math.FinePosition
-import kotlinx.coroutines.future.await
-import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.ComponentLike
 import net.kyori.adventure.text.JoinConfiguration
@@ -283,8 +281,7 @@ private val gametest = buildCommand("gametest") {
                     RebarArgument.of("test", test.key.toString()),
                     RebarArgument.of("location", position.toString())
                 )
-                Rebar.scope.launch {
-                    val result = test.launch(position).await()
+                test.launch(position).thenAccept { result ->
                     if (result != null) {
                         player.sendFeedback(
                             "gametest.failed",

@@ -1,10 +1,10 @@
 package io.github.pylonmc.rebar.world
 
 import io.github.pylonmc.rebar.Rebar
+import io.github.pylonmc.rebar.async.TaskExecutor
+import io.github.pylonmc.rebar.async.scopes.WorldTaskScope
 import io.github.pylonmc.rebar.config.RebarConfig
 import io.papermc.paper.persistence.PersistentDataKey
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
 import org.bukkit.World
@@ -16,7 +16,6 @@ import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.persistence.PersistentDataType
 import java.util.*
 import java.util.function.Supplier
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Provides a wrapper around a [World]'s [PersistentDataContainer] that caches values in memory and periodically saves
@@ -30,9 +29,8 @@ class WorldStorage private constructor(val worldId: UUID) {
     private val data = mutableMapOf<NamespacedKey, Pair<*, PersistentDataType<*, *>>>()
     private val dirtyData = mutableSetOf<NamespacedKey>()
 
-    private val saveJob = Rebar.scope.launch {
-        while (true) {
-            delay(RebarConfig.WORLD_DATA_AUTOSAVE_INTERVAL_SECONDS.seconds)
+    init {
+        TaskExecutor(Rebar.executor, WorldTaskScope(world)).repeatSync(RebarConfig.WORLD_DATA_AUTOSAVE_INTERVAL_SECONDS * 20) {
             saveAll()
         }
     }
@@ -116,7 +114,6 @@ class WorldStorage private constructor(val worldId: UUID) {
         @EventHandler(priority = EventPriority.MONITOR)
         private fun onWorldUnload(event: WorldUnloadEvent) {
             val storage = storages.remove(event.world.uid) ?: return
-            storage.saveJob.cancel()
             storage.saveAll()
         }
 

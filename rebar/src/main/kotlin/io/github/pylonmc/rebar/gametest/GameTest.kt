@@ -1,10 +1,8 @@
 package io.github.pylonmc.rebar.gametest
 
 import io.github.pylonmc.rebar.Rebar
-import io.github.pylonmc.rebar.util.delayTicks
+import io.github.pylonmc.rebar.async.TaskChain
 import io.github.pylonmc.rebar.util.position.BlockPosition
-import kotlinx.coroutines.future.future
-import kotlinx.coroutines.launch
 import org.bukkit.*
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
@@ -58,10 +56,7 @@ class GameTest(
      * Runs [runnable] on the main thread after waiting for the specified number of [ticks]
      */
     fun withDelay(ticks: Long, runnable: Runnable) {
-        Rebar.scope.launch {
-            delayTicks(ticks)
-            runnable.run()
-        }
+        Rebar.executor.runSync(ticks) { runnable.run() }
     }
 
     /**
@@ -108,7 +103,7 @@ class GameTest(
             return Rebar.executor.schedule(
                 TaskChain.builder()
                     .thenDelay(delay)
-                    .thenSupplySync {
+                    .thenApplySync {
                         val ticksAtStart = Bukkit.getCurrentTick()
                         Bukkit.getServerTickManager().apply {
                             if (gameTest.config.tickSprint) {
@@ -119,29 +114,35 @@ class GameTest(
                         }
                         ticksAtStart
                     }
-                    .thenApplyAsync { ticksAtStart ->
+                    .thenApplyAsync { context ->
+                        val ticksAtStart = context.value
                         var result: GameTestFailException? = null
-                        try {
-                            while (true) {
+                        context.executor.repeatSync(1) { context ->
+                            try {
                                 val currentTick = Bukkit.getCurrentTick()
                                 if (currentTick - ticksAtStart >= gameTest.config.timeoutTicks) {
                                     result = GameTestFailException(gameTest, "Test timed out")
-                                    break
+                                    context.cancelThisTask()
+                                    return@repeatSync
                                 }
                                 if (gameTest.successCondition()) {
                                     result = null
-                                    break
+                                    context.cancelThisTask()
+                                    return@repeatSync
                                 }
-                                delayTicks(1)
+                            } catch (e: GameTestFailException) {
+                                result = e
+                                context.cancelThisTask()
+                                return@repeatSync
+                            } catch (e: Throwable) {
+                                result = GameTestFailException(gameTest, "An exception occurred", e)
+                                context.cancelThisTask()
+                                return@repeatSync
                             }
-                        } catch (e: GameTestFailException) {
-                            result = e
-                        } catch (e: Throwable) {
-                            result = GameTestFailException(gameTest, "An exception occurred", e)
-                        }
+                        }.join()
                         result
                     }
-                    .thenApplySync { result ->
+                    .thenApplySync { context ->
                         Bukkit.getServerTickManager().apply {
                             if (gameTest.config.tickSprint) {
                                 stopSprinting()
@@ -165,11 +166,9 @@ class GameTest(
                         for (chunk in chunks) {
                             chunk.isForceLoaded = false
                         }
-                        result
+                        context.value
                     }
                     .build()).future
-            }
         }
-
     }
 }

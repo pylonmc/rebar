@@ -3,6 +3,8 @@ package io.github.pylonmc.rebar.block
 
 import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.addon.RebarAddon
+import io.github.pylonmc.rebar.async.TaskExecutor
+import io.github.pylonmc.rebar.async.scopes.ChunkTaskScope
 import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.block.interfaces.BlockBreakRebarBlockHandler
@@ -11,7 +13,6 @@ import io.github.pylonmc.rebar.culling.BlockCullingEngine
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.event.*
 import io.github.pylonmc.rebar.registry.RebarRegistry
-import io.github.pylonmc.rebar.util.delayTicks
 import io.github.pylonmc.rebar.util.isChunkLoaded
 import io.github.pylonmc.rebar.util.isFromAddon
 import io.github.pylonmc.rebar.util.position.BlockPosition
@@ -19,9 +20,6 @@ import io.github.pylonmc.rebar.util.position.ChunkPosition
 import io.github.pylonmc.rebar.util.position.chunkPosition
 import io.github.pylonmc.rebar.util.position.position
 import io.github.pylonmc.rebar.util.rebarKey
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.bukkit.*
 import org.bukkit.block.Block
 import org.bukkit.entity.Item
@@ -34,7 +32,6 @@ import org.bukkit.persistence.PersistentDataContainer
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantReadWriteLock
-import kotlin.random.Random
 
 /**
  * Welcome to the circus!
@@ -78,7 +75,7 @@ object BlockStorage : Listener {
 
     private val blocksBySchema: MutableMap<RebarBlockSchema, MutableList<RebarBlock>> = ConcurrentHashMap()
 
-    private val chunkAutosaveTasks: MutableMap<ChunkPosition, Job> = ConcurrentHashMap()
+    private val chunkExecutors: MutableMap<ChunkPosition, TaskExecutor> = ConcurrentHashMap()
 
     @JvmStatic
     val loadedBlockPositions: Set<BlockPosition>
@@ -624,25 +621,20 @@ object BlockStorage : Listener {
         val chunkBlocks = load(event.world, event.chunk)
 
         lockBlockWrite {
-            blocksByChunk[event.chunk.position] = chunkBlocks.toMutableList()
+            val chunkPos = event.chunk.position
+            blocksByChunk[chunkPos] = chunkBlocks.toMutableList()
             for (block in chunkBlocks) {
                 blocks[block.block.position] = block
                 blocksBySchema.computeIfAbsent(block.schema) { mutableListOf() }.add(block)
             }
 
             // autosaving
-            chunkAutosaveTasks[event.chunk.position] = Rebar.scope.launch {
-
-                // Wait a random delay before starting, this is to help smooth out lag from saving
-                delay(Random.nextLong(RebarConfig.BLOCK_DATA_AUTOSAVE_INTERVAL_SECONDS * 1000))
-
-                while (true) {
-                    lockBlockRead {
-                        val blocksInChunk = blocksByChunk[event.chunk.position]
-                        check(blocksInChunk != null) { "Block autosave task was not cancelled properly" }
-                        save(event.chunk, blocksInChunk)
-                    }
-                    delayTicks(RebarConfig.BLOCK_DATA_AUTOSAVE_INTERVAL_SECONDS * 20)
+            val executor = chunkExecutors.getOrPut(chunkPos) { TaskExecutor(Rebar.executor, ChunkTaskScope(chunkPos)) }
+            executor.repeatSync(RebarConfig.BLOCK_DATA_AUTOSAVE_INTERVAL_SECONDS * 20) {
+                lockBlockRead {
+                    val blocksInChunk = blocksByChunk[chunkPos]
+                    check(blocksInChunk != null) { "Block autosave task was not cancelled properly" }
+                    save(event.chunk, blocksInChunk)
                 }
             }
         }
@@ -664,7 +656,7 @@ object BlockStorage : Listener {
                 blocks.remove(block.block.position)
                 (blocksBySchema[block.schema] ?: continue).remove(block)
             }
-            chunkAutosaveTasks.remove(event.chunk.position)?.cancel()
+            chunkExecutors.remove(event.chunk.position)?.cancel()
             chunkBlocks
         }
 
@@ -722,6 +714,7 @@ object BlockStorage : Listener {
      */
     @JvmSynthetic
     internal fun makePhantom(block: RebarBlock): Unit = lockBlockWrite {
+        block.executor.cancel()
         val blockPos = block.block.position
         BlockCullingEngine.remove(block)
         RebarBlockSchema.schemaCache[blockPos] = PhantomBlock.schema

@@ -2,6 +2,8 @@ package io.github.pylonmc.rebar.entity
 
 import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.addon.RebarAddon
+import io.github.pylonmc.rebar.async.TaskExecutor
+import io.github.pylonmc.rebar.async.scopes.EntityTaskScope
 import io.github.pylonmc.rebar.block.BlockStorage
 import io.github.pylonmc.rebar.config.RebarConfig
 import io.github.pylonmc.rebar.event.RebarEntityAddEvent
@@ -10,9 +12,6 @@ import io.github.pylonmc.rebar.event.RebarEntityRemoveEvent
 import io.github.pylonmc.rebar.event.RebarEntityUnloadEvent
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.util.isFromAddon
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
 import org.bukkit.entity.Entity
@@ -26,7 +25,6 @@ import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import java.util.function.Consumer
-import kotlin.random.Random
 
 /**
  * Basically [BlockStorage], but for entities. Works on all the same principles.
@@ -38,7 +36,6 @@ object EntityStorage : Listener {
 
     private val entities: MutableMap<UUID, RebarEntity<*>> = ConcurrentHashMap()
     private val entitiesByKey: MutableMap<NamespacedKey, MutableSet<RebarEntity<*>>> = ConcurrentHashMap()
-    private val entityAutosaveTasks: MutableMap<UUID, Job> = ConcurrentHashMap()
     private val whenEntityLoadsTasks: MutableMap<UUID, MutableSet<Consumer<RebarEntity<*>>>> = ConcurrentHashMap()
     private val whenVanillaEntityLoadsTasks: MutableMap<UUID, MutableSet<Consumer<Entity>>> = ConcurrentHashMap()
 
@@ -233,16 +230,9 @@ object EntityStorage : Listener {
         entitiesByKey.getOrPut(entity.schema.key, ::mutableSetOf).add(entity)
 
         // autosaving
-        entityAutosaveTasks[entity.uuid] = Rebar.scope.launch {
-
-            // Wait a random delay before starting, this is to help smooth out lag from saving
-            delay(Random.nextLong(RebarConfig.ENTITY_DATA_AUTOSAVE_INTERVAL_SECONDS * 1000))
-
-            while (true) {
-                lockEntityRead {
-                    entity.write(entity.entity.persistentDataContainer)
-                }
-                delay(RebarConfig.ENTITY_DATA_AUTOSAVE_INTERVAL_SECONDS * 1000)
+        TaskExecutor(Rebar.executor, EntityTaskScope(entity.entity)).repeatSync(RebarConfig.ENTITY_DATA_AUTOSAVE_INTERVAL_SECONDS * 20) {
+            lockEntityRead {
+                entity.write(entity.entity.persistentDataContainer)
             }
         }
         RebarEntityAddEvent(entity).callEvent()
@@ -295,7 +285,6 @@ object EntityStorage : Listener {
             if (entitiesByKey[rebarEntity.schema.key]?.isEmpty() == true) {
                 entitiesByKey.remove(rebarEntity.schema.key)
             }
-            entityAutosaveTasks.remove(rebarEntity.uuid)?.cancel()
         }
     }
 
@@ -314,7 +303,6 @@ object EntityStorage : Listener {
                 if (entitiesByKey[rebarEntity.schema.key]?.isEmpty() == true) {
                     entitiesByKey.remove(rebarEntity.schema.key)
                 }
-                entityAutosaveTasks.remove(rebarEntity.uuid)?.cancel()
             }
         }
     }
@@ -349,7 +337,6 @@ object EntityStorage : Listener {
         lockEntityWrite {
             entities.clear()
             entitiesByKey.clear()
-            entityAutosaveTasks.clear()
         }
     }
 

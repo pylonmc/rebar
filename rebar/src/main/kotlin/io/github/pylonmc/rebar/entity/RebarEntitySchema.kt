@@ -1,6 +1,7 @@
 package io.github.pylonmc.rebar.entity
 
 import io.github.pylonmc.rebar.util.findConstructorMatching
+import io.github.pylonmc.rebar.util.getAddon
 import org.bukkit.Keyed
 import org.bukkit.NamespacedKey
 import java.lang.invoke.MethodHandle
@@ -17,6 +18,8 @@ class RebarEntitySchema(
     rebarEntityClass: Class<out RebarEntity<*>>,
     isPersistent: Boolean,
 ) : Keyed {
+
+    val addon = getAddon(key)
 
     @JvmSynthetic
     internal val loadConstructor: MethodHandle? = if (isPersistent) {

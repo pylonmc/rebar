@@ -1,8 +1,7 @@
 package io.github.pylonmc.rebar.util
 
 import io.github.pylonmc.rebar.Rebar
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
+import io.github.pylonmc.rebar.async.TaskContext
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.block.Block
@@ -13,7 +12,7 @@ import org.bukkit.util.Vector
 import org.joml.AxisAngle4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
-import java.util.Random
+import java.util.*
 import java.util.function.Consumer
 import java.util.function.Supplier
 
@@ -22,7 +21,6 @@ class ConfettiParticle {
     var age = 0
         private set
     val lifetime: Int
-    val job: Job
 
     val velocity: Vector
     val angularVelocity: Vector
@@ -33,6 +31,67 @@ class ConfettiParticle {
 
     var block: Block? = null
         private set
+
+    @Volatile
+    private var stop = false
+
+    private inner class Task : Consumer<TaskContext<Unit>> {
+        override fun accept(context: TaskContext<Unit>) {
+            try {
+                if (stop || age++ > lifetime || display.isDead) {
+                    remove()
+                    return
+                }
+
+                val currentBlock = display.location.block
+                if (age > IMMORTAL_AGE && currentBlock != block && currentBlock.let {
+                        !it.isEmpty && it.boundingBox.overlaps(
+                            BoundingBox.of(display.location.toVector(), 0.1, 0.005, 0.1)
+                        )
+                    }) {
+                    remove()
+                    return
+                }
+                block = currentBlock
+
+                // Apply pseudo-random drift
+                val driftX = (RANDOM.nextDouble() - 0.5) * 0.03 * TICK_AMOUNT
+                val driftZ = (RANDOM.nextDouble() - 0.5) * 0.03 * TICK_AMOUNT
+                velocity.add(Vector(driftX, 0.0, driftZ))
+
+                velocity.setY(velocity.getY() + GRAVITY * TICK_AMOUNT)
+
+                velocity.multiply(DRAG)
+
+                val loc = display.location.add(velocity)
+                display.teleport(loc)
+
+                rotationX += angularVelocity.getX() * TICK_AMOUNT
+                rotationY += angularVelocity.getY() * TICK_AMOUNT
+                rotationZ += angularVelocity.getZ() * TICK_AMOUNT
+
+                val leftRotation = Quaternionf().rotationXYZ(
+                    Math.toRadians(rotationX).toFloat(),
+                    Math.toRadians(rotationY).toFloat(),
+                    Math.toRadians(rotationZ).toFloat()
+                )
+
+                val despawning = age == lifetime
+                val t = display.transformation
+                display.interpolationDelay = 0
+                display.interpolationDuration = if (despawning) 10 else TICK_AMOUNT
+                display.transformation = Transformation(
+                    t.translation,
+                    leftRotation,
+                    if (despawning) Vector3f(0f) else t.scale,
+                    t.rightRotation
+                )
+                if (!stop) context.executor.runSync(if (despawning) 10 else TICK_AMOUNT.toLong(), this)
+            } catch (_: Exception) {
+                remove()
+            }
+        }
+    }
 
     constructor(location: Location, velocity: Vector, lifetime: Int, material: Material) {
         val world = location.getWorld()
@@ -61,7 +120,7 @@ class ConfettiParticle {
         )
 
         this.block = location.block
-        this.job = startTickLoop()
+        Rebar.executor.runSync(Task())
     }
 
     constructor(location: Location, speed: Double, lifetime: Int, material: Material) : this(
@@ -72,69 +131,9 @@ class ConfettiParticle {
         ).normalize().multiply(speed), lifetime, material
     )
 
-    private fun startTickLoop() : Job {
-        return Rebar.scope.launch(Rebar.mainThreadDispatcher) {
-            while (true) {
-                try {
-                    if (age++ > lifetime || display.isDead) {
-                        remove()
-                        break
-                    }
-
-                    val currentBlock = display.location.block
-                    if (age > IMMORTAL_AGE && currentBlock != block && currentBlock.let {
-                            !it.isEmpty && it.boundingBox.overlaps(
-                                BoundingBox.of(display.location.toVector(), 0.1, 0.005, 0.1)
-                            )
-                        }) {
-                        remove()
-                        break
-                    }
-                    block = currentBlock
-
-                    // Apply pseudo-random drift
-                    val driftX = (RANDOM.nextDouble() - 0.5) * 0.03 * TICK_AMOUNT
-                    val driftZ = (RANDOM.nextDouble() - 0.5) * 0.03 * TICK_AMOUNT
-                    velocity.add(Vector(driftX, 0.0, driftZ))
-
-                    velocity.setY(velocity.getY() + GRAVITY * TICK_AMOUNT)
-
-                    velocity.multiply(DRAG)
-
-                    val loc = display.location.add(velocity)
-                    display.teleport(loc)
-
-                    rotationX += angularVelocity.getX() * TICK_AMOUNT
-                    rotationY += angularVelocity.getY() * TICK_AMOUNT
-                    rotationZ += angularVelocity.getZ() * TICK_AMOUNT
-
-                    val leftRotation = Quaternionf().rotationXYZ(
-                        Math.toRadians(rotationX).toFloat(),
-                        Math.toRadians(rotationY).toFloat(),
-                        Math.toRadians(rotationZ).toFloat()
-                    )
-
-                    val despawning = age == lifetime
-                    val t = display.transformation
-                    display.interpolationDelay = 0
-                    display.interpolationDuration = if (despawning) 10 else TICK_AMOUNT
-                    display.transformation = Transformation(
-                        t.translation,
-                        leftRotation,
-                        if (despawning) Vector3f(0f) else t.scale,
-                        t.rightRotation
-                    )
-                    delayTicks(if (despawning) 10 else TICK_AMOUNT.toLong())
-                } catch (_: Exception) {
-                    remove()
-                    break
-                }
-            }
-        }
-    }
-
     fun remove() {
-        this.job.cancel()
+        if (stop) return
+        stop = true
         try {
             this.display.remove()
         } catch (_: Exception) {}

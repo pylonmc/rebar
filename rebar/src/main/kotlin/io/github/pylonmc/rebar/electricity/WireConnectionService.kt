@@ -1,15 +1,13 @@
 package io.github.pylonmc.rebar.electricity
 
 import io.github.pylonmc.rebar.Rebar
+import io.github.pylonmc.rebar.async.RunningTask
 import io.github.pylonmc.rebar.config.RebarConfig
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.interfaces.WireRebarItem
 import io.github.pylonmc.rebar.util.Either
-import io.github.pylonmc.rebar.util.delayTicks
 import io.papermc.paper.event.player.PlayerInventorySlotChangeEvent
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.GameMode
@@ -27,32 +25,29 @@ import java.util.*
 object WireConnectionService : Listener {
 
     private val connecting = mutableMapOf<UUID, WireEntity>()
-    private val jobs = mutableMapOf<UUID, Job>()
+    private val jobs = mutableMapOf<UUID, RunningTask<*>>()
 
     @JvmStatic
     fun startConnectingWire(player: Player, wire: WireEntity) {
         connecting[player.uniqueId] = wire
-        jobs[player.uniqueId] = Rebar.scope.launch {
-            while (true) {
-                when (val connection = wire.canConnect()) {
-                    is Either.Left -> {
-                        val needed = connection.value
-                        val mainHandItem = player.inventory.itemInMainHand
-                        val total = if (RebarItem.isRebarItem<WireRebarItem>(mainHandItem)) mainHandItem.amount else 0
-                        val color =
-                            if (player.gameMode != GameMode.CREATIVE && needed > total) NamedTextColor.RED else NamedTextColor.GREEN
-                        player.sendActionBar(
-                            Component.translatable(
-                                "rebar.message.wiring.wiring",
-                                RebarArgument.of("wires", needed),
-                                RebarArgument.of("total", total)
-                            ).color(color)
-                        )
-                    }
-
-                    is Either.Right -> player.sendActionBar(connection.value.errorMessage)
+        jobs[player.uniqueId] = Rebar.executor.repeatSync(RebarConfig.WIRING_TICK_INTERVAL.toLong()) {
+            when (val connection = wire.canConnect()) {
+                is Either.Left -> {
+                    val needed = connection.value
+                    val mainHandItem = player.inventory.itemInMainHand
+                    val total = if (RebarItem.isRebarItem<WireRebarItem>(mainHandItem)) mainHandItem.amount else 0
+                    val color =
+                        if (player.gameMode != GameMode.CREATIVE && needed > total) NamedTextColor.RED else NamedTextColor.GREEN
+                    player.sendActionBar(
+                        Component.translatable(
+                            "rebar.message.wiring.wiring",
+                            RebarArgument.of("wires", needed),
+                            RebarArgument.of("total", total)
+                        ).color(color)
+                    )
                 }
-                delayTicks(RebarConfig.WIRING_TICK_INTERVAL.toLong())
+
+                is Either.Right -> player.sendActionBar(connection.value.errorMessage)
             }
         }
         player.sendMessage(Component.translatable("rebar.message.wiring.instructions"))
@@ -117,8 +112,7 @@ object WireConnectionService : Listener {
 
     @EventHandler
     private fun onBlockPlace(@Suppress("unused") unused: BlockPlaceEvent) {
-        Rebar.scope.launch {
-            delayTicks(1)
+        Rebar.executor.runSync {
             for (wire in WireEntity.loadedWires) {
                 if (wire.isObstructed && !wire.isHeldByPlayer) {
                     val loc = wire.port.location

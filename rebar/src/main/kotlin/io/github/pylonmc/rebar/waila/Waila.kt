@@ -1,29 +1,23 @@
 package io.github.pylonmc.rebar.waila
 
 import io.github.pylonmc.rebar.Rebar
+import io.github.pylonmc.rebar.async.TaskContext
+import io.github.pylonmc.rebar.async.TaskExecutor
+import io.github.pylonmc.rebar.async.scopes.PlayerTaskScope
 import io.github.pylonmc.rebar.block.BlockStorage
 import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.config.RebarConfig
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.entity.EntityStorage
 import io.github.pylonmc.rebar.entity.RebarEntity
-import io.github.pylonmc.rebar.event.RebarBlockBreakEvent
-import io.github.pylonmc.rebar.event.RebarBlockPhantomEvent
-import io.github.pylonmc.rebar.event.RebarBlockUnloadEvent
-import io.github.pylonmc.rebar.event.RebarBlockWailaEvent
-import io.github.pylonmc.rebar.event.RebarEntityRemoveEvent
-import io.github.pylonmc.rebar.event.RebarEntityUnloadEvent
-import io.github.pylonmc.rebar.event.RebarEntityWailaEvent
+import io.github.pylonmc.rebar.event.*
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.util.breakProgress
-import io.github.pylonmc.rebar.util.delayTicks
 import io.github.pylonmc.rebar.util.getOrSupply
 import io.github.pylonmc.rebar.util.position.BlockPosition
 import io.github.pylonmc.rebar.util.position.position
 import io.github.pylonmc.rebar.util.rebarKey
 import io.papermc.paper.raytracing.RayTraceTarget
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import net.kyori.adventure.bossbar.BossBar
 import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
@@ -38,7 +32,8 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
-import java.util.UUID
+import java.util.*
+import java.util.function.Consumer
 import kotlin.math.max
 import kotlin.math.pow
 
@@ -53,8 +48,7 @@ import kotlin.math.pow
 class Waila private constructor(
     private val player: Player,
     playerConfig: PlayerWailaConfig,
-    private val updateContentsJob: Job,
-    private val updateTargetJob: Job,
+    private val executor: TaskExecutor,
 ) {
 
     private var config = playerConfig
@@ -90,6 +84,30 @@ class Waila private constructor(
         private set
 
     private var wasVisible = false
+    
+    init {
+        executor.repeatSync(RebarConfig.WailaConfig.CONTENTS_TICK_INTERVAL.toLong()) {
+            updateContents()
+        }
+
+        executor.runSync(object : Consumer<TaskContext<Unit>> {
+
+            private var i = 0
+
+            override fun accept(context: TaskContext<Unit>) {
+                if (i == 0) {
+                    updateTarget()
+                }
+                val delay = if (playerEyeLocationAtLastTargetUpdate != player.eyeLocation || i >= RebarConfig.WailaConfig.STATIONARY_TARGET_TICK_INTERVAL_MULTIPLIER) {
+                    i = 0
+                    0
+                } else {
+                    RebarConfig.WailaConfig.TARGET_TICK_INTERVAL.toLong()
+                }
+                context.executor.runSync(delay, this)
+            }
+        })
+    }
 
     private fun send(display: WailaDisplay) {
         val color = if (display.color in RebarConfig.WailaConfig.ALLOWED_BOSS_BAR_COLORS) {
@@ -140,8 +158,7 @@ class Waila private constructor(
 
     private fun destroy() {
         hide()
-        updateContentsJob.cancel()
-        updateTargetJob.cancel()
+        executor.cancel()
     }
 
     // Note: Raytracing is quite expensive especially when done frequently, so we try to
@@ -286,42 +303,19 @@ class Waila private constructor(
             return wailas[player.uniqueId]
         }
 
+        
+
         /**
          * Forcibly adds a WAILA display for the given player.
          */
         @JvmStatic
+        @JvmOverloads
         fun addPlayer(player: Player, config: PlayerWailaConfig = player.wailaConfig) {
             if (wailas.containsKey(player.uniqueId) || !config.enabled) {
                 return
             }
 
-            val updateContentsJob = Rebar.scope.launch {
-                delayTicks(1)
-                val waila = wailas[player.uniqueId]!!
-                while (true) {
-                    waila.updateContents()
-                    delayTicks(RebarConfig.WailaConfig.CONTENTS_TICK_INTERVAL.toLong())
-                }
-            }
-
-            val updateTargetJob = Rebar.scope.launch {
-                delayTicks(1)
-                val waila = wailas[player.uniqueId]!!
-                while (true) {
-                    waila.updateTarget()
-
-                    // Delay for at most TARGET_TICK_INTERVAL * STATIONARY_TARGET_TICK_INTERVAL_MULTIPLIER ticks,
-                    // until the player moves their eyes
-                    for (i in 0..<RebarConfig.WailaConfig.STATIONARY_TARGET_TICK_INTERVAL_MULTIPLIER) {
-                        delayTicks(RebarConfig.WailaConfig.TARGET_TICK_INTERVAL.toLong())
-                        if (waila.playerEyeLocationAtLastTargetUpdate != player.eyeLocation) {
-                            break
-                        }
-                    }
-                }
-            }
-
-            wailas[player.uniqueId] = Waila(player, config, updateContentsJob, updateTargetJob)
+            wailas[player.uniqueId] = Waila(player, config, TaskExecutor(Rebar.executor, PlayerTaskScope(player)))
         }
 
         /**

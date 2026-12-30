@@ -1,6 +1,5 @@
 package io.github.pylonmc.rebar.block.interfaces
 
-import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.block.BlockStorage
 import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.block.interfaces.CargoRebarBlock.Companion.cargoItemsTransferredPerSecond
@@ -15,10 +14,7 @@ import io.github.pylonmc.rebar.logistics.CargoRoutes
 import io.github.pylonmc.rebar.logistics.LogisticGroup
 import io.github.pylonmc.rebar.logistics.LogisticGroupType
 import io.github.pylonmc.rebar.util.IMMEDIATE_FACES
-import io.github.pylonmc.rebar.util.delayTicks
 import io.github.pylonmc.rebar.util.rebarKey
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import org.bukkit.Material
 import org.bukkit.block.BlockFace
 import org.bukkit.event.EventHandler
@@ -234,14 +230,10 @@ interface CargoRebarBlock : LogisticRebarBlock, EntityHolderRebarBlock {
         private val cargoBlockKey = rebarKey("cargo_block_data", RebarSerializers.CARGO_BLOCK_DATA)
 
         private val cargoBlocks = IdentityHashMap<CargoRebarBlock, CargoBlockData>()
-        private val cargoTickers = IdentityHashMap<CargoRebarBlock, Job>()
 
         private fun startTicker(block: CargoRebarBlock) {
-            cargoTickers[block] = Rebar.scope.launch {
-                while (true) {
-                    delayTicks(RebarConfig.CARGO_TICK_INTERVAL.toLong())
-                    block.tickCargo()
-                }
+            (block as RebarBlock).executor.repeatSync(RebarConfig.CARGO_TICK_INTERVAL.toLong()) {
+                block.tickCargo()
             }
         }
 
@@ -274,7 +266,6 @@ interface CargoRebarBlock : LogisticRebarBlock, EntityHolderRebarBlock {
             }
 
             cargoBlocks.remove(block)
-            cargoTickers.remove(block)?.cancel()
         }
 
         // Should fire after logistic groups have been set up
@@ -327,7 +318,6 @@ interface CargoRebarBlock : LogisticRebarBlock, EntityHolderRebarBlock {
             val block = event.rebarBlock
             if (block is CargoRebarBlock) {
                 cargoBlocks.remove(block)
-                cargoTickers.remove(block)?.cancel()
             }
         }
     }
