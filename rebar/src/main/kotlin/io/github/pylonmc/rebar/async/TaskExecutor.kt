@@ -27,7 +27,7 @@ class TaskExecutor {
 
     private val parent: TaskExecutor?
 
-    private val children = Collections.newSetFromMap<TaskExecutor>(WeakHashMap())
+    private val children = mutableSetOf<TaskExecutor>()
     private val childrenLock = ReentrantReadWriteLock()
 
     private val ticker: BukkitTask?
