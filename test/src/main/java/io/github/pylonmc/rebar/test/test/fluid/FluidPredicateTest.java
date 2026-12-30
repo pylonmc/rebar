@@ -50,7 +50,7 @@ public class FluidPredicateTest extends AsyncTest {
             FluidManager.connect(lavaProducer.getPoint(), lavaConsumer.getPoint());
         }).join();
 
-        TestUtil.sleepAndSprintTicks(5).join();
+        TestUtil.sleepAndSprintTicks(6).join();
 
         assertThat(waterConsumer.getAmount())
                 .isEqualTo(0);

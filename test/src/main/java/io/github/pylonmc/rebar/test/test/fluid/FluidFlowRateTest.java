@@ -46,7 +46,7 @@ public class FluidFlowRateTest extends AsyncTest {
             FluidManager.setFluidPerSecond(lavaProducer.getPoint().getSegment(), 2);
         }).join();
 
-        TestUtil.sleepAndSprintTicks(5).join();
+        TestUtil.sleepAndSprintTicks(6).join();
 
         assertThat(waterConsumer.getAmount() * 2)
                 .isGreaterThan(lavaConsumer.getAmount() - 0.101)
