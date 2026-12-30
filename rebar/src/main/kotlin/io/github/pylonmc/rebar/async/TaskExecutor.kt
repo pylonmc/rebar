@@ -30,7 +30,7 @@ class TaskExecutor {
     private val childrenLock = ReentrantReadWriteLock()
 
     private val ticker: BukkitTask?
-    private var asyncExecutor = Executors.newCachedThreadPool()
+    private var asyncExecutor = Executors.newVirtualThreadPerTaskExecutor()
 
     fun setAsyncExecutor(executor: ExecutorService) {
         asyncExecutor.shutdownNow()
@@ -55,7 +55,8 @@ class TaskExecutor {
     private val statesLock = ReentrantReadWriteLock()
 
     private val syncTaskWheel = TimingWheel<Runnable>(20 * 4)
-    private var tick = AtomicLong(0)
+    private var tick = 0L
+    private val tickLock = ReentrantLock()
 
     private var isCancelledAtomic = AtomicBoolean(false)
     val isCancelled: Boolean get() = isCancelledAtomic.load()
@@ -65,7 +66,7 @@ class TaskExecutor {
             cancel()
             return
         }
-        for (runnable in syncTaskWheel.getAndRemoveEntriesFor(tick.fetchAndIncrement())) {
+        for (runnable in tickLock.withLock { syncTaskWheel.getAndRemoveEntriesFor(tick++) }) {
             runnable.run()
         }
         for (child in childrenLock.read { children.toList() }) {
@@ -110,7 +111,9 @@ class TaskExecutor {
             check(task.delay == 0L) { "Delayed task cannot be async" }
             asyncExecutor.submit(runnable)
         } else {
-            syncTaskWheel.schedule(runnable, tick.load() + task.delay)
+            tickLock.withLock {
+                syncTaskWheel.schedule(runnable, tick + task.delay)
+            }
         }
     }
 
@@ -207,34 +210,28 @@ class TaskExecutor {
 private class TimingWheel<E>(size: Int) {
 
     private val wheel = Array<MutableList<Entry>>(size) { mutableListOf() }
-    private val locks = Array(16) { ReentrantLock() }
 
     fun getAndRemoveEntriesFor(time: Long): List<E> {
         val entries = mutableListOf<E>()
-        val index = wheelIndex(time)
-        locks[index % locks.size].withLock {
-            val bucket = wheel[index]
-            for (i in bucket.size - 1 downTo 0) {
-                val entry = bucket[i]
-                if (entry.scheduledTime > time) continue
-                entries.add(entry.entry)
-                bucket.removeAt(i)
-            }
+        val bucket = wheel[wheelIndex(time)]
+        if (bucket.isEmpty()) return entries
+        for (i in bucket.size - 1 downTo 0) {
+            val entry = bucket[i]
+            if (entry.scheduledTime > time) continue
+            entries.add(entry.entry)
+            bucket.removeAt(i)
         }
         return entries
     }
 
     fun schedule(entry: E, time: Long) {
-        val index = wheelIndex(time)
-        locks[index % locks.size].withLock { wheel[index].add(Entry(entry, time)) }
+        wheel[wheelIndex(time)].add(Entry(entry, time))
     }
 
     fun clear() {
-        locks.forEach { it.lock() }
         for (bucket in wheel) {
             bucket.clear()
         }
-        locks.forEach { it.unlock() }
     }
 
     private fun wheelIndex(time: Long) = (time % wheel.size).toInt()
