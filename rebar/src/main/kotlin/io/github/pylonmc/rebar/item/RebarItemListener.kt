@@ -167,27 +167,25 @@ internal object RebarItemListener : Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     private fun handle(event: PlayerPickBlockEvent) {
         val player = event.player
+        val inventory = player.inventory
         val rebarBlock = BlockStorage.get(event.block) ?: return
         val blockItem = rebarBlock.getPickItem(player, event.isIncludeData) ?: return
         val blockSchema = RebarItemSchema.fromStack(blockItem) ?: return
 
         val sourceSlot = event.sourceSlot
-        if (sourceSlot != -1) {
-            val sourceItem = player.inventory.getItem(event.sourceSlot)
-            if (sourceItem != null) {
-                if (sourceItem.isSimilar(blockItem)) {
-                    // The source item matches the correct item, so we don't need to interfere with the event any further
-                    return
-                }
-            }
+        if (sourceSlot != -1
+            && inventory.getItem(event.sourceSlot)?.isSimilar(blockItem) == true) {
+            // The source item matches the correct item, so we don't need to interfere with the event any further
+            return
         }
 
-        event.targetSlot = player.inventory.heldItemSlot
+        event.targetSlot = inventory.heldItemSlot
 
         // If we reach this point, the source item doesn't match the correct item
         // So we're going to search the inventory for a block that matches the requirements
-        val existingSlot = player.inventory.findSimilar(blockItem)
-        if (existingSlot != null) {
+        val existingSlot = inventory.findSimilar(blockItem)
+        // For some reason you can't actually pick blocks from slots like offhand
+        if (existingSlot != null && existingSlot <= 35) {
             // If we find one, we'll set the source to that slot
             event.sourceSlot = existingSlot
             // And if the item is in the hotbar, that should become the target (0-8 are hotbar slots)
@@ -200,7 +198,6 @@ internal object RebarItemListener : Listener {
         // Otherwise, we'll just attempt to add a new item and set the source to be that item
         if (player.gameMode == GameMode.CREATIVE) {
             var emptySlot = -1
-            val inventory = player.inventory
             val heldSlot = inventory.heldItemSlot
 
             for (offset in 0..8) {
@@ -215,21 +212,21 @@ internal object RebarItemListener : Listener {
                 emptySlot = inventory.firstEmptyAfter(8, false)
             }
 
-            if (emptySlot == -1) {
-                // Inventory full, can't pick the item
-                event.isCancelled = true
-                return
+            if (emptySlot !in 0..35) {
+                // Inventory full, replace the item in hand (TIL Vanilla does it like this)
+                inventory.setItem(heldSlot, blockItem)
+                event.sourceSlot = heldSlot
             } else {
                 inventory.setItem(emptySlot, blockItem)
                 event.sourceSlot = emptySlot
                 if (emptySlot <= 8) {
                     event.targetSlot = emptySlot
                 }
-                return
             }
+            return
         }
 
-        val newSourceSlot = player.inventory.findRebar(blockSchema)
+        val newSourceSlot = inventory.findRebar(blockSchema)
         if (newSourceSlot == null) {
             // should never happen but you never know
             event.isCancelled = true
