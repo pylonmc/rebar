@@ -13,7 +13,7 @@ final class AsyncTestSupport {
     private AsyncTestSupport() {}
 
     static TaskExecutor newExecutor() {
-        return new TaskExecutor(new PluginTaskScope(RebarTest.instance()));
+        return new TaskExecutor(RebarTest.instance());
     }
 
     static void cleanup(TaskExecutor executor) {
