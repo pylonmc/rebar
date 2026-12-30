@@ -79,8 +79,7 @@ class TaskExecutor {
                 val result = (task.function as Function<TaskContext<Any?>, Any?>).apply(TaskContext.create(this, state.id, value))
 
                 if (state.isComplete) {
-                    if (state.future == null) {
-                        // repeating task
+                    if (state.isRepeating) {
                         state.value.store(Unit)
                         state.step.store(0)
                         scheduleNextTask(state)
@@ -93,10 +92,10 @@ class TaskExecutor {
                     scheduleNextTask(state)
                 }
             } catch (_: CancellationException) {
-                state.future?.cancel(true)
+                state.future.cancel(true)
                 statesLock.write { states.remove(state) }
             } catch (e: Throwable) {
-                state.future?.completeExceptionally(e)
+                state.future.completeExceptionally(e)
                 statesLock.write { states.remove(state) }
                 reportError(e)
             }
@@ -135,7 +134,7 @@ class TaskExecutor {
             while (it.hasNext()) {
                 val state = it.next()
                 if (state.id == id) {
-                    state.future?.cancel(true)
+                    state.future.cancel(true)
                     it.remove()
                 }
             }
@@ -150,7 +149,7 @@ class TaskExecutor {
             future.complete(Unit as R)
             UUID(0, 0)
         } else {
-            val state = TaskChainState(chain, future as CompletableFuture<Any?>)
+            val state = TaskChainState(chain, future as CompletableFuture<Any?>, false)
             statesLock.write { states.add(state) }
             scheduleNextTask(state)
             state.id
@@ -166,7 +165,7 @@ class TaskExecutor {
             UUID(0, 0)
         } else {
             @Suppress("UNCHECKED_CAST")
-            val state = TaskChainState(chain, future as CompletableFuture<Any?>)
+            val state = TaskChainState(chain, future as CompletableFuture<Any?>, true)
             statesLock.write { states.add(state) }
             scheduleNextTask(state)
             state.id
@@ -183,7 +182,7 @@ class TaskExecutor {
     fun repeatSync(interval: Long, task: Consumer<TaskContext<Unit>>) = scheduleRepeating(TaskChain.builder().thenRunSync(task).thenDelay(interval).build())
     fun repeatAsync(interval: Long, task: Consumer<TaskContext<Unit>>) = scheduleRepeating(TaskChain.builder().thenRunAsync(task).thenDelay(interval).build())
 
-    private class TaskChainState(val chain: TaskChain<*>, val future: CompletableFuture<Any?>) {
+    private class TaskChainState(val chain: TaskChain<*>, val future: CompletableFuture<Any?>, val isRepeating: Boolean) {
         val id = UUID.randomUUID()
         val step = AtomicInt(0)
         val value = AtomicReference<Any?>(Unit)
