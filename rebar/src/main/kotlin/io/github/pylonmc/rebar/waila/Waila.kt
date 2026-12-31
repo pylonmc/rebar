@@ -113,6 +113,7 @@ class Waila private constructor(
                 player.showBossBar(bossBar)
             }
             Type.ACTIONBAR -> player.sendActionBar(display.text)
+            Type.PLACEHOLDER -> { }
         }
 
         lastText = display.text
@@ -130,6 +131,7 @@ class Waila private constructor(
         when (config.type) {
             Type.BOSSBAR -> player.hideBossBar(bossBar)
             Type.ACTIONBAR -> player.sendActionBar(Component.empty())
+            Type.PLACEHOLDER -> { }
         }
         lastText = null
         lastColor = null
@@ -198,9 +200,16 @@ class Waila private constructor(
                 }
 
                 var display = entityOverrides[targetEntity]?.getWaila(player)
-                    ?: entity.let(EntityStorage::get)?.getWaila(player)
+                var noDisplay = display == null
+                if (noDisplay) {
+                    val rebarEntity = entity.let(EntityStorage::get)
+                    if (rebarEntity != null) {
+                        display = rebarEntity.getWaila(player)
+                        noDisplay = false
+                    }
+                }
 
-                if (display == null && config.vanillaWailaEnabled) {
+                if (noDisplay && config.vanillaWailaEnabled) {
                     display = if (entity is Item) {
                         WailaDisplay.of(entity.itemStack.effectiveName())
                     } else {
@@ -235,9 +244,16 @@ class Waila private constructor(
                 }
 
                 var display = blockOverrides[targetBlock]?.getWaila(player)
-                    ?: block.let(BlockStorage::get)?.getWaila(player)
+                var noDisplay = display == null
+                if (noDisplay) {
+                    val rebarBlock = block.let(BlockStorage::get)
+                    if (rebarBlock != null) {
+                        display = rebarBlock.getWaila(player)
+                        noDisplay = false
+                    }
+                }
 
-                if (!BlockStorage.isRebarBlock(block) && display == null && config.vanillaWailaEnabled) {
+                if (noDisplay && config.vanillaWailaEnabled) {
                     val name = Component.translatable(block.type.translationKey())
                     val prefix = WailaDisplay.getWailaBlockPrefix(block, player)
                     display = if (prefix != null) {
@@ -270,7 +286,8 @@ class Waila private constructor(
 
     enum class Type {
         BOSSBAR,
-        ACTIONBAR
+        ACTIONBAR,
+        PLACEHOLDER
     }
 
     companion object : Listener {

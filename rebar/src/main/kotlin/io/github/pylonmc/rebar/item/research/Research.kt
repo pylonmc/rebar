@@ -8,6 +8,7 @@ import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.RebarItemSchema
+import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.item.research.Research.Companion.canPickUp
 import io.github.pylonmc.rebar.recipe.vanilla.BukkitRecipeType
 import io.github.pylonmc.rebar.recipe.vanilla.VanillaRecipeType
@@ -51,11 +52,11 @@ class Research(
 ) : Keyed {
 
     val item: ItemStack
-        get() {
-            val item = itemTemplate.clone()
-            item.lore(listOf())
-            return item
-        }
+        get() = ItemStackBuilder.copyOf(itemTemplate)
+            .disableRebarFooter()
+            .disableStory()
+            .clearLore()
+            .stack
 
     /**
      * A constructor that sets the name to a default language file key.
@@ -110,7 +111,7 @@ class Research(
      *
      * @see Player.hasResearches
      */
-    fun isResearchedBy(player: Player): Boolean {
+    fun isResearchedBy(player: OfflinePlayer): Boolean {
         return player.hasResearch(this)
     }
 
@@ -128,6 +129,10 @@ class Research(
 
         @JvmStatic
         var Player.researchPoints: Long by persistentData(researchPointsKey, 0)
+
+        @JvmStatic
+        val OfflinePlayer.researchPoints: Long
+            get() = persistentDataContainer.getOrDefault(researchPointsKey, 0)
 
         @JvmStatic
         var Player.researchConfetti: Boolean by persistentData(researchConfettiKey, true)
@@ -280,14 +285,14 @@ class Research(
          * @see Player.hasResearches
          */
         @JvmStatic
-        fun Player.hasResearch(research: Research): Boolean
+        fun OfflinePlayer.hasResearch(research: Research): Boolean
             = getResearches(this).contains(research)
 
         /**
          * @return Whether the player has unlocked  all the specified [researches].
          */
         @JvmStatic
-        fun Player.hasResearches(researches: Collection<Research>): Boolean
+        fun OfflinePlayer.hasResearches(researches: Collection<Research>): Boolean
             = getResearches(this).containsAll(researches)
 
         @JvmStatic

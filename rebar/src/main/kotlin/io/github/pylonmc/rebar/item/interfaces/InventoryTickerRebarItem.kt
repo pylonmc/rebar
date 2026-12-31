@@ -15,6 +15,8 @@ interface InventoryTickerRebarItem {
     fun onTick(player: Player)
 
     /** Determines the rate at which the [onTick] method will be called.
-     * [onTick] will be called at [baseTickInterval] * [RebarConfig.INVENTORY_TICKER_BASE_RATE] */
+     * [onTick] will be called at [baseTickInterval] * [RebarConfig.INVENTORY_TICKER_BASE_RATE]
+     * Must be greater than 0. If less than or equal to 0, the item will not tick.
+     */
     val baseTickInterval: Long
 }

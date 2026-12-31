@@ -213,10 +213,10 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
         BlockStorage.get(getMultiblockBlock(label))
 
     fun <T> getMultiblockComponent(clazz: Class<T>, position: Vector3i) =
-        BlockStorage.getAs(clazz, getMultiblockBlock(position))
+        BlockStorage.getAs(getMultiblockBlock(position), clazz)
 
     fun <T> getMultiblockComponent(clazz: Class<T>, label: String) =
-        BlockStorage.getAs(clazz, getMultiblockBlock(label))
+        BlockStorage.getAs(getMultiblockBlock(label), clazz)
 
     fun getMultiblockComponentOrThrow(position: Vector3i) =
         getMultiblockComponent(position) ?: throw IllegalStateException("There is no Rebar block at $position")

@@ -9,7 +9,9 @@ object ConfigSectionConfigAdapter : ConfigAdapter<ConfigSection> {
     override val type = ConfigSection::class.java
 
     override fun convert(value: Any): ConfigSection {
-        return if (value is ConfigurationSection) {
+        return if (value is ConfigSection) {
+            value
+        } else if (value is ConfigurationSection) {
             ConfigSection.from(value.name, value)
         } else {
             val memoryConfig = MemoryConfiguration()

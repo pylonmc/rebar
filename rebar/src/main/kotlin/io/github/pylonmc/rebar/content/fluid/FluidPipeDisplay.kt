@@ -138,6 +138,7 @@ class FluidPipeDisplay : RebarEntity<ItemDisplay> {
                 .itemStack(ItemStackBuilder.of(pipe.material)
                     .addCustomModelDataString("fluid_pipe_display:${pipe.key}")
                     .addCustomModelDataString("fluid_pipe_length:${pipeAmount}")
+                    .stack
                 )
                 .itemDisplayTransform(ItemDisplay.ItemDisplayTransform.HEAD)
                 .build(centerLocation)
