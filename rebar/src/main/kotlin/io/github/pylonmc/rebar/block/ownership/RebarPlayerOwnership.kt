@@ -58,8 +58,7 @@ class RebarPlayerOwnership {
     }
 
     fun getPlacedBlocks(player: UUID, key: NamespacedKey): List<BlockPosition> {
-        val typeBlockMap = ownershipMap.getOrPut(player, ::ConcurrentHashMap)
-        val blockPositions = typeBlockMap.getOrPut(key, ::mutableListOf)
+        val blockPositions = ownershipMap[player]?.get(key) ?: return emptyList()
         return Collections.unmodifiableList(blockPositions)
     }
 
