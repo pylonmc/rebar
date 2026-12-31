@@ -33,7 +33,7 @@ object OwnershipListener : Listener {
         }
 
         if (respectOwnership.checksChunks) {
-            if (!RebarChunkOwnership.processedPlacing(key, event.block.chunkPosition, player)) {
+            if (!RebarChunkOwnership.canPlayerPlace(player, key, event.block.chunkPosition)) {
                 RebarChunkOwnership.sendError(player, key)
                 event.isCancelled = true
                 return
@@ -43,16 +43,11 @@ object OwnershipListener : Listener {
         if (respectOwnership.checksPlayer && player != null) {
             RebarPlayerOwnership.getOwnership().add(player.uniqueId, key, context.block.position)
         }
-
-        if (respectOwnership.checksChunks) {
-            RebarChunkOwnership.getOwnership().add(key, context.block.position)
-        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     private fun onRebarBreak(event: RebarBlockBreakEvent) {
         val pos = event.block.position
         RebarPlayerOwnership.processRemoval(pos)
-        RebarChunkOwnership.processRemoval(pos)
     }
 }
