@@ -466,9 +466,7 @@ object BlockStorage : Listener {
         context: BlockBreakContext
     ) : List<Item> {
         val drops = mutableListOf<ItemStack>()
-        if (context.normallyDrops) {
-            block.getDropItem(context)?.let { drops.add(it.clone()) }
-        }
+        block.getDropItem(context)?.let { drops.add(it.clone()) }
         if (block is BlockBreakRebarBlockHandler) {
             block.onBlockBreak(drops, context)
         }
