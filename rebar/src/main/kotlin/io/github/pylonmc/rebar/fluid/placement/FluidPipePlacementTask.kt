@@ -173,7 +173,7 @@ internal class FluidPipePlacementTask(
         val fluidPoint = (player.getTargetIncludingInteractableDisplays() as? PlayerTarget.TargetInteractableItemDisplay)?.display as? FluidPointDisplay
         if (fluidPoint != null) {
             val newTarget = FluidPipePlacementPoint.PointDisplay(fluidPoint)
-            if (isTargetInCorrectDirection(newTarget)) {
+            if (isTargetInCorrectDirection(newTarget) && origin.position.minus(newTarget.position).toVector3i().length() <= RebarConfig.PIPE_PLACEMENT_MAX_LENGTH + 1.0e-6) {
                 target = newTarget
                 return
             }
