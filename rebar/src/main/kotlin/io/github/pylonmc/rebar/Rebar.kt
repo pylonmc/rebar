@@ -8,7 +8,7 @@ import io.github.pylonmc.rebar.async.ChunkScope
 import io.github.pylonmc.rebar.async.PlayerScope
 import io.github.pylonmc.rebar.block.*
 import io.github.pylonmc.rebar.block.interfaces.*
-import io.github.pylonmc.rebar.block.ownership.OwnershipListener
+import io.github.pylonmc.rebar.block.ownership.BlockLimitListener
 import io.github.pylonmc.rebar.command.ROOT_COMMAND
 import io.github.pylonmc.rebar.command.ROOT_COMMAND_RE_ALIAS
 import io.github.pylonmc.rebar.config.ConfigSection
@@ -175,7 +175,7 @@ object Rebar : JavaPlugin(), RebarAddon {
         ConfettiCreeperListener.register(this)
 
         // Ownership system
-        pm.registerEvents(OwnershipListener, this)
+        pm.registerEvents(BlockLimitListener, this)
 
         // Rebar Blocks
         pm.registerEvents(CargoRebarBlock, this)

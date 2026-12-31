@@ -1,8 +1,8 @@
 package io.github.pylonmc.rebar.block.interfaces
 
 import io.github.pylonmc.rebar.block.*
-import io.github.pylonmc.rebar.block.ownership.RebarChunkOwnership
-import io.github.pylonmc.rebar.block.ownership.RebarPlayerOwnership
+import io.github.pylonmc.rebar.block.ownership.RespectChunkLimits
+import io.github.pylonmc.rebar.block.ownership.RespectPlayerLimits
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.entity.EntityStorage
 import io.github.pylonmc.rebar.entity.RebarEntity
@@ -151,11 +151,11 @@ interface FallingRebarBlockHandler {
 
                 // checks apply to player owned blocks only, for now at least
                 val key = rebarEntity.blockSchema.key
-                val playerOwnership = RebarPlayerOwnership.ownership
+                val playerOwnership = RespectPlayerLimits.instance
 
                 // todo: don't forget about this and maybe extract the logic of OwnershipListener regarding processing RespectOwnership
                 val playerCheck = playerOwnership.canPlayerPlace(player, key)
-                val chunkCheck = RebarChunkOwnership.canPlayerPlace(player, key, block.chunk.position)
+                val chunkCheck = RespectChunkLimits.canPlayerPlace(player, key, block.chunk.position)
                 if (!playerCheck || !chunkCheck) {
                     cancelFall(event, entity)
                     return
@@ -210,7 +210,7 @@ interface FallingRebarBlockHandler {
 
             if (event.isCancelled) return
 
-            val ownership = RebarPlayerOwnership.ownership
+            val ownership = RespectPlayerLimits.instance
             val owner = ownership.getOwnerOf(pos)
             ownership.remove(pos)
 

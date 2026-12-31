@@ -4,13 +4,12 @@ import io.github.pylonmc.rebar.block.BlockStorage
 import io.github.pylonmc.rebar.config.RebarBlockLimits
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.registry.RebarRegistry
-import io.github.pylonmc.rebar.util.position.BlockPosition
 import io.github.pylonmc.rebar.util.position.ChunkPosition
 import net.kyori.adventure.text.Component
 import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
 
-object RebarChunkOwnership {
+object RespectChunkLimits {
 
     fun canPlayerPlace(player: Player?, key: NamespacedKey, pos: ChunkPosition): Boolean {
         if (player?.hasPermission("rebar.ownership-ignore-limits.chunk") ?: false) return true

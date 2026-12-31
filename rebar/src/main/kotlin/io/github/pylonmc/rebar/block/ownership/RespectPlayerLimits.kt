@@ -10,14 +10,11 @@ import net.kyori.adventure.text.Component
 import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
 import org.bukkit.event.Listener
-import org.bukkit.persistence.PersistentDataAdapterContext
-import org.bukkit.persistence.PersistentDataContainer
-import org.bukkit.persistence.PersistentDataType
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.collections.iterator
 
-class RebarPlayerOwnership {
+class RespectPlayerLimits {
     private val ownershipMap: MutableMap<UUID, MutableMap<NamespacedKey, MutableList<BlockPosition>>> = ConcurrentHashMap()
     private val positionsMap: MutableMap<BlockPosition, Pair<UUID, NamespacedKey>> = ConcurrentHashMap()
 
@@ -85,14 +82,14 @@ class RebarPlayerOwnership {
             )
         )
 
-        val ownership by lazy {
+        val instance by lazy {
             val pdcMap = Rebar.SERVER_STORAGE[PLAYER_OWNERSHIP_KEY, serializer]
             if (pdcMap == null) {
-                val result = RebarPlayerOwnership()
+                val result = RespectPlayerLimits()
                 result.refreshPDC()
                 result
             } else {
-                RebarPlayerOwnership(pdcMap)
+                RespectPlayerLimits(pdcMap)
             }
         }
 
@@ -103,12 +100,12 @@ class RebarPlayerOwnership {
 
         @JvmSynthetic
         fun processedPlacing(key: NamespacedKey, player: Player): Boolean {
-            return ownership.canPlayerPlace(player, key)
+            return instance.canPlayerPlace(player, key)
         }
 
         @JvmSynthetic
         fun processRemoval(blockPosition: BlockPosition) {
-            ownership.remove(blockPosition)
+            instance.remove(blockPosition)
         }
 
         fun sendError(player: Player?, key: NamespacedKey) {

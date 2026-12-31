@@ -8,7 +8,7 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 
-object OwnershipListener : Listener {
+object BlockLimitListener : Listener {
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     private fun onRebarPlace(event: PreRebarBlockPlaceEvent) {
@@ -25,29 +25,29 @@ object OwnershipListener : Listener {
                 return
             }
 
-            if (!RebarPlayerOwnership.processedPlacing(key, player)) {
-                RebarPlayerOwnership.sendError(player, key)
+            if (!RespectPlayerLimits.processedPlacing(key, player)) {
+                RespectPlayerLimits.sendError(player, key)
                 event.isCancelled = true
                 return
             }
         }
 
         if (respectOwnership.checksChunks) {
-            if (!RebarChunkOwnership.canPlayerPlace(player, key, event.block.chunkPosition)) {
-                RebarChunkOwnership.sendError(player, key)
+            if (!RespectChunkLimits.canPlayerPlace(player, key, event.block.chunkPosition)) {
+                RespectChunkLimits.sendError(player, key)
                 event.isCancelled = true
                 return
             }
         }
 
         if (respectOwnership.checksPlayer && player != null) {
-            RebarPlayerOwnership.ownership.add(player.uniqueId, key, context.block.position)
+            RespectPlayerLimits.instance.add(player.uniqueId, key, context.block.position)
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     private fun onRebarBreak(event: RebarBlockBreakEvent) {
         val pos = event.block.position
-        RebarPlayerOwnership.processRemoval(pos)
+        RespectPlayerLimits.processRemoval(pos)
     }
 }
