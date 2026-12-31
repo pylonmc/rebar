@@ -54,7 +54,7 @@ class RebarPlayerOwnership {
     }
 
     private fun refreshPDC() {
-        Rebar.SERVER_STORAGE[PLAYER_OWNERSHIP_KEY, DataType] = this
+        Rebar.SERVER_STORAGE[PLAYER_OWNERSHIP_KEY, serializer] = ownershipMap
     }
 
     fun getPlacedBlocks(player: UUID, key: NamespacedKey): List<BlockPosition> {
@@ -74,8 +74,10 @@ class RebarPlayerOwnership {
         return playerBlockLimit >= getPlacedBlocks(player.uniqueId, key).size + 1
     }
 
-    // here because I don't want to expose the maps or ctors, or anything really
-    private object DataType : PersistentDataType<PersistentDataContainer, RebarPlayerOwnership> {
+    companion object : Listener {
+        @JvmStatic
+        val PLAYER_OWNERSHIP_KEY = NamespacedKey(Rebar, "player_ownership")
+
         private val serializer = RebarSerializers.MAP.mapTypeFrom(
             RebarSerializers.UUID,
             RebarSerializers.MAP.mapTypeFrom(
@@ -84,39 +86,15 @@ class RebarPlayerOwnership {
             )
         )
 
-        override fun getPrimitiveType(): Class<PersistentDataContainer> = PersistentDataContainer::class.java
-
-        override fun getComplexType(): Class<RebarPlayerOwnership> = RebarPlayerOwnership::class.java
-
-        override fun fromPrimitive(
-            primitive: PersistentDataContainer,
-            context: PersistentDataAdapterContext
-        ): RebarPlayerOwnership {
-            val map = serializer.fromPrimitive(primitive, context);
-            return RebarPlayerOwnership(map)
-        }
-
-        override fun toPrimitive(
-            complex: RebarPlayerOwnership,
-            context: PersistentDataAdapterContext
-        ): PersistentDataContainer {
-            return serializer.toPrimitive(complex.ownershipMap, context)
-        }
-    }
-
-    companion object : Listener {
-        @JvmStatic
-        val PLAYER_OWNERSHIP_KEY = NamespacedKey(Rebar, "player_ownership")
-
-        @JvmStatic
-        fun getOwnership(): RebarPlayerOwnership {
-            var result = Rebar.SERVER_STORAGE[PLAYER_OWNERSHIP_KEY, DataType]
-            if (result == null) {
-                result = RebarPlayerOwnership()
+        val ownership by lazy {
+            val pdcMap = Rebar.SERVER_STORAGE[PLAYER_OWNERSHIP_KEY, serializer]
+            if (pdcMap == null) {
+                val result = RebarPlayerOwnership()
                 result.refreshPDC()
+                result
+            } else {
+                RebarPlayerOwnership(pdcMap)
             }
-
-            return result
         }
 
         @JvmStatic
@@ -126,13 +104,11 @@ class RebarPlayerOwnership {
 
         @JvmSynthetic
         fun processedPlacing(key: NamespacedKey, player: Player): Boolean {
-            val ownership = getOwnership()
             return ownership.canPlayerPlace(player, key)
         }
 
         @JvmSynthetic
         fun processRemoval(blockPosition: BlockPosition) {
-            val ownership = getOwnership()
             ownership.remove(blockPosition)
         }
 

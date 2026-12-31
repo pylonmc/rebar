@@ -151,7 +151,7 @@ interface FallingRebarBlockHandler {
 
                 // checks apply to player owned blocks only, for now at least
                 val key = rebarEntity.blockSchema.key
-                val playerOwnership = RebarPlayerOwnership.getOwnership()
+                val playerOwnership = RebarPlayerOwnership.ownership
 
                 // todo: don't forget about this and maybe extract the logic of OwnershipListener regarding processing RespectOwnership
                 val playerCheck = playerOwnership.canPlayerPlace(player, key)
@@ -210,7 +210,7 @@ interface FallingRebarBlockHandler {
 
             if (event.isCancelled) return
 
-            val ownership = RebarPlayerOwnership.getOwnership()
+            val ownership = RebarPlayerOwnership.ownership
             val owner = ownership.getOwnerOf(pos)
             ownership.remove(pos)
 

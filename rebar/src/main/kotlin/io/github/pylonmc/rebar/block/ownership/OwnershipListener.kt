@@ -41,7 +41,7 @@ object OwnershipListener : Listener {
         }
 
         if (respectOwnership.checksPlayer && player != null) {
-            RebarPlayerOwnership.getOwnership().add(player.uniqueId, key, context.block.position)
+            RebarPlayerOwnership.ownership.add(player.uniqueId, key, context.block.position)
         }
     }
 
