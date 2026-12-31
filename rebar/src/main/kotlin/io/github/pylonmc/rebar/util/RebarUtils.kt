@@ -1066,6 +1066,17 @@ fun ItemStack.subtract(amount: Int = 1, replaceUseRemainder: Boolean = true) : I
 fun Block.hasNeighborRedstoneSignal() = NmsAccessor.instance.hasNeighborRedstoneSignal(world, x, y, z)
 
 /**
+ * Some blocks can be directly represented by an item, but simply
+ * are not automatically considered as such by bukkit/minecraft.
+ * Unlike [BLOCK_ITEM_FALLBACK] there is no need to create a representative
+ * item, we can just use this item directly.
+ */
+@JvmField
+val INDIRECT_BLOCK_ITEMS = mapOf(
+    Material.CAVE_VINES_PLANT to Material.GLOW_BERRIES // Material.CAVE_VINES automatically connects to glow berries, but the plant variant, for some reason, does not
+)
+
+/**
  * A map of materials to their corresponding fallback materials.
  * @see getBlockItemFallback
  */
@@ -1087,6 +1098,7 @@ val BLOCK_ITEM_FALLBACK = mapOf(
  */
 @JvmOverloads
 fun getBlockItemFallback(material: Material, amount: Int = 1): ItemStack {
+    val material = INDIRECT_BLOCK_ITEMS[material] ?: material
     material.asItemType()?.createItemStack(amount)?.let { return it }
     material.asBlockType()?.let {
         if (it.hasItemType()) {
