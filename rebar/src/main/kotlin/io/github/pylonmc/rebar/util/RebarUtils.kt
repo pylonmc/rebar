@@ -15,6 +15,7 @@ import io.github.pylonmc.rebar.i18n.customMiniMessage
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.RebarItemSchema
+import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.item.interfaces.ProjectileRebarItemHandler
 import io.github.pylonmc.rebar.nms.NmsAccessor
 import io.github.pylonmc.rebar.registry.RebarRegistry
@@ -62,6 +63,7 @@ import java.lang.invoke.MethodHandle
 import java.lang.invoke.MethodHandles
 import java.util.function.Consumer
 import kotlin.coroutines.CoroutineContext
+import kotlin.let
 import kotlin.math.*
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
@@ -1062,3 +1064,57 @@ fun ItemStack.subtract(amount: Int = 1, replaceUseRemainder: Boolean = true) : I
 }
 
 fun Block.hasNeighborRedstoneSignal() = NmsAccessor.instance.hasNeighborRedstoneSignal(world, x, y, z)
+
+/**
+ * Some blocks can be directly represented by an item, but simply
+ * are not automatically considered as such by bukkit/minecraft.
+ * Unlike [BLOCK_ITEM_FALLBACK] there is no need to create a representative
+ * item, we can just use this item directly.
+ */
+@JvmField
+val INDIRECT_BLOCK_ITEMS = mapOf(
+    Material.CAVE_VINES_PLANT to Material.GLOW_BERRIES // Material.CAVE_VINES automatically connects to glow berries, but the plant variant, for some reason, does not
+)
+
+/**
+ * A map of materials to their corresponding fallback materials.
+ * @see getBlockItemFallback
+ */
+@JvmField
+val BLOCK_ITEM_FALLBACK = mapOf(
+    Material.FIRE to Material.FLINT_AND_STEEL,
+    Material.SOUL_FIRE to Material.FLINT_AND_STEEL,
+    Material.LAVA to Material.LAVA_BUCKET,
+    Material.WATER to Material.WATER_BUCKET
+)
+
+/**
+ * Returns an [ItemStack] that can be used to represent the [material] in an inventory, even if the [material] does not have a corresponding item.
+ *
+ * When the [material] does not have a corresponding item, the representation will also include custom model data, allowing resource packs
+ * to display the block correctly in an inventory.
+ *
+ * For example: Fire returns a Flint and Steel, Lava returns a Lava Bucket, etc.
+ */
+@JvmOverloads
+fun getBlockItemFallback(material: Material, amount: Int = 1): ItemStack {
+    val material = INDIRECT_BLOCK_ITEMS[material] ?: material
+    material.asItemType()?.createItemStack(amount)?.let { return it }
+    material.asBlockType()?.let {
+        if (it.hasItemType()) {
+            return it.itemType.createItemStack(amount)
+        } else if (material in BLOCK_ITEM_FALLBACK) {
+            return ItemStackBuilder.of(BLOCK_ITEM_FALLBACK[material]!!)
+                .name(Component.translatable(material.blockTranslationKey!!))
+                .addCustomModelDataString("block_item_fallback:" + material.key)
+                .amount(amount)
+                .stack
+        }
+    }
+    return ItemStackBuilder.of(Material.BARRIER)
+        .name((material.blockTranslationKey?.let { Component.translatable(it) } ?: Component.text(material.name)))
+        .lore(Component.translatable("rebar.item.missing_block_item_fallback.lore"))
+        .addCustomModelDataString("block_item_fallback:" + material.key)
+        .amount(amount)
+        .stack
+}
