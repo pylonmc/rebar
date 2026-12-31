@@ -372,6 +372,46 @@ fun Inventory.findType(targetType: ItemTypeWrapper): Int? {
     return null
 }
 
+/**
+ * Finds an item that's similar (using [ItemStack.isSimilar]) to the target item in this inventory.
+ *
+ * @param targetItem the item to check against
+ * @return The slot containing the item, or null if no item was found
+ * @see ItemStack.isSimilar
+ */
+fun Inventory.findSimilar(targetItem: ItemStack): Int? {
+    for (i in 0..<size) {
+        val item = getItem(i) ?: continue
+
+        if (item.isSimilar(targetItem)) {
+            return i
+        }
+    }
+    return null
+}
+
+/**
+ * Finds the first empty slot in the inventory starting from index `after + 1`
+ * @param after the index after which the search should start
+ * @param loopback whether the algorithm should loop back after the last item in the inventory (and continue back
+ * until reaching index `after`)
+ * @return the first empty slot found, or -1 if no slot was found or invalid arguments were input
+ * (e.g. `after` being negative or bigger than the inventory)
+ */
+fun Inventory.firstEmptyAfter(after: Int, loopback: Boolean = true): Int {
+    val contents = this.storageContents
+    val size = contents.size
+    if (size == 0) return -1
+    if (after !in 0..<size) return -1
+    if (loopback && after == size - 1) return -1
+    val maxOffset = if (loopback) size else (size - after - 1)
+    for (offset in 1..maxOffset) {
+        val currentIdx = (offset + after) % size
+        if (contents[currentIdx]?.isEmpty ?: true) return currentIdx
+    }
+    return -1
+}
+
 fun Inventory.swapItem(from: Int, to: Int) {
     val fromItem = getItem(from)
     val toItem = getItem(to)
