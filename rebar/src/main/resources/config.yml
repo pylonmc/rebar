@@ -98,7 +98,7 @@ waila:
     - bossbar
 
   # The default display type for players, if you allow multiple types, they can change between them in the guide settings
-  # The default-type must be one of the enabled-types above, if enabled-types is empty, this setting will be ignored
+  # The default-type must be one of the enabled-types above
   # Note: If you default to actionbar, or enforce it, and have a long tick-interval, the WAILA may not be visible all the time
   # as actionbar messages fade after a few seconds
   default-type: bossbar
