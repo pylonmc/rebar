@@ -54,6 +54,7 @@ class ElectricProducerNode private constructor(
 
     /**
      * Called with the amount of power taken every network tick. Previous handlers are overwritten.
+     * Code inside is safe to modify the network, as this is run after network update.
      */
     fun onPowerTake(handler: Consumer<Double>) {
         powerTakeHandler = handler

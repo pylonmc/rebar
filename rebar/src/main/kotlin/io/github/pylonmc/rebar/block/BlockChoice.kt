@@ -1,34 +1,34 @@
 package io.github.pylonmc.rebar.block
 
-import io.github.pylonmc.rebar.registry.RebarRegistry
+import io.github.pylonmc.rebar.util.asImmutableSet
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
-import org.bukkit.Registry
 import org.bukkit.Tag
 import org.bukkit.block.Block
 import org.bukkit.block.data.BlockData
+import org.jetbrains.annotations.Contract
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.contract
 
 // TODO maybe switch MultiblockComponent to use this?
-class BlockChoice private constructor(
-    val vanillaBlocks: Set<BlockData>,
-    val rebarBlocks: Set<NamespacedKey>,
-) {
+class BlockChoice private constructor(val blocks: Set<BlockTypeWrapper>) {
 
-    fun matches(block: Block): Boolean {
-        val rebarBlock = BlockStorage.get(block)
-        if (rebarBlock != null) return rebarBlock.key in rebarBlocks
-        val blockData = block.blockData
-        return vanillaBlocks.any { blockData.matches(it) }
+    @OptIn(ExperimentalContracts::class)
+    @Contract("null -> false")
+    fun matches(block: Block?): Boolean {
+        contract { returns(true) implies (block != null) }
+        if (block == null) return false
+        return blocks.any { it.matches(block) }
     }
 
-    operator fun plus(other: BlockChoice) = BlockChoice(vanillaBlocks + other.vanillaBlocks, rebarBlocks + other.rebarBlocks)
+    operator fun plus(other: BlockChoice) = BlockChoice(blocks + other.blocks)
 
     companion object {
         @JvmStatic
-        fun ofBlockDatas(vanillaBlocks: Collection<BlockData>) = BlockChoice(vanillaBlocks.toSet(), emptySet())
+        fun ofBlockDatas(vanillaBlocks: Collection<BlockData>) = BlockChoice(vanillaBlocks.mapTo(mutableSetOf(), BlockTypeWrapper::invoke).asImmutableSet())
 
         @JvmStatic
-        fun ofMaterials(materials: Collection<Material>) = BlockChoice(materials.map { it.createBlockData() }.toSet(), emptySet())
+        fun ofMaterials(materials: Collection<Material>) = BlockChoice(materials.mapTo(mutableSetOf(), BlockTypeWrapper::invoke).asImmutableSet())
 
         @JvmStatic
         fun ofMaterials(vararg materials: Material) = ofMaterials(materials.asList())
@@ -40,29 +40,15 @@ class BlockChoice private constructor(
         fun ofBlockTypeWrapperTag(tag: Tag<BlockTypeWrapper>) = ofBlockTypeWrappers(tag.values)
 
         @JvmStatic
-        fun ofKeys(keys: Collection<NamespacedKey>): BlockChoice {
-            val vanilla = keys.filter { it.namespace == NamespacedKey.MINECRAFT_NAMESPACE }
-                .map { Registry.MATERIAL.getOrThrow(it).createBlockData() }
-                .toSet()
-            val rebar = keys.filter { it.namespace != NamespacedKey.MINECRAFT_NAMESPACE }.toSet()
-            for (key in rebar) {
-                if (key !in RebarRegistry.BLOCKS) {
-                    throw IllegalArgumentException("Unknown block '$key'")
-                }
-            }
-            return BlockChoice(vanilla, rebar)
-        }
+        fun ofKeys(keys: Collection<NamespacedKey>) = BlockChoice(keys.mapTo(mutableSetOf(), BlockTypeWrapper::invoke).asImmutableSet())
 
         @JvmStatic
         fun ofKeys(vararg keys: NamespacedKey) = ofKeys(keys.asList())
 
         @JvmStatic
-        fun ofBlockTypeWrappers(wrappers: Collection<BlockTypeWrapper>) = BlockChoice(
-            wrappers.filterIsInstance<BlockTypeWrapper.Vanilla>().map { it.blockData }.toSet(),
-            wrappers.filterIsInstance<BlockTypeWrapper.Rebar>().map { it.key }.toSet()
-        )
+        fun ofBlockTypeWrappers(wrappers: Collection<BlockTypeWrapper>) = BlockChoice(wrappers.toSet().asImmutableSet())
 
         @JvmStatic
-        fun empty() = BlockChoice(emptySet(), emptySet())
+        fun empty() = BlockChoice(emptySet())
     }
 }

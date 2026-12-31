@@ -37,7 +37,7 @@ sealed interface BlockTypeWrapper : Keyed {
     @JvmRecord
     data class Vanilla(val blockData: BlockData) : BlockTypeWrapper {
         override fun matches(block: Block?) = block != null && !BlockStorage.isRebarBlock(block) && blockData.matches(block.blockData)
-        override fun createItemStack(count: Int) = ItemStack.of(blockData.material, count)
+        override fun createItemStack(count: Int) = ItemStack.of(blockData.placementMaterial, count)
         override fun placeBlock(block: Block?, player: Player?): Boolean {
             // TODO: use player place api when its introduced
             if (block == null) return false

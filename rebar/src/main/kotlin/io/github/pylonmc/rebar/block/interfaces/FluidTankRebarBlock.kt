@@ -4,9 +4,9 @@ import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.event.RebarBlockDeserializeEvent
 import io.github.pylonmc.rebar.event.RebarBlockSerializeEvent
 import io.github.pylonmc.rebar.event.RebarBlockUnloadEvent
+import io.github.pylonmc.rebar.fluid.FluidManager
 import io.github.pylonmc.rebar.fluid.RebarFluid
 import io.github.pylonmc.rebar.recipe.ingredient.FluidWithAmount
-import io.github.pylonmc.rebar.util.FLUID_EPSILON
 import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -61,6 +61,12 @@ interface FluidTankRebarBlock : FluidRebarBlock {
             get() = fluidData.amount
 
     /**
+     * The fluid type and amount, as a [FluidWithAmount]
+     */
+    val fluidWithAmount: FluidWithAmount?
+        get() = fluidType?.let { FluidWithAmount(it, fluidAmount) }
+
+    /**
      * The amount of space remaining in the tank
      */
     val fluidSpaceRemaining: Double
@@ -79,7 +85,7 @@ interface FluidTankRebarBlock : FluidRebarBlock {
      * Sets the capacity of the fluid tank
      */
     fun setCapacity(capacity: Double) {
-        check(capacity > -FLUID_EPSILON)
+        check(capacity > -FluidManager.EPSILON)
         fluidData.capacity = max(0.0, capacity)
     }
 
@@ -88,7 +94,7 @@ interface FluidTankRebarBlock : FluidRebarBlock {
      * the tank.
      */
     fun canSetFluid(amount: Double): Boolean
-            = amount > -FLUID_EPSILON && amount < fluidData.capacity + FLUID_EPSILON
+            = amount > -FluidManager.EPSILON && amount < fluidData.capacity + FluidManager.EPSILON
 
     /**
      * Checks if adding a certain amount of fluid would result in a valid
@@ -121,7 +127,7 @@ interface FluidTankRebarBlock : FluidRebarBlock {
             val original = fluidData.amount
             fluidData.amount = max(0.0, amount)
 
-            if (original > amount && amount < FLUID_EPSILON) {
+            if (original > amount && amount < FluidManager.EPSILON) {
                 setFluidType(null)
                 setFluid(0.0)
             }
@@ -164,6 +170,15 @@ interface FluidTankRebarBlock : FluidRebarBlock {
     }
 
     /**
+     * Adds to the tank only if the new amount of fluid is greater
+     * than zero and fits in the tank. Also sets the fluid type to
+     * the specified type.
+     *
+     * @return true only if the tank was added to successfully
+     */
+    fun addFluid(fluidWithAmount: FluidWithAmount): Boolean = addFluid(fluidWithAmount.fluid, fluidWithAmount.amount)
+
+    /**
      * Removes from the tank only if the new amount of fluid is greater
      * than zero and fits in the tank.
      *
@@ -180,7 +195,7 @@ interface FluidTankRebarBlock : FluidRebarBlock {
         val fluidData = this.fluidData // local variable to save calling fluidData getter multiple times
         return if (fluidData.fluid == null) {
             fluidData.capacity
-        } else if (fluid == fluidData.fluid && fluidData.amount <= fluidData.capacity - FLUID_EPSILON) {
+        } else if (fluid == fluidData.fluid && fluidData.amount <= fluidData.capacity - FluidManager.EPSILON) {
             fluidData.capacity - fluidData.amount
         } else {
             0.0

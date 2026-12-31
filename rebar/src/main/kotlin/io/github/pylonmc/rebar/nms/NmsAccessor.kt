@@ -13,18 +13,16 @@ import org.bukkit.NamespacedKey
 import org.bukkit.World
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
+import org.bukkit.command.CommandSender
 import org.bukkit.entity.Entity
 import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
-import org.bukkit.inventory.EquipmentSlot
-import org.bukkit.inventory.Inventory
-import org.bukkit.inventory.InventoryView
-import org.bukkit.inventory.ItemFactory
-import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.*
 import org.bukkit.loot.LootTable
 import org.bukkit.persistence.PersistentDataContainer
 import org.jetbrains.annotations.ApiStatus
-import java.util.UUID
+import java.util.*
+import java.util.function.Function
 
 /**
  * Internal, not for innocent eyes to see, move along now.
@@ -165,6 +163,13 @@ interface NmsAccessor {
     fun getRandomItems(world: World, contextSet: NamespacedKey, lootTable: LootTable, optionalRandomLootSeed: Long?, lootContext: LootTableResultBuilder): Collection<ItemStack>
 
     fun hasNeighborRedstoneSignal(world: World, x: Int, y: Int, z: Int): Boolean
+
+    /**
+     * @see io.github.pylonmc.rebar.util.targetSelectorToFunction
+     */
+    fun targetSelectorToFunction(selector: String): Function<CommandSender, List<Entity>>
+
+    fun isRainingAt(position: BlockPosition): Boolean
 
     companion object {
         val instance = Class.forName("io.github.pylonmc.rebar.nms.NmsAccessorImpl")

@@ -62,10 +62,11 @@ internal object MultiblockCache : Listener {
         const val INTERVAL_TICKS: Long = 1
 
         override fun run() {
-            for (multiblockPosition in dirtyMultiblocks) {
+            val toCheck = dirtyMultiblocks.toSet()
+            for (multiblockPosition in toCheck) {
                 validateMultiblock(multiblockPosition)
             }
-            dirtyMultiblocks.clear()
+            dirtyMultiblocks.removeAll(toCheck)
         }
     }
 
@@ -123,8 +124,10 @@ internal object MultiblockCache : Listener {
         return multiblock.block.position in formedMultiblocks
     }
 
-    private fun markDirty(multiblock: RebarMultiblock)
-        = dirtyMultiblocks.add(multiblock.block.position)
+    @JvmSynthetic
+    internal fun markDirty(multiblock: RebarMultiblock) {
+        dirtyMultiblocks.add(multiblock.block.position)
+    }
 
     private fun refreshFullyLoaded(multiblock: RebarMultiblock) {
         val multiblockPosition = multiblock.block.position
@@ -286,6 +289,11 @@ internal object MultiblockCache : Listener {
     private fun blockUpdate(event: BlockFromToEvent) {
         onBlockModified(event.block)
         onBlockModified(event.toBlock)
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    private fun blockSpread(event: BlockSpreadEvent) {
+        onBlockModified(event.block)
     }
 
     // Currently will cancel only if a multiblock with the moved block as a component is fully loaded

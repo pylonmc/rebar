@@ -37,15 +37,22 @@ interface RebarMultiblock {
      *
      * You can assume that when this method is called, all components of the multiblock are loaded.
      */
-    @ApiStatus.Internal
+    @ApiStatus.OverrideOnly
     fun checkFormed(): Boolean
 
     /**
      * Returns true if every component of the multiblock is loaded AND the multiblock is formed.
      * Reads from a cache, so call as often as you want.
      */
+    @ApiStatus.NonExtendable
     fun isFormedAndFullyLoaded(): Boolean
             = MultiblockCache.isFormed(this)
+
+    /**
+     * Forces a recheck of the multiblock's formation state
+     */
+    @ApiStatus.NonExtendable
+    fun forceMultiblockRefresh() = MultiblockCache.markDirty(this)
 
     /**
      * Should return true if there is any scenario in which this block's position could be part

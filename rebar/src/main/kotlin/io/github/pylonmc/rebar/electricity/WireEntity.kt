@@ -84,7 +84,7 @@ class WireEntity : RebarEntity<ItemDisplay>, RemoveRebarEntityHandler, Interacta
 
     fun setWireItem(wireItem: WireRebarItem) {
         this.wire = (wireItem as RebarItem).schema
-        entity.setItemStack(ItemStackBuilder.of(wireItem.displayMaterial).addCustomModelDataString("wire").build())
+        entity.setItemStack(ItemStackBuilder.of(wireItem.displayMaterial).addCustomModelDataString("${wire.key}/wire").build())
     }
 
     val isHeldByPlayer: Boolean get() = otherEnd is Either.Left

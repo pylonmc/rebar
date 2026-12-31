@@ -294,8 +294,34 @@ object BlockStorage : Listener {
      */
     @JvmStatic
     fun isRebarBlock(location: Location): Boolean =
-        (location.isChunkLoaded) && get(location) != null
+        location.isChunkLoaded && get(location) != null
 
+    /**
+     * Returns whether the block at [blockPosition] is a Rebar block and is of type [key]
+     * @return false if the chunk at [blockPosition] is not loaded or is the incorrect type.
+     * @throws NoSuchElementException if the key is not a valid Rebar block
+     */
+    @JvmStatic
+    fun isRebarBlock(blockPosition: BlockPosition, key: NamespacedKey): Boolean =
+        blockPosition.isChunkLoaded && get(blockPosition)?.key == key
+
+    /**
+     * Returns whether the block at [block] is a Rebar block and is of type [key]
+     * @return false if the chunk at [block] is not loaded or is the incorrect type.
+     * @throws NoSuchElementException if the key is not a valid Rebar block
+     */
+    @JvmStatic
+    fun isRebarBlock(block: Block, key: NamespacedKey): Boolean =
+        block.isChunkLoaded && get(block)?.key == key
+
+    /**
+     * Returns whether the block at [location] is a Rebar block and is of type [key]
+     * @return false if the chunk at [location] is not loaded or is the incorrect type.
+     * @throws NoSuchElementException if the key is not a valid Rebar block
+     */
+    @JvmStatic
+    fun isRebarBlock(location: Location, key: NamespacedKey): Boolean =
+        location.isChunkLoaded && get(location)?.key == key
 
     /**
      * Creates a new Rebar block. Only call on the main thread.
@@ -488,6 +514,7 @@ object BlockStorage : Listener {
 
         BlockCullingEngine.remove(block)
         RebarBlockBreakEvent(blockPosition.block, block, context, drops).callEvent()
+        RebarBlockRemoveEvent(block).callEvent()
 
         val droppedItems = mutableListOf<Item>()
         val dropLocation = block.block.location.add(0.5, 0.1, 0.5)
@@ -574,6 +601,7 @@ object BlockStorage : Listener {
 
         BlockCullingEngine.remove(block)
         RebarBlockBreakEvent(blockPosition.block, block, context, mutableListOf()).callEvent()
+        RebarBlockRemoveEvent(block).callEvent()
     }
 
     private fun load(world: World, chunk: Chunk): List<RebarBlock> {
@@ -645,6 +673,7 @@ object BlockStorage : Listener {
         for (block in chunkBlocks) {
             BlockCullingEngine.remove(block)
             RebarBlockUnloadEvent(block.block, block).callEvent()
+            RebarBlockRemoveEvent(block).callEvent()
         }
 
         RebarChunkBlocksUnloadEvent(event.chunk, chunkBlocks.toList()).callEvent()
@@ -663,6 +692,7 @@ object BlockStorage : Listener {
             } else if (block.schema.key.isFromAddon(addon)) {
                 val pdc = RebarBlock.serialize(block, block.block.chunk.persistentDataContainer.adapterContext)
                 RebarBlockUnloadEvent(block.block, block).callEvent()
+                RebarBlockRemoveEvent(block).callEvent()
                 RebarBlockSchema.schemaCache[block.block.position] = PhantomBlock.schema
                 pdc?.let { PhantomBlock(pdc, block.schema.key, block.block, true) }
             } else {

@@ -44,7 +44,7 @@ sealed class ElectricNode(
     protected var onDisconnect = ConnectDisconnectHandler { _, _ -> }
 
     fun connect(other: ElectricNode) {
-        if (other == this) return
+        if (other == this || isConnectedTo(other)) return
 
         internalConnections.add(other.id)
         other.internalConnections.add(this.id)

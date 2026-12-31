@@ -9,11 +9,11 @@ import org.bukkit.entity.Player
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.scheduler.BukkitTask
 import org.jetbrains.annotations.MustBeInvokedByOverriders
-import java.util.UUID
+import java.util.*
 
 interface InventoryEffectRebarItem : InventoryTickerRebarItem {
     @MustBeInvokedByOverriders
-    override fun onTick(player: Player) {
+    override fun onTick(player: Player, slot: Int) {
         tasks.putIfAbsent(itemKey, HashMap())
         tasks[itemKey]!![player.uniqueId]?.cancel()
         if (!player.persistentDataContainer.has(itemKey)) {

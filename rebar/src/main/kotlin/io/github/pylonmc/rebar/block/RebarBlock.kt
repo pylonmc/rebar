@@ -18,13 +18,9 @@ import io.github.pylonmc.rebar.event.RebarBlockSerializeEvent
 import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.nms.NmsAccessor
 import io.github.pylonmc.rebar.registry.RebarRegistry
-import io.github.pylonmc.rebar.util.IMMEDIATE_FACES
-import io.github.pylonmc.rebar.util.editBlockDataAs
-import io.github.pylonmc.rebar.util.getBlockData
-import io.github.pylonmc.rebar.util.isChunkLoaded
+import io.github.pylonmc.rebar.util.*
 import io.github.pylonmc.rebar.util.position.BlockPosition
 import io.github.pylonmc.rebar.util.position.position
-import io.github.pylonmc.rebar.util.rebarKey
 import io.github.pylonmc.rebar.waila.WailaDisplay
 import io.github.pylonmc.rebar.waila.WailaSupplier
 import io.papermc.paper.datacomponent.DataComponentTypes
@@ -40,8 +36,8 @@ import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataAdapterContext
 import org.bukkit.persistence.PersistentDataContainer
-import java.util.function.Consumer
 import org.jetbrains.annotations.MustBeInvokedByOverriders
+import java.util.function.Consumer
 
 /**
  * Represents a Rebar block in the world.
@@ -145,6 +141,13 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
      * before [io.github.pylonmc.rebar.event.RebarBlockLoadEvent]
      */
     open fun postInitialise() {}
+
+    /**
+     * Is true if this block has not been unloaded, broken, or phantomized
+     */
+    val stillExists: Boolean
+        @JvmName("stillExists")
+        get() = BlockStorage.get(block) === this
 
     fun getBlockData() = getBlockDataAs(BlockData::class.java)
 

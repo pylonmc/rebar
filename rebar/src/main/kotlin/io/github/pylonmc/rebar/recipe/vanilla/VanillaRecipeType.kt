@@ -4,7 +4,10 @@ import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.item.RebarItemSchema
 import io.github.pylonmc.rebar.recipe.ConfigurableRecipeType
 import io.github.pylonmc.rebar.recipe.RebarRecipe
+import io.github.pylonmc.rebar.recipe.RecipeType
 import io.github.pylonmc.rebar.recipe.ingredient.ItemChoice
+import io.github.pylonmc.rebar.recipe.logic.RebarRecipeListener
+import io.github.pylonmc.rebar.recipe.logic.RecipeMatchingService
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
 import org.bukkit.inventory.*
@@ -28,17 +31,15 @@ sealed class BukkitRebarRecipe : RebarRecipe {
  * A [ConfigurableRecipeType] that automatically handles (un)registering of its recipes' bukkit counterparts.
  */
 sealed class BukkitRecipeType<T: BukkitRebarRecipe>(key: NamespacedKey) : ConfigurableRecipeType<T>(key) {
-    override fun addRecipe(recipe: T) {
-        super.addRecipe(recipe)
+    override fun onRecipeAdd(recipe: T) {
         if (Bukkit.hasRecipe(recipe.key)) {
             queueUnregisterRecipe(recipe.key)
         }
         queueRegisterRecipe(recipe.bukkitRecipe)
     }
 
-    override fun removeRecipe(recipe: NamespacedKey) {
-        super.removeRecipe(recipe)
-        queueUnregisterRecipe(recipe)
+    override fun onRecipeRemove(recipe: T) {
+        queueUnregisterRecipe(recipe.key)
     }
 }
 
@@ -59,7 +60,7 @@ sealed class VanillaRecipeType<T : BukkitRebarRecipe>(
 
     @JvmSynthetic
     internal fun addNonRebarRecipe(recipe: T) {
-        registeredRecipes[recipe.key] = recipe
+        addRecipe(recipe)
         nonRebarRecipes.add(recipe.key)
     }
 

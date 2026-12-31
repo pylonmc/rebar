@@ -3,11 +3,7 @@ package io.github.pylonmc.rebar.recipe
 import com.google.common.collect.MapMaker
 import io.github.pylonmc.rebar.content.guide.RebarGuide
 import io.github.pylonmc.rebar.fluid.RebarFluid
-import io.github.pylonmc.rebar.recipe.ingredient.FluidChoice
-import io.github.pylonmc.rebar.recipe.ingredient.FluidOrItem
-import io.github.pylonmc.rebar.recipe.ingredient.FluidOrItemChoice
-import io.github.pylonmc.rebar.recipe.ingredient.FluidWithAmount
-import io.github.pylonmc.rebar.recipe.ingredient.ItemChoice
+import io.github.pylonmc.rebar.recipe.ingredient.*
 import org.bukkit.Keyed
 import org.bukkit.inventory.ItemStack
 import xyz.xenondevs.invui.gui.Gui
@@ -48,7 +44,7 @@ interface RebarRecipe : Keyed {
      */
     fun isInput(fluid: RebarFluid) = inputs.any { input ->
         when (input) {
-            is FluidChoice -> fluid in input.fluids
+            is FluidChoice -> input.matchesIgnoringAmount(fluid)
             else -> false
         }
     }

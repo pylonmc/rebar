@@ -23,7 +23,6 @@ import net.minecraft.network.syncher.SynchedEntityData
 import net.minecraft.util.LightCoordsUtil
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.Entity
-import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.Pose
 import net.minecraft.world.entity.PositionPath
@@ -124,6 +123,7 @@ class BlockTextureEntityImpl : BlockTextureEntity, SyncedDataHolder {
     constructor(block: RebarBlock) {
         this.block = block
         this.neighborPositions = IMMEDIATE_FACES.map { BlockPosition.asLong(block.block.getRelative(it)) }
+        @Suppress("DEPRECATION")
         this.id = Bukkit.getUnsafe().nextEntityId(block.block.world)
         this.uuid = Mth.createInsecureUUID(Entity.SHARED_RANDOM)
         this.entityData = EntityDataAccess.fakedDataBuilder(this, NmsDisplay.ItemDisplay::class.java).apply {

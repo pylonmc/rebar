@@ -16,6 +16,7 @@ import org.bukkit.Keyed
 import org.bukkit.NamespacedKey
 import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataContainer
+import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.annotations.Contract
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.contract
@@ -44,6 +45,12 @@ open class RebarItem(val stack: ItemStack) : Keyed {
     val rebarBlock = schema.rebarBlockKey
     val isDisabled = schema.isDisabled
     val research get() = schema.research
+
+    /**
+     * Invoked after the item has been deserialized from PDC
+     */
+    @ApiStatus.OverrideOnly
+    protected open fun postDeserialize() {}
 
     /**
      * Returns settings associated with the item.
@@ -110,7 +117,7 @@ open class RebarItem(val stack: ItemStack) : Keyed {
 
             var isNameValid = true
             if (name == null || name.key() != ItemStackBuilder.nameKey(schema.key)) {
-                Rebar.logger.warning("Item ${schema.key}'s name is not a translation key; check your item uses RebarItemStackBuilder.of(...)")
+                Rebar.logger.warning("Item ${schema.key}'s name is not the item's translation key; check your item uses ItemStackBuilder.rebar(...)")
                 isNameValid = false
             }
 
@@ -151,6 +158,12 @@ open class RebarItem(val stack: ItemStack) : Keyed {
         inline fun <reified T: RebarItem> register(template: ItemStack) =
             register(T::class.java, template)
 
+        private fun load(stack: ItemStack, schema: RebarItemSchema): RebarItem {
+            val item = schema.itemClass.cast(schema.loadConstructor.invoke(stack))
+            item.postDeserialize()
+            return item
+        }
+
         /**
          * Gets a RebarItem from an [ItemStack] if the item is a Rebar item
          * Returns null if the [ItemStack] is not a Rebar item
@@ -162,9 +175,9 @@ open class RebarItem(val stack: ItemStack) : Keyed {
         @JvmStatic
         @Contract("null -> null")
         fun fromStack(stack: ItemStack?): RebarItem? {
-            if (stack == null || stack.isEmpty) return null
+            contract { returnsNotNull() implies (stack != null) }
             val schema = RebarItemSchema.fromStack(stack) ?: return null
-            return schema.itemClass.cast(schema.loadConstructor.invoke(stack))
+            return load(stack, schema)
         }
 
         /**
@@ -175,9 +188,10 @@ open class RebarItem(val stack: ItemStack) : Keyed {
         @Contract("null -> null")
         @Suppress("UNCHECKED_CAST")
         fun <T> fromStack(stack: ItemStack?, clazz: Class<T>): T? {
+            contract { returnsNotNull() implies (stack != null) }
             val schema = RebarItemSchema.fromStack(stack) ?: return null
             if (!schema.isType(clazz)) return null
-            return schema.itemClass.cast(schema.loadConstructor.invoke(stack)) as T?
+            return load(stack, schema) as T?
         }
         /**
          * Converts a regular [ItemStack] to a [RebarItem] of class [T]
