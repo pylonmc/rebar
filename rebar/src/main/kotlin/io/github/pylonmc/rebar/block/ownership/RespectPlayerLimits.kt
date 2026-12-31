@@ -46,7 +46,19 @@ class RespectPlayerLimits {
         val (player, key) = positionsMap[blockPosition] ?: return
 
         positionsMap.remove(blockPosition)
-        ownershipMap[player]!![key]!!.remove(blockPosition)
+
+        val typeToPositions = ownershipMap[player] ?: return
+        val positions = typeToPositions[key] ?: return
+        positions.remove(blockPosition)
+
+        if (positions.isEmpty()) {
+            typeToPositions.remove(key)
+        }
+
+        if (typeToPositions.isEmpty()) {
+            ownershipMap.remove(player)
+        }
+
         refreshPDC()
     }
 
