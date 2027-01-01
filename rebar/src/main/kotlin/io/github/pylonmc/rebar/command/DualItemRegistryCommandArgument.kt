@@ -13,7 +13,6 @@ import io.papermc.paper.command.brigadier.argument.CustomArgumentType
 import net.kyori.adventure.text.Component
 import org.bukkit.NamespacedKey
 import org.bukkit.Registry
-import org.bukkit.inventory.ItemStack
 import java.util.concurrent.CompletableFuture
 
 object DualItemRegistryCommandArgument : CustomArgumentType.Converted<ItemTypeWrapper, NamespacedKey> {

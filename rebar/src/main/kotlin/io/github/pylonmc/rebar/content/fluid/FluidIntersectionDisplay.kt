@@ -10,7 +10,6 @@ import io.github.pylonmc.rebar.entity.interfaces.RemoveRebarEntityHandler
 import io.github.pylonmc.rebar.fluid.FluidManager
 import io.github.pylonmc.rebar.fluid.FluidPointType
 import io.github.pylonmc.rebar.fluid.VirtualFluidPoint
-import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.util.IMMEDIATE_FACES
 import io.github.pylonmc.rebar.util.rebarKey
 import io.papermc.paper.datacomponent.DataComponentTypes
@@ -23,7 +22,7 @@ import org.bukkit.persistence.PersistentDataContainer
 import java.util.*
 
 /**
- * A 'intersection display' is one of the gray displays that indicates one or more pipes being joined together.
+ * An 'intersection display' is one of the gray displays that indicates one or more pipes being joined together.
  */
 class FluidIntersectionDisplay : RebarEntity<ItemDisplay>, RemoveRebarEntityHandler, FluidPointDisplay {
     override val point: VirtualFluidPoint
@@ -40,19 +39,19 @@ class FluidIntersectionDisplay : RebarEntity<ItemDisplay>, RemoveRebarEntityHand
     constructor(entity: ItemDisplay) : super(entity) {
         val pdc = entity.persistentDataContainer
 
-        this.connectedPipeDisplays = pdc.get(CONNECTED_PIPE_DISPLAYS_KEY, CONNECTED_PIPE_DISPLAYS_TYPE)!!.toMutableSet()
-        this.point = pdc.get(CONNECTION_POINT_KEY, RebarSerializers.FLUID_CONNECTION_POINT)!!
+        this.connectedPipeDisplays = pdc.get(connectedPipeDisplaysKey)!!.toMutableSet()
+        this.point = pdc.get(connectionPointKey)!!
 
         FluidManager.add(point)
     }
 
     override fun write(pdc: PersistentDataContainer) {
-        pdc.set(CONNECTED_PIPE_DISPLAYS_KEY, CONNECTED_PIPE_DISPLAYS_TYPE, connectedPipeDisplays)
-        pdc.set(CONNECTION_POINT_KEY, RebarSerializers.FLUID_CONNECTION_POINT, point)
+        pdc.set(connectedPipeDisplaysKey, connectedPipeDisplays)
+        pdc.set(connectionPointKey, point)
     }
 
     override fun writeDebugInfo(pdc: PersistentDataContainer) {
-        pdc.set(CONNECTION_POINT_KEY, RebarSerializers.FLUID_CONNECTION_POINT, point)
+        pdc.set(connectionPointKey, point)
         val connectedPdc = pdc.adapterContext.newPersistentDataContainer()
         for (connectedPipeId in connectedPipeDisplays) {
             val connectedPipe = EntityStorage.getAs<FluidPipeDisplay>(connectedPipeId)
@@ -64,14 +63,13 @@ class FluidIntersectionDisplay : RebarEntity<ItemDisplay>, RemoveRebarEntityHand
             connectedPipe.writeDebugInfo(pipePdc)
             connectedPdc.set(rebarKey(connectedPipeId.toString()), RebarSerializers.TAG_CONTAINER, pipePdc)
         }
-        pdc.set(CONNECTED_PIPE_DISPLAYS_KEY, RebarSerializers.TAG_CONTAINER, connectedPdc)
+        pdc.set(debugConnectedPipeDisplaysKey, connectedPdc)
     }
 
-    @Suppress("UnstableApiUsage")
     fun updateItemDisplay() {
         if (connectedPipeDisplays.isEmpty()) return
 
-        val marker = BlockStorage.getAs(FluidIntersectionMarker::class.java, entity.location.block) ?: return
+        val marker = BlockStorage.getAs(entity.location.block, FluidIntersectionMarker::class.java) ?: return
         val modelData = CustomModelData.customModelData().addString("fluid_point_intersection:${marker.pipe.key}")
 
         val from = this.entity.location
@@ -115,9 +113,10 @@ class FluidIntersectionDisplay : RebarEntity<ItemDisplay>, RemoveRebarEntityHand
         @JvmStatic
         val KEY = rebarKey("fluid_pipe_intersection_display")
 
-        private val CONNECTED_PIPE_DISPLAYS_KEY = rebarKey("connected_pipe_displays")
-        private val CONNECTED_PIPE_DISPLAYS_TYPE = RebarSerializers.SET.setTypeFrom(RebarSerializers.UUID)
-        private val CONNECTION_POINT_KEY = rebarKey("connection_point")
+        private val connectedPipeDisplaysKey = rebarKey("connected_pipe_displays", RebarSerializers.SET.setTypeFrom(RebarSerializers.UUID))
+        private val connectionPointKey = rebarKey("connection_point", RebarSerializers.FLUID_CONNECTION_POINT)
+
+        private val debugConnectedPipeDisplaysKey = rebarKey("connected_pipe_displays", RebarSerializers.TAG_CONTAINER)
 
         @JvmSynthetic
         internal fun makeEntity(block: Block): ItemDisplay {
@@ -125,9 +124,7 @@ class FluidIntersectionDisplay : RebarEntity<ItemDisplay>, RemoveRebarEntityHand
                 .transformation(TransformBuilder()
                     .scale(FluidEndpointDisplay.POINT_SIZE)
                 )
-                .itemStack(ItemStackBuilder.of(FluidPointType.INTERSECTION.material)
-                    .addCustomModelDataString("fluid_point_intersection:none")
-                )
+                .material(FluidPointType.INTERSECTION.material, "fluid_point_intersection:none")
                 .itemDisplayTransform(ItemDisplay.ItemDisplayTransform.HEAD)
                 .build(block.location.toCenterLocation())
         }

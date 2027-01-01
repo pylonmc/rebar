@@ -8,9 +8,10 @@ import io.github.pylonmc.rebar.event.RebarBlockUnloadEvent
 import io.github.pylonmc.rebar.util.gui.ProgressItem
 import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.event.EventHandler
+import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.jetbrains.annotations.ApiStatus
-import java.util.IdentityHashMap
+import java.util.*
 import kotlin.math.roundToInt
 
 /**
@@ -111,7 +112,7 @@ interface ProcessorRebarBlock {
     @ApiStatus.Internal
     companion object : Listener {
 
-        private val processorKey = rebarKey("processor_data")
+        private val processorKey = rebarKey("processor_data", RebarSerializers.PROCESSOR_DATA)
 
         private val processorBlocks = IdentityHashMap<ProcessorRebarBlock, ProcessorData>()
 
@@ -122,7 +123,7 @@ interface ProcessorRebarBlock {
                 return
             }
 
-            event.pdc.get(processorKey, RebarSerializers.PROCESSOR_DATA)?.let { processorBlocks[block] = it }
+            event.pdc.get(processorKey)?.let { processorBlocks[block] = it }
 
         }
 
@@ -143,11 +144,11 @@ interface ProcessorRebarBlock {
         private fun onSerialize(event: RebarBlockSerializeEvent) {
             val block = event.rebarBlock
             if (block is ProcessorRebarBlock) {
-                event.pdc.set(processorKey, RebarSerializers.PROCESSOR_DATA, block.processorData)
+                event.pdc.set(processorKey, block.processorData)
             }
         }
 
-        @EventHandler
+        @EventHandler(priority = EventPriority.MONITOR)
         private fun onUnload(event: RebarBlockUnloadEvent) {
             val block = event.rebarBlock
             if (block is ProcessorRebarBlock) {

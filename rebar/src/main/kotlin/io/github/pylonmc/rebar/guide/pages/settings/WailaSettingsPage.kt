@@ -28,7 +28,7 @@ object WailaSettingsPage : PlayerSettingsPage(rebarKey("waila_settings")) {
             addSetting(
                 CyclePlayerSettingButton(
                     rebarKey("cycle-waila-type"),
-                    RebarConfig.WailaConfig.ENABLED_TYPES,
+                    RebarConfig.WailaConfig.ENABLED_TYPES.toList(),
                     identifier = { type -> type.name.lowercase() },
                     getter = { player -> player.wailaConfig.type },
                     setter = { player, type -> player.wailaConfig.type = type },

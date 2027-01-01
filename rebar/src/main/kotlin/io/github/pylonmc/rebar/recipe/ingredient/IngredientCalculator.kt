@@ -88,7 +88,7 @@ class IngredientCalculator private constructor() {
                 }
 
                 is ItemChoice -> {
-                    val item = recipeInput.representativeItems.first()
+                    val item = recipeInput.exampleItems.first()
                     // TODO make this not just use the first item it finds (require some prioritisation algorithm)
                     FluidOrItem.Item(item.asQuantity(item.amount * outputMulti))
                 }
@@ -135,7 +135,7 @@ class IngredientCalculator private constructor() {
                 recipe.inputs.distinctBy {
                     when (it) {
                         is FluidChoice -> it.fluids
-                        is ItemChoice -> it.representativeItems
+                        is ItemChoice -> it.exampleItems
                     }
                 }.size
             })
@@ -153,7 +153,7 @@ class IngredientCalculator private constructor() {
                 recipe.inputs.distinctBy {
                     when (it) {
                         is FluidChoice -> it.fluids
-                        is ItemChoice -> it.representativeItems
+                        is ItemChoice -> it.exampleItems
                     }
                 }.size
             })

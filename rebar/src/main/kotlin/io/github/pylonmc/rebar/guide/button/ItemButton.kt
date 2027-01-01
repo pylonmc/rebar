@@ -56,7 +56,6 @@ class ItemButton private constructor(
 
     override fun getUpdatePeriod(what: Int): Int = if (stacks.size > 1) 20 else -1
 
-    @Suppress("UnstableApiUsage")
     override fun getItemProvider(player: Player): ItemProvider {
         try {
             val displayStack = preDisplayDecorator.invoke(currentStack.clone(), player)
@@ -95,6 +94,7 @@ class ItemButton private constructor(
                     lore.add(0, loreLine)
                     builder.clearLore()
                     builder.lore(lore)
+                    builder.addCustomModelDataString("rebar:unresearched:${research.key}")
                 }
             }
 
@@ -124,12 +124,23 @@ class ItemButton private constructor(
                 }
 
                 ClickType.SHIFT_LEFT -> {
+                    fun tryCheatClick() {
+                        if (!player.hasPermission("rebar.guide.cheat")) return
+                        val stack = getCheatItemStack(currentStack, click)
+                        player.give(stack)
+                        player.playGuideSound(RebarConfig.GuideConfig.CLICK_BUTTON_SOUND)
+                    }
+
                     val itemSchema = RebarItemSchema.fromStack(currentStack)
                     val research = itemSchema?.research
                     if (itemSchema != null && research != null) {
-                        if (research.isResearchedBy(player) || research.cost == null || research.cost > player.researchPoints) {
+                        if (research.isResearchedBy(player)) {
+                            tryCheatClick()
+                            return
+                        } else if (research.cost == null || research.cost > player.researchPoints) {
                             return
                         }
+
                         research.addTo(player, false)
                         player.researchPoints -= research.cost
                         for (slot in 0 until gui.size) {
@@ -139,6 +150,9 @@ class ItemButton private constructor(
                             }
                         }
                         player.playGuideSound(RebarConfig.GuideConfig.CLICK_BUTTON_SOUND)
+                        return
+                    } else {
+                        tryCheatClick()
                     }
                 }
 
@@ -215,7 +229,6 @@ class ItemButton private constructor(
         private typealias Decorator = (ItemStack, Player) -> ItemStack
         private val noDecorator: Decorator = { stack, _ -> stack }
 
-        @Suppress("UnstableApiUsage")
         private fun getCheatItemStack(currentStack: ItemStack, click: Click): ItemStack {
             val itemSchema = RebarItemSchema.fromStack(currentStack)
             if (itemSchema == null) {
@@ -250,7 +263,7 @@ class ItemButton private constructor(
 
         @JvmStatic
         @JvmOverloads
-        fun of(choice: ItemChoice?, preDisplayDecorator: Decorator? = null) = of(choice?.representativeItems, preDisplayDecorator)
+        fun of(choice: ItemChoice?, preDisplayDecorator: Decorator? = null) = of(choice?.exampleItems, preDisplayDecorator)
 
         @JvmStatic
         @JvmOverloads

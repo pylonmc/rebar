@@ -1,6 +1,9 @@
 package io.github.pylonmc.rebar.test.test.recipe;
 
 import io.github.pylonmc.rebar.recipe.RecipeType;
+import io.github.pylonmc.rebar.recipe.ingredient.FluidOrItem;
+import io.github.pylonmc.rebar.recipe.ingredient.ItemChoice;
+import io.github.pylonmc.rebar.recipe.vanilla.CraftingRecipeShape;
 import io.github.pylonmc.rebar.recipe.vanilla.ShapedRebarRecipe;
 import io.github.pylonmc.rebar.recipe.vanilla.ShapelessRebarRecipe;
 import io.github.pylonmc.rebar.test.RebarTest;
@@ -9,10 +12,10 @@ import io.github.pylonmc.rebar.test.item.TestItems;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.ShapedRecipe;
-import org.bukkit.inventory.ShapelessRecipe;
+import org.bukkit.inventory.recipe.CraftingBookCategory;
 
 import java.util.Arrays;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -27,16 +30,20 @@ public class CraftingTest extends SyncTest {
 
         // Shaped
         {
-            RecipeType.VANILLA_SHAPED.addRecipe(ShapedRebarRecipe.fromVanilla(
-                    new ShapedRecipe(RebarTest.key("sticky_stick_shaped"), diamond)
-                            .shape(
+            RecipeType.VANILLA_SHAPED.addRecipe(new ShapedRebarRecipe(
+                    CraftingRecipeShape.builder()
+                            .pattern(
                                     " s ",
                                     "sSs",
                                     " s "
                             )
-                            .setIngredient('s', Material.STICK)
-                            .setIngredient('S', stickyStick)
-                    )
+                            .fuzzyIngredient('s', Material.STICK)
+                            .fuzzyIngredient('S', stickyStick)
+                            .build(),
+                    FluidOrItem.of(diamond),
+                    CraftingBookCategory.MISC,
+                    "",
+                    RebarTest.key("sticky_stick_shaped"))
             );
             ItemStack[] crafting = {
                     nothing, normalStick, nothing,
@@ -50,10 +57,12 @@ public class CraftingTest extends SyncTest {
 
         // Shapeless
         {
-            RecipeType.VANILLA_SHAPELESS.addRecipe(ShapelessRebarRecipe.fromVanilla(
-                    new ShapelessRecipe(RebarTest.key("sticky_stick_shapeless"), normalStick)
-                            .addIngredient(Material.DIAMOND)
-                            .addIngredient(stickyStick)
+            RecipeType.VANILLA_SHAPELESS.addRecipe(new ShapelessRebarRecipe(
+                    List.of(ItemChoice.fuzzy(diamond), ItemChoice.fuzzy(stickyStick)),
+                    FluidOrItem.of(normalStick),
+                    CraftingBookCategory.MISC,
+                    "",
+                    RebarTest.key("sticky_stick_shapeless")
             ));
             ItemStack[] crafting = new ItemStack[9];
             Arrays.fill(crafting, nothing);
@@ -66,16 +75,20 @@ public class CraftingTest extends SyncTest {
 
         // With custom output
         {
-            RecipeType.VANILLA_SHAPED.addRecipe(ShapedRebarRecipe.fromVanilla(
-                    new ShapedRecipe(RebarTest.key("sticky_stick_shaped_custom_output"), stickyStick)
-                            .shape(
+            RecipeType.VANILLA_SHAPED.addRecipe(new ShapedRebarRecipe(
+                    CraftingRecipeShape.builder()
+                            .pattern(
                                     " s ",
                                     "sDs",
                                     " s "
                             )
-                            .setIngredient('s', Material.STICK)
-                            .setIngredient('D', diamond)
-                    )
+                            .fuzzyIngredient('s', Material.STICK)
+                            .fuzzyIngredient('D', diamond)
+                            .build(),
+                    FluidOrItem.of(stickyStick),
+                    CraftingBookCategory.MISC,
+                    "",
+                    RebarTest.key("sticky_stick_shaped_custom_output"))
             );
             ItemStack[] crafting = {
                     nothing, normalStick, nothing,

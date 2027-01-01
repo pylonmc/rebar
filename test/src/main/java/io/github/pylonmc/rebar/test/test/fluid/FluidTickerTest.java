@@ -45,7 +45,7 @@ public class FluidTickerTest extends AsyncTest {
             FluidManager.connect(connector.getPoint(), consumer2.getPoint());
         }).join();
 
-        TestUtil.sleepTicks(20).join();
+        TestUtil.sleepAndSprintTicks(20).join();
 
         assertThat(consumer1.getAmount())
                 .isGreaterThanOrEqualTo(99.5)

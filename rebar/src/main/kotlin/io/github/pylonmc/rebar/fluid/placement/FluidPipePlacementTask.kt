@@ -95,7 +95,7 @@ internal class FluidPipePlacementTask(
             player.sendActionBar(Component.translatable("rebar.message.pipe.not_of_same_type"))
             display.setItemStack(ItemStack.of(Material.RED_CONCRETE))
         } else if (!this.isPlacementValid) {
-            // Points cannot be joined together (eg blocks in the way, one faces the wrong direction)
+            // Points cannot be joined together (e.g. blocks in the way, one faces the wrong direction)
             isValid = false
             player.sendActionBar(Component.translatable("rebar.message.pipe.cannot_place_here"))
             display.setItemStack(ItemStack.of(Material.RED_CONCRETE))
@@ -157,7 +157,7 @@ internal class FluidPipePlacementTask(
         display.remove()
         player.sendActionBar(Component.empty())
 
-        val pipe = getPipe() ?: return null;
+        val pipe = getPipe() ?: return null
         val pipeDisplay = FluidPipePlacementService.connect(origin, target, pipe)
         return Result(pipeDisplay.getTo(), pipesUsed(origin.position, target.position))
     }
@@ -170,15 +170,12 @@ internal class FluidPipePlacementTask(
      */
     private fun recalculateTarget() {
         // If the player is looking at a fluid point, we should set that as the target
-        val targetEntity = player.getTargetEntityByLocation(1.5F * FluidEndpointDisplay.distanceFromFluidPointCenterToCorner)
-        if (targetEntity != null) {
-            val fluidPoint = EntityStorage.get(targetEntity)
-            if (fluidPoint is FluidPointDisplay) {
-                val newTarget = FluidPipePlacementPoint.PointDisplay(fluidPoint)
-                if (isTargetInCorrectDirection(newTarget)) {
-                    target = newTarget
-                    return
-                }
+        val fluidPoint = (player.getTargetIncludingInteractableDisplays() as? PlayerTarget.TargetInteractableItemDisplay)?.display as? FluidPointDisplay
+        if (fluidPoint != null) {
+            val newTarget = FluidPipePlacementPoint.PointDisplay(fluidPoint)
+            if (isTargetInCorrectDirection(newTarget) && origin.position.minus(newTarget.position).toVector3i().length() <= RebarConfig.PIPE_PLACEMENT_MAX_LENGTH + 1.0e-6) {
+                target = newTarget
+                return
             }
         }
 

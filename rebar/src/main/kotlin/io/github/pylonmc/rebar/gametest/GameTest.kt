@@ -109,6 +109,14 @@ class GameTest(
                 delayTicks(delay)
                 var result: GameTestFailException? = null
                 val ticksAtStart = Bukkit.getCurrentTick()
+                Bukkit.getServerTickManager().apply {
+                    if (gameTest.config.tickSprint) {
+                        requestGameToSprint(gameTest.config.timeoutTicks.toInt())
+                    } else {
+                        tickRate = gameTest.config.tickRate.toFloat()
+                    }
+                }
+
                 try {
                     while (true) {
                         val currentTick = Bukkit.getCurrentTick()
@@ -126,6 +134,13 @@ class GameTest(
                     result = e
                 } catch (e: Throwable) {
                     result = GameTestFailException(gameTest, "An exception occurred", e)
+                }
+                Bukkit.getServerTickManager().apply {
+                    if (gameTest.config.tickSprint) {
+                        stopSprinting()
+                    } else {
+                        tickRate = 20f
+                    }
                 }
                 gameTest.config.cleanup.accept(gameTest)
                 for (entity in gameTest.world.getNearbyEntities(gameTest.boundingBox)) {

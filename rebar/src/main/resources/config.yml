@@ -33,7 +33,7 @@ default-tick-interval: 20
 # The number of errors a block can throw before it is disabled
 allowed-block-errors: 5
 
-# The number of errors a entity can throw before it is disabled
+# The number of errors an entity can throw before it is disabled
 allowed-entity-errors: 5
 
 # When a block or entity errors, should the full error stack trace be printed in the console or just the error message & context?
@@ -60,8 +60,9 @@ world-data-autosave-interval-seconds: 60
 # The lowest tick interval at which Rebar inventory ticker items may tick
 inventory-ticker-base-rate: 10
 
-# The tick interval for Rebar advancements to look for items to trigger advancements
-advancements-inventory-ticker-base-rate: 160
+advancements:
+  # The tick interval for Rebar advancements to look for items to trigger advancements
+  inventory-ticker-base-rate: 160
 
 # The number of ticks between ghost blocks with multiple states changing to the next state
 ghost-block-tick-interval: 20
@@ -88,13 +89,20 @@ waila:
   # This can generally be kept low without any performance issues
   contents-tick-interval: 2
 
+  # If true, players will still have waila running, but rebar will not display it, you can just use the placeholders to
+  # display the waila in your own custom way. This requires PlaceholderAPI, otherwise this option will effectively just
+  # disable WAILA, while still having the performance cost of running it.
+  placeholder-only: false
+
   # The WAILA display types players can choose between
-  # If this is set to an empty list, players will not have any WAILA, but WAILA placeholders will still work
+  # There must always be at least one enabled type, if you want to disable WAILA entirely, set enabled to false above
+  # Supported types are: [ actionbar, bossbar ]
   enabled-types:
     - actionbar
     - bossbar
 
   # The default display type for players, if you allow multiple types, they can change between them in the guide settings
+  # The default-type must be one of the enabled-types above
   # Note: If you default to actionbar, or enforce it, and have a long tick-interval, the WAILA may not be visible all the time
   # as actionbar messages fade after a few seconds
   default-type: bossbar

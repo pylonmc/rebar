@@ -1,6 +1,8 @@
 package io.github.pylonmc.rebar.config.adapter
 
+import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.advancements.RebarAdvancement
+import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
 import java.lang.reflect.Type
 
@@ -22,6 +24,9 @@ object AdvancementConfigAdapter : ConfigAdapter<RebarAdvancement> {
         val rawKey = section.name ?: throw IllegalArgumentException("Advancement section has no name to use as its key")
         val advancementKey = NamespacedKey.fromString(rawKey)
             ?: throw IllegalArgumentException("'$rawKey' is not a valid advancement key")
+        if(Bukkit.getAdvancement(advancementKey) != null){
+            Rebar.logger.info("Advancement $advancementKey already exists, will overwrite existing advancement")
+        }
 
         val criteria = section.getOrThrow("criteria", AdvancementCriteriaConfigAdapter(advancementKey))
         val requirements = section.getIfPresent("requirements", REQUIREMENTS)

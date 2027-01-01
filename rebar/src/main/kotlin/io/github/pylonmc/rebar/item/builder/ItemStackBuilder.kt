@@ -4,9 +4,10 @@ import io.github.pylonmc.rebar.addon.RebarAddon
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
+import io.github.pylonmc.rebar.i18n.PlayerTranslationHandler
+import io.github.pylonmc.rebar.i18n.RebarTranslator
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.RebarItemSchema
-import io.github.pylonmc.rebar.item.builder.ItemStackBuilder.Companion.rebar
 import io.github.pylonmc.rebar.util.*
 import io.github.pylonmc.rebar.util.gui.GuiItems
 import io.papermc.paper.datacomponent.DataComponentBuilder
@@ -112,8 +113,22 @@ open class ItemStackBuilder internal constructor(val stack: ItemStack) : ItemPro
      * In order to get around potions and player heads overriding `item_name`, Rebar by default
      * does unspeakable things to the item to get it to work. This method disables those
      * hacks, which may have unintended side effects.
+     * @see RebarTranslator
      */
-    fun disableNameHacks() = editPdc { pdc -> pdc.set(disableNameHacksKey, RebarSerializers.BOOLEAN, true) }
+    fun disableNameHacks() = editPdc { pdc -> pdc.set(disableNameHacksKey, true) }
+
+    /**
+     * Rebar automatically adds a footer to items labeling them as disabled if they are disabled
+     * and adding the addon name to the lore if they are a Rebar item. This method disables that behavior.
+     * @see PlayerTranslationHandler
+     */
+    fun disableRebarFooter() = editPdc { pdc -> pdc.set(disableFooterKey, true) }
+
+    /**
+     * Rebar items can have a story that is displayed in the lore of the item. This method disables that behavior.
+     * @see RebarTranslator
+     */
+    fun disableStory() = editPdc { pdc -> pdc.set(disableStoryKey, true) }
 
     fun lore(): ItemLore?
         = stack.getData(DataComponentTypes.LORE)
@@ -150,6 +165,10 @@ open class ItemStackBuilder internal constructor(val stack: ItemStack) : ItemPro
      */
     fun defaultTranslatableLore(key: NamespacedKey) =
         lore(Component.translatable(loreKey(key), ""))
+
+    fun itemModel(key: Key) = set(DataComponentTypes.ITEM_MODEL, key)
+
+    fun itemModel(material: Material) = itemModel(material.key)
 
     fun editCustomModelData(editFunction: Consumer<CustomModelDataBuilder>) = apply {
         val newCustomModelData = CustomModelDataBuilder.of(this)
@@ -329,7 +348,9 @@ open class ItemStackBuilder internal constructor(val stack: ItemStack) : ItemPro
         val baseAttackSpeed = NamespacedKey.minecraft("base_attack_speed")
         val baseAttackKnockback = NamespacedKey.minecraft("base_attack_knockback")
 
-        val disableNameHacksKey = rebarKey("disable_name_hacks")
+        val disableNameHacksKey = rebarKey("disable_name_hacks", RebarSerializers.BOOLEAN)
+        val disableFooterKey = rebarKey("suppress_footer", RebarSerializers.BOOLEAN)
+        val disableStoryKey = rebarKey("disable_story", RebarSerializers.BOOLEAN)
 
         private fun vanillaArmorType(slot: EquipmentSlotGroup) = when (slot) {
             EquipmentSlotGroup.HEAD -> "helmet"
@@ -449,7 +470,7 @@ open class ItemStackBuilder internal constructor(val stack: ItemStack) : ItemPro
         @JvmStatic
         fun rebar(stack: ItemStack, key: NamespacedKey): ItemStackBuilder {
             return ItemStackBuilder(stack)
-                .editPdc { it.set(RebarItemSchema.rebarItemKeyKey, RebarSerializers.NAMESPACED_KEY, key) }
+                .editPdc { it.set(RebarItemSchema.rebarItemKeyKey, key) }
                 .addCustomModelDataString(key.toString())
                 .defaultTranslatableName(key)
                 .defaultTranslatableLore(key)

@@ -150,6 +150,9 @@ object RebarSerializers {
     @JvmField
     val PROCESSOR = ProcessorPersistentDataType
 
+    @JvmField
+    val OFFLINE_PLAYER = OfflinePlayerPersistentDataType
+
     @JvmSynthetic
     internal val CARGO_BLOCK_DATA = CargoBlockPersistentDataType
 
@@ -181,5 +184,5 @@ object RebarSerializers {
     internal val TICKING_ENTITY_DATA = TickingEntityPersistentDataType
 
     @JvmSynthetic
-    internal val ADVANCEMENT_PLAYER_PERSISTENT_DATA = AdvancementPlayerPersistentDataType
+    internal val ADVANCEMENT_PLAYER_DATA = AdvancementPlayerDataType
 }

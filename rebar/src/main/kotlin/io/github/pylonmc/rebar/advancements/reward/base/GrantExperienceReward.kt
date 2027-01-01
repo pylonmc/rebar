@@ -8,7 +8,7 @@ import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
 
-object GrantExperienceReward : RebarAdvancementReward<GrantExperienceReward.Instance>(rebarKey("grant_experience"))  {
+object GrantExperienceReward : RebarAdvancementReward<GrantExperienceReward.Instance>(rebarKey("grant_experience")) {
     override fun createRewardInstance(
         advancementKey: NamespacedKey,
         options: ConfigSection

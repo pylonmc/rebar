@@ -9,6 +9,7 @@ import io.github.pylonmc.rebar.recipe.ingredient.FluidWithAmount
 import io.github.pylonmc.rebar.util.FLUID_EPSILON
 import io.github.pylonmc.rebar.util.rebarKey
 import org.bukkit.event.EventHandler
+import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.jetbrains.annotations.ApiStatus
 import java.util.*
@@ -218,7 +219,7 @@ interface FluidTankRebarBlock : FluidRebarBlock {
             var output: Boolean,
         )
 
-        private val fluidTankKey = rebarKey("fluid_tank_data")
+        private val fluidTankKey = rebarKey("fluid_tank_data", RebarSerializers.FLUID_TANK_DATA)
 
         private val fluidTankBlocks = IdentityHashMap<FluidTankRebarBlock, FluidTankData>()
 
@@ -226,7 +227,7 @@ interface FluidTankRebarBlock : FluidRebarBlock {
         private fun onDeserialize(event: RebarBlockDeserializeEvent) {
             val block = event.rebarBlock
             if (block is FluidTankRebarBlock) {
-                event.pdc.get(fluidTankKey, RebarSerializers.FLUID_TANK_DATA)?.let { fluidTankBlocks[block] = it }
+                event.pdc.get(fluidTankKey)?.let { fluidTankBlocks[block] = it }
             }
         }
 
@@ -234,11 +235,11 @@ interface FluidTankRebarBlock : FluidRebarBlock {
         private fun onSerialize(event: RebarBlockSerializeEvent) {
             val block = event.rebarBlock
             if (block is FluidTankRebarBlock) {
-                event.pdc.set(fluidTankKey, RebarSerializers.FLUID_TANK_DATA, fluidTankBlocks[block] ?: return)
+                event.pdc.set(fluidTankKey, fluidTankBlocks[block] ?: return)
             }
         }
 
-        @EventHandler
+        @EventHandler(priority = EventPriority.MONITOR)
         private fun onUnload(event: RebarBlockUnloadEvent) {
             val block = event.rebarBlock
             if (block is FluidTankRebarBlock) {

@@ -64,7 +64,7 @@ class RebarRegistry<T : Keyed> : Iterable<T> {
 
     fun unregisterAllFromAddon(addon: RebarAddon) {
         val namespace = addon.key.namespace
-        values.keys.removeIf { it.namespace == namespace }
+        unregister(*values.keys.filter { it.namespace == namespace }.toTypedArray())
     }
 
     operator fun get(key: NamespacedKey): T? {
@@ -124,6 +124,8 @@ class RebarRegistry<T : Keyed> : Iterable<T> {
 
     fun stream(): Stream<T> = values.values.stream()
 
+    fun size(): Int = values.size
+
     companion object {
         @JvmField val ITEMS = RebarRegistry<RebarItemSchema>()
         @JvmField val BLOCKS = RebarRegistry<RebarBlockSchema>()
@@ -135,6 +137,7 @@ class RebarRegistry<T : Keyed> : Iterable<T> {
         @JvmField val RESEARCHES = RebarRegistry<Research>()
         @JvmField val ITEM_TAGS = RebarRegistry<Tag<ItemTypeWrapper>>()
         @JvmField val BLOCK_TAGS = RebarRegistry<Tag<BlockTypeWrapper>>()
+        @JvmField val FLUID_TAGS = RebarRegistry<Tag<RebarFluid>>()
         @JvmField val CONTEXTUAL_COMPONENT_RENDERERS = RebarRegistry<ContextualComponentRenderer>()
         @JvmField val ADVANCEMENTS = RebarRegistry<RebarAdvancement>()
         @JvmField val ADVANCEMENT_TRIGGERS = RebarRegistry<AdvancementTrigger<*>>()

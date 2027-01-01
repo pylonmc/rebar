@@ -1,14 +1,19 @@
 package io.github.pylonmc.rebar.config.adapter
 
 import io.github.pylonmc.rebar.block.BlockTypeWrapper
-import io.github.pylonmc.rebar.fluid.tags.FluidTemperature
+import io.github.pylonmc.rebar.config.ConfigSection
+import io.github.pylonmc.rebar.fluid.properties.FluidTemperature
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.util.RandomizedSound
+import io.github.pylonmc.rebar.util.fromMiniMessage
 import net.kyori.adventure.sound.Sound
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
 import org.bukkit.Registry
+import org.bukkit.configuration.ConfigurationSection
+import org.bukkit.configuration.MemoryConfiguration
+import org.bukkit.util.Vector
 import org.joml.*
 import java.lang.reflect.Type
 import java.util.*
@@ -59,6 +64,7 @@ interface ConfigAdapter<T> {
         @JvmField val BLOCK_DATA = ConfigAdapter { Bukkit.createBlockData(STRING.convert(it)) }
         @JvmField val LOCALE = ConfigAdapter { Locale.of(STRING.convert(it)) }
         @JvmField val ADVANCEMENT = AdvancementConfigAdapter
+        @JvmField val COMPONENT = ConfigAdapter { fromMiniMessage(STRING.convert(it)) }
 
         @JvmField val VECTOR_2I = ConfigAdapter {
             val list = (it as List<*>).filterIsInstance<Int>()
@@ -89,6 +95,11 @@ interface ConfigAdapter<T> {
             val list = (it as List<*>).filterIsInstance<Double>()
             check(list.size == 3) { "List must be of size 3" }
             Vector3d(list[0], list[1], list[2])
+        }
+        @JvmField val BUKKIT_VECTOR = ConfigAdapter {
+            val list = LIST.from(ConfigAdapter.DOUBLE).convert(it)
+            check(list.size == 3) { "List must be of size 3" }
+            Vector(list[0], list[1], list[2])
         }
 
         /**
@@ -142,6 +153,7 @@ interface ConfigAdapter<T> {
         @JvmField val ITEM_TYPE_WRAPPER = KEYED.fromGetter { ItemTypeWrapper(it) }
         @JvmField val ITEM_TAG = ItemTagConfigAdapter
         @JvmField val ITEM_CHOICE = ItemChoiceConfigAdapter
+        @JvmField val BLOCK_CHOICE = BlockChoiceConfigAdapter
         @JvmField val REBAR_FLUID = KEYED.fromRegistry(RebarRegistry.FLUIDS)
         @JvmField val FLUID_TEMPERATURE = ENUM.from<FluidTemperature>()
         @JvmField val FLUID_CHOICE = FluidChoiceConfigAdapter
@@ -151,6 +163,64 @@ interface ConfigAdapter<T> {
         @JvmField val BLOCK_TYPE_WRAPPER = KEYED.fromGetter { BlockTypeWrapper(it) }
         @JvmField val BLOCK_TAG = BlockTagConfigAdapter
         // @formatter:on
+
+        /**
+         * Converts a keyed-entry collection (map/section, or list of bare keys / single-entry maps) into
+         * ordered `(key, value)` pairs. The value is null for a bare key or a key with nothing after it.
+         *
+         * Criteria, triggers and rewards are all written as keyed entries, which may take either shape:
+         *
+         * ```yaml
+         * # map form
+         * rewards:
+         *   rebar:grant_experience:
+         *     amount: 10
+         *
+         * # list form - each element is a bare key, or a single `key: value` entry
+         * - rebar:unlock_on_join
+         * - rebar:unlock_on_item_get:
+         *     key: pylon:my-item
+         * ```
+         */
+        fun keyedEntries(value: Any): List<Pair<String, Any?>> = when (value) {
+            is ConfigurationSection -> value.getKeys(false).map { it to value.get(it) }
+            is Map<*, *> -> value.map { (k, v) -> k.toString() to v }
+            is List<*> -> value.map { element ->
+                when (element) {
+                    is String -> element to null
+                    is Map<*, *> -> {
+                        require(element.size == 1) {
+                            "Expected a single 'key: value' entry but found ${element.size} keys: ${element.keys}"
+                        }
+                        val (k, v) = element.entries.single()
+                        k.toString() to v
+                    }
+
+                    is ConfigurationSection -> {
+                        val keys = element.getKeys(false)
+                        require(keys.size == 1) {
+                            "Expected a single 'key: value' entry but found ${keys.size} keys: $keys"
+                        }
+                        keys.single() to element.get(keys.single())
+                    }
+
+                    else -> throw IllegalArgumentException(
+                        "Expected a key or a single 'key: value' entry, but got: $element"
+                    )
+                }
+            }
+
+            else -> throw IllegalArgumentException("Expected a list or section, but got: ${value::class.java.name}")
+        }
+
+        /**
+         * Converts the value of a keyed entry into an options section. A missing value becomes an empty section.
+         */
+        fun entryOptions(entryKey: String, value: Any?): ConfigSection = when (value) {
+            null -> ConfigSection.from(entryKey, MemoryConfiguration())
+            is ConfigurationSection, is Map<*, *> -> ConfigAdapter.CONFIG_SECTION.convert(value)
+            else -> throw IllegalArgumentException("Expected options for '$entryKey' to be a section, but got: $value")
+        }
 
         private inline fun <reified T : Number> numberAdapter(
             min: T,

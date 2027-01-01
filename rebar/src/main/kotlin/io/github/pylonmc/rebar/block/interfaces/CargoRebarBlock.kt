@@ -3,20 +3,13 @@ package io.github.pylonmc.rebar.block.interfaces
 import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.block.BlockStorage
 import io.github.pylonmc.rebar.block.RebarBlock
+import io.github.pylonmc.rebar.block.interfaces.CargoRebarBlock.Companion.cargoItemsTransferredPerSecond
 import io.github.pylonmc.rebar.config.RebarConfig
 import io.github.pylonmc.rebar.content.cargo.CargoDuct
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.entity.display.ItemDisplayBuilder
 import io.github.pylonmc.rebar.entity.display.transform.LineBuilder
-import io.github.pylonmc.rebar.event.RebarBlockBreakEvent
-import io.github.pylonmc.rebar.event.RebarBlockDeserializeEvent
-import io.github.pylonmc.rebar.event.RebarBlockLoadEvent
-import io.github.pylonmc.rebar.event.RebarBlockPlaceEvent
-import io.github.pylonmc.rebar.event.RebarBlockSerializeEvent
-import io.github.pylonmc.rebar.event.RebarBlockUnloadEvent
-import io.github.pylonmc.rebar.event.RebarCargoConnectEvent
-import io.github.pylonmc.rebar.event.RebarCargoDisconnectEvent
-import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
+import io.github.pylonmc.rebar.event.*
 import io.github.pylonmc.rebar.logistics.CargoRoutes
 import io.github.pylonmc.rebar.logistics.LogisticGroup
 import io.github.pylonmc.rebar.logistics.LogisticGroupType
@@ -32,9 +25,7 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.jetbrains.annotations.ApiStatus
 import org.joml.Vector3d
-import java.util.IdentityHashMap
-import kotlin.collections.getOrPut
-import kotlin.collections.iterator
+import java.util.*
 import kotlin.math.min
 
 /**
@@ -127,9 +118,7 @@ interface CargoRebarBlock : LogisticRebarBlock, EntityHolderRebarBlock {
                         .extraLength(0.3505)
                         .build()
                 )
-                .itemStack(
-                    ItemStackBuilder.of(Material.GRAY_CONCRETE)
-                    .addCustomModelDataString("pylon:cargo_duct:line"))
+                .material(Material.GRAY_CONCRETE, "pylon:cargo_duct:line")
                 .build(fromLocation)
             addEntity("cargo:direct-connection:${face}", display)
         }
@@ -185,7 +174,7 @@ interface CargoRebarBlock : LogisticRebarBlock, EntityHolderRebarBlock {
                 val targetAmount = targetSlot.getAmount()
                 val targetMaxAmount = targetSlot.getMaxAmount(sourceStack)
 
-                if (targetAmount == targetMaxAmount || (targetStack != null && !targetStack.isEmpty && !sourceStack.isSimilar(targetStack))) {
+                if (targetAmount >= targetMaxAmount || (targetStack != null && !targetStack.isEmpty && !sourceStack.isSimilar(targetStack))) {
                     continue
                 }
 
@@ -212,15 +201,16 @@ interface CargoRebarBlock : LogisticRebarBlock, EntityHolderRebarBlock {
                 targetSlot.set(sourceStack, targetAmount + toTransfer)
 
                 remainingAvailableTransfers -= toTransfer
-                if (remainingAvailableTransfers <= 0) {
-                    return
-                }
-
                 wasTargetModified = true
+                if (remainingAvailableTransfers <= 0) {
+                    break
+                }
             }
 
             if (wasTargetModified) {
                 // We've already partially transferred one source slot; don't try to transfer any others
+                sourceGroup.notifySlotsIfChanged()
+                targetGroup.notifySlotsIfChanged()
                 return
             }
         }
@@ -238,7 +228,7 @@ interface CargoRebarBlock : LogisticRebarBlock, EntityHolderRebarBlock {
             var transferRate: Int,
         )
 
-        private val cargoBlockKey = rebarKey("cargo_block_data")
+        private val cargoBlockKey = rebarKey("cargo_block_data", RebarSerializers.CARGO_BLOCK_DATA)
 
         private val cargoBlocks = IdentityHashMap<CargoRebarBlock, CargoBlockData>()
         private val cargoTickers = IdentityHashMap<CargoRebarBlock, Job>()
@@ -309,7 +299,7 @@ interface CargoRebarBlock : LogisticRebarBlock, EntityHolderRebarBlock {
         private fun onDeserialize(event: RebarBlockDeserializeEvent) {
             val block = event.rebarBlock
             if (block is CargoRebarBlock) {
-                event.pdc.get(cargoBlockKey, RebarSerializers.CARGO_BLOCK_DATA)?.let { cargoBlocks[block] = it }
+                event.pdc.get(cargoBlockKey)?.let { cargoBlocks[block] = it }
             }
         }
 
@@ -317,7 +307,7 @@ interface CargoRebarBlock : LogisticRebarBlock, EntityHolderRebarBlock {
         private fun onSerialize(event: RebarBlockSerializeEvent) {
             val block = event.rebarBlock
             if (block is CargoRebarBlock) {
-                event.pdc.set(cargoBlockKey, RebarSerializers.CARGO_BLOCK_DATA, cargoBlocks[block] ?: return)
+                event.pdc.set(cargoBlockKey, cargoBlocks[block] ?: return)
             }
         }
 
@@ -329,7 +319,7 @@ interface CargoRebarBlock : LogisticRebarBlock, EntityHolderRebarBlock {
             }
         }
 
-        @EventHandler
+        @EventHandler(priority = EventPriority.MONITOR)
         private fun onUnload(event: RebarBlockUnloadEvent) {
             val block = event.rebarBlock
             if (block is CargoRebarBlock) {

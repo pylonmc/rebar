@@ -18,6 +18,12 @@ import kotlin.io.path.Path
 internal object AdvancementsManager {
 
     /**
+     * Whether [loadAdvancements] has run. Advancements registered before then are added to the server by it in one
+     * batch; those registered afterwards are added as they are registered.
+     */
+    private var loaded = false
+
+    /**
      * Reads the configuration files of every plugin and loads their [RebarAdvancement]s from config and registers them with the server.
      */
     @JvmSynthetic
@@ -26,11 +32,23 @@ internal object AdvancementsManager {
         val start = System.currentTimeMillis()
         // Parse every addon's advancements before registering any, so that an advancement's parent may be
         // defined later in the file or by another addon
-        val advancements = mutableListOf<RebarAdvancement>()
+        val parsed = mutableListOf<RebarAdvancement>()
         for (addon in RebarRegistry.ADDONS) {
-            mergeResource(addon, Rebar, "advancements.yml", "advancements/${addon.key.namespace}.yml", false)
-            loadAdvancementsForAddon(addon, advancements)
+            try {
+                mergeResource(addon, Rebar, "advancements.yml", "advancements/${addon.key.namespace}.yml", false)
+            } catch (e: Exception) {
+                Rebar.logger.log(
+                    Level.SEVERE,
+                    "Error while adding the default advancements of ${addon.key.namespace} to its advancements file",
+                    e
+                )
+            }
+            loadAdvancementsForAddon(addon, parsed)
         }
+        // Into the Rebar registry first, so that they can be looked up while the server registration restores progress
+        parsed.forEach(::register)
+        // Includes any advancements that addons registered through code
+        val advancements = RebarRegistry.ADVANCEMENTS.toList()
         val orphans = findOrphans(advancements)
         warnAboutOrphans(
             orphans,
@@ -38,9 +56,8 @@ internal object AdvancementsManager {
             "They can still be earned and grant their rewards, but won't appear on the advancements screen until " +
                     "their parent exists."
         )
-        // Into the Rebar registry first, so that they can be looked up while the server registration restores progress
-        advancements.forEach { it.register() }
-        NmsAccessor.instance.registerAdvancements(advancements)
+        loaded = true
+        addToServer(advancements)
         val end = System.currentTimeMillis()
         Rebar.logger.info("Finished loading advancements in ${(end - start) / 1000.0}s")
     }
@@ -60,7 +77,46 @@ internal object AdvancementsManager {
             "They can still be earned and grant their rewards, and will appear on the advancements screen again if " +
                     "their parent comes back in a later reload."
         )
-        NmsAccessor.instance.registerAdvancements(advancements)
+        addToServer(advancements)
+    }
+
+    /**
+     * Called whenever an advancement is added to the Rebar registry.
+     */
+    @JvmSynthetic
+    internal fun onAdvancementRegistered(advancement: RebarAdvancement) {
+        if (!loaded) return
+        warnAboutOrphans(
+            findOrphans(listOf(advancement)),
+            "A newly registered Rebar advancement will not be shown to players because its parent does not exist:",
+            "It can still be earned and grant its rewards, but won't appear on the advancements screen until " +
+                    "its parent exists."
+        )
+        addToServer(listOf(advancement))
+    }
+
+    /**
+     * Adds [advancements] to the server, unregistering any that can't be added.
+     */
+    private fun addToServer(advancements: List<RebarAdvancement>) {
+        for (failed in NmsAccessor.instance.registerAdvancements(advancements)) {
+            RebarRegistry.ADVANCEMENTS.unregister(failed)
+        }
+    }
+
+    /**
+     * Registers an advancement parsed from config, so that one which can't be registered doesn't stop the rest.
+     */
+    private fun register(advancement: RebarAdvancement) {
+        try {
+            advancement.register()
+        } catch (e: Exception) {
+            Rebar.logger.log(Level.SEVERE, "Error while registering advancement ${advancement.key}; it will not be loaded", e)
+            // It may have been added before failing. A duplicate key leaves the original in place.
+            if (RebarRegistry.ADVANCEMENTS[advancement.key] === advancement) {
+                RebarRegistry.ADVANCEMENTS.unregister(advancement)
+            }
+        }
     }
 
     /**

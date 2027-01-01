@@ -3,10 +3,9 @@ package io.github.pylonmc.rebar.block
 
 import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.addon.RebarAddon
-import io.github.pylonmc.rebar.block.BlockStorage.breakBlock
-import io.github.pylonmc.rebar.block.interfaces.BlockBreakRebarBlockHandler
 import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
+import io.github.pylonmc.rebar.block.interfaces.BlockBreakRebarBlockHandler
 import io.github.pylonmc.rebar.config.RebarConfig
 import io.github.pylonmc.rebar.culling.BlockCullingEngine
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
@@ -66,8 +65,7 @@ import kotlin.random.Random
  */
 object BlockStorage : Listener {
 
-    val rebarBlocksKey = rebarKey("blocks")
-    val rebarBlocksType = RebarSerializers.LIST.listTypeFrom(RebarSerializers.TAG_CONTAINER)
+    val rebarBlocksKey = rebarKey("blocks", RebarSerializers.LIST.listTypeFrom(RebarSerializers.TAG_CONTAINER))
 
     // Access to blocks, blocksByChunk, blocksById fields must be synchronized
     // to prevent them briefly going out of sync
@@ -129,7 +127,7 @@ object BlockStorage : Listener {
      * @throws IllegalArgumentException if the chunk containing the block is not loaded
      */
     @JvmStatic
-    fun <T> getAs(clazz: Class<T>, blockPosition: BlockPosition?): T? {
+    fun <T> getAs(blockPosition: BlockPosition?, clazz: Class<T>): T? {
         val block = get(blockPosition) ?: return null
         if (!clazz.isInstance(block)) {
             return null
@@ -144,7 +142,7 @@ object BlockStorage : Listener {
      * @throws IllegalArgumentException if the chunk containing the block is not loaded
      */
     @JvmStatic
-    fun <T> getAs(clazz: Class<T>, block: Block?): T? = block?.let { getAs(clazz, it.position) }
+    fun <T> getAs(block: Block?, clazz: Class<T>): T? = block?.let { getAs(it.position, clazz) }
 
     /**
      * Returns the Rebar block (of type [T]) at the given [location], or null if the block
@@ -153,7 +151,7 @@ object BlockStorage : Listener {
      * @throws IllegalArgumentException if the chunk containing the block is not loaded
      */
     @JvmStatic
-    fun <T> getAs(clazz: Class<T>, location: Location?): T? = location?.let { getAs(clazz, BlockPosition(it)) }
+    fun <T> getAs(location: Location?, clazz: Class<T>): T? = location?.let { getAs(BlockPosition(it), clazz) }
 
     /**
      * Gets the Rebar block (of type [T]) at the given [blockPosition].
@@ -163,7 +161,7 @@ object BlockStorage : Listener {
      * @throws IllegalArgumentException if the chunk containing the block is not loaded
      */
     inline fun <reified T> getAs(blockPosition: BlockPosition?): T? =
-        getAs(T::class.java, blockPosition)
+        getAs(blockPosition, T::class.java)
 
     /**
      * Returns the Rebar block (of type [T]) at the given [block].
@@ -172,7 +170,7 @@ object BlockStorage : Listener {
      *
      * @throws IllegalArgumentException if the chunk containing the block is not loaded
      */
-    inline fun <reified T> getAs(block: Block?): T? = getAs(T::class.java, block)
+    inline fun <reified T> getAs(block: Block?): T? = getAs(block, T::class.java)
 
     /**
      * Returns the Rebar block (of type [T]) at the given [location].
@@ -181,7 +179,7 @@ object BlockStorage : Listener {
      *
      * @throws IllegalArgumentException if the chunk containing the block is not loaded
      */
-    inline fun <reified T> getAs(location: Location?): T? = getAs(T::class.java, location)
+    inline fun <reified T> getAs(location: Location?): T? = getAs(location, T::class.java)
 
     /**
      * Returns the Rebar block (of type [T]) at the given [blockPosition].
@@ -190,7 +188,7 @@ object BlockStorage : Listener {
      * @throws ClassCastException if the block is not of the expected class
      */
     @JvmStatic
-    fun <T> getAsOrThrow(clazz: Class<T>, blockPosition: BlockPosition): T {
+    fun <T> getAsOrThrow(blockPosition: BlockPosition, clazz: Class<T>): T {
         val block = get(blockPosition) ?: throw IllegalArgumentException("No Rebar block found at $blockPosition")
         if (!clazz.isInstance(block)) {
             throw ClassCastException("Block at $blockPosition is not of type ${clazz.simpleName}")
@@ -205,7 +203,7 @@ object BlockStorage : Listener {
      * @throws ClassCastException if the block is not of the expected class
      */
     @JvmStatic
-    fun <T> getAsOrThrow(clazz: Class<T>, block: Block): T = getAsOrThrow(clazz, block.position)
+    fun <T> getAsOrThrow(block: Block, clazz: Class<T>): T = getAsOrThrow(block.position, clazz)
 
     /**
      * Returns the Rebar block (of type [T]) at the given [location].
@@ -214,7 +212,7 @@ object BlockStorage : Listener {
      * @throws ClassCastException if the block is not of the expected class
      */
     @JvmStatic
-    fun <T> getAsOrThrow(clazz: Class<T>, location: Location): T = getAsOrThrow(clazz, BlockPosition(location))
+    fun <T> getAsOrThrow(location: Location, clazz: Class<T>): T = getAsOrThrow(BlockPosition(location), clazz)
 
     /**
      * Returns the Rebar block (of type [T]) at the given [blockPosition].
@@ -222,7 +220,7 @@ object BlockStorage : Listener {
      * @throws IllegalArgumentException if the chunk containing the block is not loaded or the block is not a Rebar block
      * @throws ClassCastException if the block is not of the expected class
      */
-    inline fun <reified T> getAsOrThrow(blockPosition: BlockPosition): T = getAsOrThrow(T::class.java, blockPosition)
+    inline fun <reified T> getAsOrThrow(blockPosition: BlockPosition): T = getAsOrThrow(blockPosition, T::class.java)
 
     /**
      * Returns the Rebar block (of type [T]) at the given [block].
@@ -230,7 +228,7 @@ object BlockStorage : Listener {
      * @throws IllegalArgumentException if the chunk containing the block is not loaded or the block is not a Rebar block
      * @throws ClassCastException if the block is not of the expected class
      */
-    inline fun <reified T> getAsOrThrow(block: Block): T = getAsOrThrow(T::class.java, block)
+    inline fun <reified T> getAsOrThrow(block: Block): T = getAsOrThrow(block, T::class.java)
 
     /**
      * Returns the Rebar block (of type [T]) at the given [location].
@@ -238,7 +236,7 @@ object BlockStorage : Listener {
      * @throws IllegalArgumentException if the chunk containing the block is not loaded or the block is not a Rebar block
      * @throws ClassCastException if the block is not of the expected class
      */
-    inline fun <reified T> getAsOrThrow(location: Location): T = getAsOrThrow(T::class.java, location)
+    inline fun <reified T> getAsOrThrow(location: Location): T = getAsOrThrow(location, T::class.java)
 
     /**
      * Returns all the Rebar blocks in the chunk at [chunkPosition].
@@ -263,8 +261,8 @@ object BlockStorage : Listener {
      * Returns all the Rebar blocks whose [Class] inherits [type]
      */
     @JvmStatic
-    fun <T> getByType(type: Class<T>): Collection<RebarBlock> = lockBlockRead {
-        blocksBySchema.filter { it.key.isType(type) }.values.flatten()
+    fun <T> getByType(type: Class<T>): Collection<T> = lockBlockRead {
+        return blocksBySchema.filter { it.key.isType(type) }.values.flatten().map { type.cast(it) }
     }
 
     /**
@@ -468,9 +466,7 @@ object BlockStorage : Listener {
         context: BlockBreakContext
     ) : List<Item> {
         val drops = mutableListOf<ItemStack>()
-        if (context.normallyDrops) {
-            block.getDropItem(context)?.let { drops.add(it.clone()) }
-        }
+        block.getDropItem(context)?.let { drops.add(it.clone()) }
         if (block is BlockBreakRebarBlockHandler) {
             block.onBlockBreak(drops, context)
         }
@@ -579,7 +575,7 @@ object BlockStorage : Listener {
     }
 
     private fun load(world: World, chunk: Chunk): List<RebarBlock> {
-        val chunkBlocks = chunk.persistentDataContainer.get(rebarBlocksKey, rebarBlocksType)?.mapNotNull { element ->
+        val chunkBlocks = chunk.persistentDataContainer.get(rebarBlocksKey)?.mapNotNull { element ->
             RebarBlock.deserialize(world, element)
         }?.toMutableList() ?: mutableListOf()
 
@@ -590,7 +586,7 @@ object BlockStorage : Listener {
         val serializedBlocks = chunkBlocks.mapNotNull {
             RebarBlock.serialize(it, chunk.persistentDataContainer.adapterContext)
         }
-        chunk.persistentDataContainer.set(rebarBlocksKey, rebarBlocksType, serializedBlocks)
+        chunk.persistentDataContainer.set(rebarBlocksKey, serializedBlocks)
     }
 
     @EventHandler
@@ -663,10 +659,10 @@ object BlockStorage : Listener {
             if (block is PhantomBlock) { // don't try to re-phantomise phantom blocks
                 null
             } else if (block.schema.key.isFromAddon(addon)) {
+                val pdc = RebarBlock.serialize(block, block.block.chunk.persistentDataContainer.adapterContext)
+                RebarBlockUnloadEvent(block.block, block).callEvent()
                 RebarBlockSchema.schemaCache[block.block.position] = PhantomBlock.schema
-                RebarBlock.serialize(block, block.block.chunk.persistentDataContainer.adapterContext)?.let { pdc ->
-                    PhantomBlock(pdc, block.schema.key, block.block, true)
-                }
+                pdc?.let { PhantomBlock(pdc, block.schema.key, block.block, true) }
             } else {
                 null
             }

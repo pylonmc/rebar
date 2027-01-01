@@ -49,7 +49,9 @@ public class FluidTickerTestWithMixedFluids extends AsyncTest {
             FluidManager.connect(connector.getPoint(), consumer2.getPoint());
         }).join();
 
+        TestUtil.tickSprint(100);
         TestUtil.waitUntil(() -> consumer1.getAmount() == 100 && consumer2.getAmount() == 100).join();
+        TestUtil.stopTickSprint();
 
         TestUtil.unloadChunk(chunk).join();
     }

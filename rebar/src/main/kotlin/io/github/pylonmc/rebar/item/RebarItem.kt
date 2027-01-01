@@ -5,7 +5,6 @@ import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
-import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.entity.RebarEntity
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.i18n.RebarTranslator.Companion.translator
@@ -34,7 +33,7 @@ import kotlin.contracts.contract
 open class RebarItem(val stack: ItemStack) : Keyed {
 
     private val key =
-        stack.persistentDataContainer.get(RebarItemSchema.rebarItemKeyKey, RebarSerializers.NAMESPACED_KEY)!!
+        stack.persistentDataContainer.get(RebarItemSchema.rebarItemKeyKey)!!
 
     /**
      * Additional data about the item's type.
@@ -105,7 +104,6 @@ open class RebarItem(val stack: ItemStack) : Keyed {
 
         private val nameWarningsSuppressed: MutableSet<NamespacedKey> = mutableSetOf()
 
-        @Suppress("UnstableApiUsage")
         private fun checkName(schema: RebarItemSchema) {
             // Adventure is a perfect API with absolutely no problems whatsoever.
             val name = schema.getOriginalTemplate().getData(DataComponentTypes.ITEM_NAME) as? TranslatableComponent
@@ -132,7 +130,7 @@ open class RebarItem(val stack: ItemStack) : Keyed {
             }
         }
 
-        private fun register(schema: RebarItemSchema) {
+        private fun register(schema: RebarItemSchema): RebarItemRegistrationContext {
             if (schema.key !in nameWarningsSuppressed) {
                 checkName(schema)
             }
@@ -142,15 +140,16 @@ open class RebarItem(val stack: ItemStack) : Keyed {
                 // pre-merge configs and check for constructor errors
                 schema.createNewRebarItem()
             }
+
+            return RebarItemRegistrationContext.of(schema)
         }
 
         @JvmStatic
-        @JvmOverloads
-        fun register(itemClass: Class<out RebarItem>, template: ItemStack, rebarBlockKey: NamespacedKey? = null) =
-            register(RebarItemSchema(itemClass, template, rebarBlockKey))
+        fun register(itemClass: Class<out RebarItem>, template: ItemStack) =
+            register(RebarItemSchema(itemClass, template))
 
-        inline fun <reified T: RebarItem>register(template: ItemStack, rebarBlockKey: NamespacedKey? = null) =
-            register(T::class.java, template, rebarBlockKey)
+        inline fun <reified T: RebarItem> register(template: ItemStack) =
+            register(T::class.java, template)
 
         /**
          * Gets a RebarItem from an [ItemStack] if the item is a Rebar item

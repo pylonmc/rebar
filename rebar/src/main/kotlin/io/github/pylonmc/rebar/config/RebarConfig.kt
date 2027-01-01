@@ -73,8 +73,7 @@ object RebarConfig {
     val INVENTORY_TICKER_BASE_RATE = config.getOrThrow("inventory-ticker-base-rate", ConfigAdapter.LONG)
 
     @JvmField
-    val ADVANCEMENTS_INVENTORY_TICKER_BASE_RATE = config.getOrThrow("advancements-inventory-ticker-base-rate",
-        ConfigAdapter.LONG)
+    val ADVANCEMENTS_INVENTORY_TICKER_BASE_RATE = config.getOrThrow("advancements.inventory-ticker-base-rate", ConfigAdapter.LONG)
 
     @JvmField
     val CARGO_TICK_INTERVAL = config.getOrThrow("cargo-tick-interval", ConfigAdapter.INTEGER)
@@ -138,7 +137,7 @@ object RebarConfig {
 
     object WailaConfig {
 
-        @JvmStatic
+        @JvmField
         val ENABLED = config.getOrThrow("waila.enabled", ConfigAdapter.BOOLEAN)
 
         @JvmField
@@ -157,12 +156,27 @@ object RebarConfig {
         }
 
         @JvmField
-        val ENABLED_TYPES = config.getOrThrow("waila.enabled-types", ConfigAdapter.LIST.from(ConfigAdapter.ENUM.from(Waila.Type::class.java)))
+        val PLACEHOLDER_ONLY = config.getOrThrow("waila.placeholder-only", ConfigAdapter.BOOLEAN)
 
         @JvmField
-        val DEFAULT_TYPE = config.getOrThrow("waila.default-type", ConfigAdapter.ENUM.from(Waila.Type::class.java)).apply {
-            if (!ENABLED_TYPES.contains(this)) {
-                throw IllegalStateException("Default Waila type $this is not in the list of enabled types: $ENABLED_TYPES")
+        val ENABLED_TYPES = config.getOrThrow("waila.enabled-types", ConfigAdapter.SET.from(ConfigAdapter.ENUM.from(Waila.Type::class.java))).toMutableSet().apply {
+            if (PLACEHOLDER_ONLY) {
+                clear()
+                add(Waila.Type.PLACEHOLDER)
+            } else {
+                remove(Waila.Type.PLACEHOLDER)
+                check(isNotEmpty()) { "waila.enabled-types must not be empty" }
+            }
+        }
+
+        @JvmField
+        val DEFAULT_TYPE = config.getOrThrow("waila.default-type", ConfigAdapter.ENUM.from(Waila.Type::class.java)).let {
+            if (PLACEHOLDER_ONLY) {
+                return@let Waila.Type.PLACEHOLDER
+            } else if (!ENABLED_TYPES.contains(it)) {
+                throw IllegalStateException("Default Waila type $it is not in the list of enabled types: $ENABLED_TYPES")
+            } else {
+                return@let it
             }
         }
 

@@ -1,8 +1,10 @@
 package io.github.pylonmc.rebar.nms.advancements
 
 import com.google.common.collect.ImmutableMap
+import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.advancements.AdvancementProgressManager
 import io.github.pylonmc.rebar.advancements.RebarAdvancement
+import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.papermc.paper.adventure.PaperAdventure
 import net.minecraft.advancements.*
 import net.minecraft.advancements.triggers.ImpossibleTrigger
@@ -14,6 +16,7 @@ import net.minecraft.world.item.ItemStackTemplate
 import org.bukkit.craftbukkit.inventory.CraftItemStack
 import org.bukkit.craftbukkit.util.CraftNamespacedKey
 import java.util.*
+import java.util.logging.Level
 
 object AdvancementsAccessor {
 
@@ -25,12 +28,21 @@ object AdvancementsAccessor {
      *
      * This does not register them in the Rebar registry, so it can be called again after server resources are
      * reloaded.
+     *
+     * @return the advancements which could not be added, after logging why
      */
-    fun registerRebarAdvancements(advancements: Collection<RebarAdvancement>) {
-        if (advancements.isEmpty()) return
-        val holders = advancements.map {
-            AdvancementHolder(CraftNamespacedKey.toMinecraft(it.key), convertRebarAdvancementToNms(it))
+    fun registerRebarAdvancements(advancements: Collection<RebarAdvancement>): Collection<RebarAdvancement> {
+        val failed = mutableListOf<RebarAdvancement>()
+        val holders = advancements.mapNotNull {
+            try {
+                AdvancementHolder(CraftNamespacedKey.toMinecraft(it.key), convertRebarAdvancementToNms(it))
+            } catch (e: Exception) {
+                Rebar.logger.log(Level.SEVERE, "Error while adding advancement ${it.key} to the server; it will not be loaded", e)
+                failed.add(it)
+                null
+            }
         }
+        if (holders.isEmpty()) return failed
 
         val advancementsManagerNms = MinecraftServer.getServer().advancements
         val mapBuilder: ImmutableMap.Builder<Identifier, AdvancementHolder> =
@@ -42,10 +54,14 @@ object AdvancementsAccessor {
         advancementsManagerNms.advancements = mapBuilder.buildKeepingLast()
 
         val tree = advancementsManagerNms.tree()
-        tree.addAll(holders)
+        // Includes earlier Rebar advancements which were waiting for a parent that may be in this batch
+        tree.addAll(advancementsManagerNms.advancements.values.filter {
+            tree.get(it.id()) == null && CraftNamespacedKey.fromMinecraft(it.id()) in RebarRegistry.ADVANCEMENTS
+        })
         tree.repositionNodes()
 
-        resyncAllAdvancements(advancements)
+        resyncAllAdvancements(advancements - failed.toSet())
+        return failed
     }
 
     /**
@@ -93,6 +109,8 @@ object AdvancementsAccessor {
     private fun resyncAllAdvancements(restoring: Collection<RebarAdvancement>) {
         val advancementsManagerNms = MinecraftServer.getServer().advancements
         for (player in MinecraftServer.getServer().playerList.players) {
+            // reload reads the player's file, so anything not yet saved would be lost
+            player.advancements.save()
             player.advancements.reload(advancementsManagerNms)
             // Between reload and flushDirty: reload makes the next packet reset the client's advancements, so
             // restored advancements don't show toasts
