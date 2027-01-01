@@ -147,7 +147,8 @@ class RebarAdvancement(
         // Vanilla doesn't have the criterion, so no events will fire, but it could be restored from the saved progress
         val saved = player.persistentDataContainer.get(dataKey)
         if (saved == null || !saved.completedCriteria.remove(criteriaKey)) return false
-        player.persistentDataContainer.set(dataKey, saved.copy(completed = saved.completed && progress.isDone))
+        val stillComplete = requirements.all { group -> group.any { it in saved.completedCriteria } }
+        player.persistentDataContainer.set(dataKey, saved.copy(completed = saved.completed && stillComplete))
         return true
     }
 
