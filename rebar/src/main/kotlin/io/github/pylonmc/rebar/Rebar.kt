@@ -289,10 +289,6 @@ object Rebar : JavaPlugin(), RebarAddon {
 
         if (RebarConfig.WailaConfig.ENABLED) {
             pm.registerEvents(Waila, this)
-            if (pm.getPlugin("PlaceholderAPI") != null) {
-                WailaPlaceholders.register()
-                ResearchPlaceholders.register()
-            }
         }
 
         if (RebarConfig.BlockTextureConfig.ENABLED) {
@@ -307,6 +303,15 @@ object Rebar : JavaPlugin(), RebarAddon {
             MultiblockCache.MultiblockChecker.INTERVAL_TICKS,
             MultiblockCache.MultiblockChecker.INTERVAL_TICKS
         )
+
+        if (pm.getPlugin("PlaceholderAPI") != null) {
+            if (RebarConfig.WailaConfig.ENABLED) {
+                WailaPlaceholders.register()
+            }
+            if (RebarConfig.ResearchConfig.ENABLED) {
+                ResearchPlaceholders.register()
+            }
+        }
 
         addDefaultPermission("rebar.command.guide")
         lifecycleManager.registerEventHandler(LifecycleEvents.COMMANDS) {
