@@ -5,6 +5,8 @@ import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.RebarConfig
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
+import io.github.pylonmc.rebar.event.RebarResearchRevokeEvent
+import io.github.pylonmc.rebar.event.RebarResearchUnlockEvent
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.RebarItemSchema
@@ -235,6 +237,7 @@ class Research(
                     }
                 }
             }
+            newResearches.forEach { RebarResearchUnlockEvent(this, it).callEvent() }
             return newResearches
         }
 
@@ -276,6 +279,7 @@ class Research(
                 }
             }
             undiscoverRecipes(recipes)
+            removed.forEach { RebarResearchRevokeEvent(this, it).callEvent() }
             return removed
         }
 

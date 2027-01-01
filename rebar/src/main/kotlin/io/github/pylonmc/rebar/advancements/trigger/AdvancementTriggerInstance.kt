@@ -34,4 +34,6 @@ open class AdvancementTriggerInstance(
      * @return true if the criterion was newly awarded, false if [player] already had it
      */
     fun trigger(player: Player): Boolean = getAdvancement().grantCriteria(player, criteriaKey)
+
+    fun revoke(player: Player): Boolean = getAdvancement().revokeCriteria(player, criteriaKey)
 }
