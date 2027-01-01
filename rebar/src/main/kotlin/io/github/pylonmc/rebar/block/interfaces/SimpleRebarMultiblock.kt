@@ -173,7 +173,7 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
      * Imagine the smallest square containing the multiblock; this is the radius of that square.
      */
     val horizontalRadius
-        get() = maxOf(
+        get() = if (components.isEmpty()) 0 else maxOf(
             abs(components.keys.minOf { it.x }),
             abs(components.keys.minOf { it.z }),
             abs(components.keys.maxOf { it.x }),
@@ -185,14 +185,14 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
      * corner with the lowest X, Y, and Z coordinates.
      */
     val minCorner: Vector3i
-        get() = Vector3i(-horizontalRadius, components.keys.minOf { it.y }, -horizontalRadius)
+        get() = Vector3i(-horizontalRadius, if(components.isEmpty()) 0 else components.keys.minOf { it.y }, -horizontalRadius)
 
     /**
      * Imagine the smallest cuboid (with equal width and length) containing the multiblock; this is the
      * corner with the highest X, Y, and Z coordinates.
      */
     val maxCorner: Vector3i
-        get() = Vector3i(horizontalRadius, components.keys.maxOf { it.y }, horizontalRadius)
+        get() = Vector3i(horizontalRadius, if(components.isEmpty()) 0 else components.keys.maxOf { it.y }, horizontalRadius)
 
     fun getRotatedPosition(position: Vector3i) =
         rotateVectorToFace(position, facing)
@@ -213,10 +213,10 @@ interface SimpleRebarMultiblock : RebarMultiblock, GhostBlockHolderRebarBlock, E
         BlockStorage.get(getMultiblockBlock(label))
 
     fun <T> getMultiblockComponent(clazz: Class<T>, position: Vector3i) =
-        BlockStorage.getAs(clazz, getMultiblockBlock(position))
+        BlockStorage.getAs(getMultiblockBlock(position), clazz)
 
     fun <T> getMultiblockComponent(clazz: Class<T>, label: String) =
-        BlockStorage.getAs(clazz, getMultiblockBlock(label))
+        BlockStorage.getAs(getMultiblockBlock(label), clazz)
 
     fun getMultiblockComponentOrThrow(position: Vector3i) =
         getMultiblockComponent(position) ?: throw IllegalStateException("There is no Rebar block at $position")

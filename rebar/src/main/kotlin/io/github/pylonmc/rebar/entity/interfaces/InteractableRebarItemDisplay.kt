@@ -35,7 +35,7 @@ import kotlin.time.Duration.Companion.seconds
  * Implemented by item displays that wish to listen for player interactions. Normally, display entities cannot
  * listen for interactions as they have no hitbox. Rebar implements a custom interaction system specifically
  * for item displays to allow interactions to be detected.
- * **Important: this only works for item displays that appear as 1x1x1 cubes when they don't any any transformations applied to them,
+ * **Important: this only works for item displays that appear as 1x1x1 cubes when they don't have any transformations applied to them,
  * such as acacia logs, sea lanterns, or crafting tables.**
  */
 interface InteractableRebarItemDisplay : BinaryBvhTree.Element {

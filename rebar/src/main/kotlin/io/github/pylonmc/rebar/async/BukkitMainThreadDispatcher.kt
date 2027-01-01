@@ -3,7 +3,7 @@ package io.github.pylonmc.rebar.async
 import kotlinx.coroutines.*
 import org.bukkit.plugin.Plugin
 import java.lang.Runnable
-import java.util.PriorityQueue
+import java.util.concurrent.PriorityBlockingQueue
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -17,8 +17,9 @@ import kotlin.coroutines.CoroutineContext
 @OptIn(InternalCoroutinesApi::class)
 class BukkitMainThreadDispatcher(private val plugin: Plugin, private val tickRate: Long) : CoroutineDispatcher(), Runnable, Delay {
 
-    private val taskQueue = PriorityQueue<Task>()
+    private val taskQueue = PriorityBlockingQueue<Task>()
 
+    @Volatile
     private var tick = 0L
 
     init {
@@ -28,8 +29,10 @@ class BukkitMainThreadDispatcher(private val plugin: Plugin, private val tickRat
     override fun run() {
         if (!plugin.isEnabled) return
         tick += tickRate
-        while (taskQueue.isNotEmpty() && taskQueue.peek().executeAt <= tick) {
-            val task = taskQueue.poll()
+        while (true) {
+            val next = taskQueue.peek() ?: break
+            if (next.executeAt > tick) break
+            val task = taskQueue.poll() ?: break
             task.runnable.run()
         }
     }

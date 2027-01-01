@@ -4,11 +4,13 @@ import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.block.BlockStorage
 import io.github.pylonmc.rebar.entity.EntityStorage
 import io.github.pylonmc.rebar.i18n.RebarTranslator.Companion.translator
+import io.github.pylonmc.rebar.i18n.customMiniMessage
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TranslatableComponent
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.minimessage.MiniMessage
 import org.bukkit.Bukkit
 import org.bukkit.Keyed
 import org.bukkit.Material
@@ -41,6 +43,15 @@ interface RebarAddon : Keyed {
      * It is recommended to make this configurable in your addon's config.yml
      */
     val defaultLanguage: Locale
+
+    /**
+     * The MiniMessage instance to use for parsing translations.
+     *
+     * Defaults to Rebar's custom MiniMessage instance
+     * @see customMiniMessage
+     */
+    val miniMessage: MiniMessage
+        get() = customMiniMessage
 
     /**
      * The name used to represent this addon in the guide and other places.

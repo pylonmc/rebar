@@ -7,10 +7,8 @@ import io.github.pylonmc.rebar.block.interfaces.FacadeRebarBlock
 import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockBreakContext.PlayerBreak
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
-import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.util.rebarKey
 import io.github.pylonmc.rebar.waila.WailaDisplay
-import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
@@ -50,7 +48,7 @@ class FluidSectionMarker : RebarBlock, BlockBreakRebarBlockHandler, EntityHolder
 
     override fun getDropItem(context: BlockBreakContext) = null
 
-    override fun getPickItem(player: Player) = pipe!!.stack
+    override fun getPickItem(player: Player, includeData: Boolean) = pipe!!.stack
 
     companion object {
         val KEY = rebarKey("fluid_pipe_section_marker")

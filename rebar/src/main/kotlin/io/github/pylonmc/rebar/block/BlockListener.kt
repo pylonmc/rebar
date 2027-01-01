@@ -82,7 +82,7 @@ internal object BlockListener : MultiListener {
     @MultiHandler(priorities = [ EventPriority.LOWEST, EventPriority.MONITOR ], ignoreCancelled = true)
     private fun blockRemove(event: BlockBreakEvent, priority: EventPriority) {
         val block = BlockStorage.get(event.block) ?: return
-        val context = BlockBreakContext.PlayerBreak(event);
+        val context = BlockBreakContext.PlayerBreak(event)
         if (priority == EventPriority.LOWEST) {
             val schema = block.defaultItem
             if ((schema != null && !event.player.canUse(schema, true))
@@ -101,7 +101,7 @@ internal object BlockListener : MultiListener {
     @MultiHandler(priorities = [ EventPriority.LOWEST, EventPriority.MONITOR ], ignoreCancelled = true)
     private fun blockBurn(event: BlockBurnEvent, priority: EventPriority) {
         val block = BlockStorage.get(event.block) ?: return
-        val context = BlockBreakContext.Burned(event);
+        val context = BlockBreakContext.Burned(event)
         if (priority == EventPriority.LOWEST) {
             if (!BlockStorage.preBreakBlock(block, context)) {
                 event.isCancelled = true
@@ -205,7 +205,7 @@ internal object BlockListener : MultiListener {
     @MultiHandler(priorities = [ EventPriority.LOWEST, EventPriority.MONITOR ], ignoreCancelled = true)
     private fun blockRemove(event: BlockFadeEvent, priority: EventPriority) {
         val block = BlockStorage.get(event.block) ?: return
-        val context = BlockBreakContext.Faded(event);
+        val context = BlockBreakContext.Faded(event)
         if (priority == EventPriority.LOWEST) {
             if (!BlockStorage.preBreakBlock(block, context)) {
                 event.isCancelled = true

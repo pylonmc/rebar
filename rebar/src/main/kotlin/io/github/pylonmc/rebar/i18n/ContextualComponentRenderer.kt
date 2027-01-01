@@ -2,6 +2,7 @@ package io.github.pylonmc.rebar.i18n
 
 import com.google.gson.JsonElement
 import com.google.gson.JsonParser
+import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.util.gui.unit.UnitFormat
 import io.github.pylonmc.rebar.util.plainText
@@ -10,6 +11,7 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.ComponentLike
 import net.kyori.adventure.text.TranslatableComponent
 import net.kyori.adventure.text.TranslationArgument
+import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.translation.GlobalTranslator
 import org.bukkit.Keyed
 import org.bukkit.NamespacedKey
@@ -53,11 +55,18 @@ abstract class ContextualComponentRenderer : Keyed {
         }
 
         override fun translate(component: TranslatableComponent, locale: Locale): Component? {
-            if (component.key() != MARKER_KEY) return null
-            val (rendererArg, dataArg) = component.arguments()
-            val renderer = RebarRegistry.CONTEXTUAL_COMPONENT_RENDERERS.getOrThrow(NamespacedKey.fromString(rendererArg.asComponent().plainText)!!)
-            val data = JsonParser.parseString(dataArg.asComponent().plainText)
-            return renderer.render(locale, data).asComponent()
+            try {
+                if (component.key() != MARKER_KEY) return null
+                val (rendererArg, dataArg) = component.arguments()
+                val renderer =
+                    RebarRegistry.CONTEXTUAL_COMPONENT_RENDERERS.getOrThrow(NamespacedKey.fromString(rendererArg.asComponent().plainText)!!)
+                val data = JsonParser.parseString(dataArg.asComponent().plainText)
+                return renderer.render(locale, data).asComponent()
+            } catch (e: Exception) {
+                Rebar.logger.severe("Error while translating a contextual component")
+                e.printStackTrace()
+                return Component.text("[Error while translating]").color(NamedTextColor.RED)
+            }
         }
     }
 

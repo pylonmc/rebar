@@ -18,7 +18,7 @@ internal val DEFAULT_COMPONENT = Component.empty()
     .color(NamedTextColor.GRAY)
 
 /**
- * Splits a [Component] into multiple components with `\n` as a delimeter.
+ * Splits a [Component] into multiple components with `\n` as a delimiter.
  *
  * Only considers newlines inside [TextComponent]s
  */
@@ -86,7 +86,7 @@ private fun wrapLine(
     // Handle component contents
     if (component is TextComponent) {
         // Text component has stuff (text) that we can split up. Other types of components don't.
-        // So line wrapping might be wrong for certain components (e.g. translateable components
+        // So line wrapping might be wrong for certain components (e.g. translatable components
         // which are handled clientside) but this is fine, it can't be perfect.
         var content = component.content()
         while (currentLineLength + content.length > RebarConfig.TRANSLATION_WRAP_LIMIT) {

@@ -23,6 +23,11 @@ item:
       <arrow> <insn>Shift left click</insn> a block/entity to remove it
       <arrow> <insn>Right click</insn> a block/entity to view its Rebar data
 
+  missing_block_item_fallback:
+    lore: |-
+      <red>This item represents a block that is missing a block item fallback.
+      <red>Please open an issue on the rebar github page
+
 fluid:
   none: "<#ce9d98>None"
   temperature:
@@ -143,7 +148,7 @@ guide:
     back:
       name: "<white>Back"
       hints: |-
-        <guidehint><guidearrow> <guideinsn>Shift left click</guideinsn> to go to the main menu watermelon</guidehint>
+        <guidehint><guidearrow> <guideinsn>Shift left click</guideinsn> to go to the main menu</guidehint>
     item-recipes: "<white>Recipe"
     machine-recipes: "<white>Recipes made with this machine"
     search-specifiers:

@@ -8,9 +8,9 @@ import io.github.pylonmc.rebar.datatypes.RebarSerializers
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.RebarItemSchema
+import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.item.research.Research.Companion.canPickUp
-import io.github.pylonmc.rebar.recipe.ingredient.FluidOrItem
-import io.github.pylonmc.rebar.recipe.RecipeType
+import io.github.pylonmc.rebar.recipe.vanilla.BukkitRecipeType
 import io.github.pylonmc.rebar.recipe.vanilla.VanillaRecipeType
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.util.ConfettiParticle
@@ -52,11 +52,11 @@ class Research(
 ) : Keyed {
 
     val item: ItemStack
-        get() {
-            val item = itemTemplate.clone()
-            item.lore(listOf())
-            return item
-        }
+        get() = ItemStackBuilder.copyOf(itemTemplate)
+            .disableRebarFooter()
+            .disableStory()
+            .clearLore()
+            .stack
 
     /**
      * A constructor that sets the name to a default language file key.
@@ -79,70 +79,40 @@ class Research(
     }
 
     /**
-     * Adds the research to a player.
+     * Adds the research to the [player].
      *
      * @param sendMessage If set, sends a message to notify the player that they
      * have unlocked the research
+     *
+     * @param effects If set, plays the configured confetti and sounds for the player
+     *
+     * @return Whether the research was successfully added to the [player]
+     *
+     * @see Player.addResearches
      */
     @JvmOverloads
-    fun addTo(player: Player, sendMessage: Boolean = true, effects: Boolean = true) {
-        if (this in getResearches(player)) return
-
-        addResearch(player, this)
-        for (recipe in RecipeType.vanillaCraftingRecipes()) {
-            val schema = RebarItemSchema.fromStack(recipe.result.item) ?: continue
-            if (schema.key in unlocks) {
-                player.discoverRecipe(recipe.key)
-            }
-        }
-
-        if (sendMessage) {
-            player.sendMessage(
-                Component.translatable(
-                    "rebar.message.research.unlocked",
-                    RebarArgument.of("research", name)
-                )
-            )
-        }
-
-        if (effects) {
-            if (player.researchConfetti) {
-                val multiplier = (cost?.toDouble() ?: 0.0) * RebarConfig.ResearchConfig.MULTIPLIER_CONFETTI_AMOUNT
-                val amount = (RebarConfig.ResearchConfig.BASE_CONFETTI_AMOUNT * multiplier).toInt()
-                val spawnedConfetti = min(amount, RebarConfig.ResearchConfig.MAX_CONFETTI_AMOUNT)
-                ConfettiParticle.spawnMany(player.location, spawnedConfetti).get()
-            }
-
-            if (player.researchSounds) {
-                for ((delay, sound) in RebarConfig.ResearchConfig.SOUNDS) {
-                    Bukkit.getScheduler().runTaskLater(Rebar, Runnable {
-                        player.playSound(sound.create(), Sound.Emitter.self())
-                    }, delay)
-                }
-            }
-        }
+    fun addTo(player: Player, sendMessage: Boolean = true, effects: Boolean = true): Boolean {
+        return player.addResearch(this, sendMessage, effects)
     }
 
     /**
-     * Removes a research from a player.
+     * Removes the research from the [player].
+     *
+     * @return Whether the research was successfully removed from the [player]
+     *
+     * @see Player.removeResearches
      */
-    fun removeFrom(player: Player) {
-        if (this !in getResearches(player)) return
-
-        removeResearch(player, this)
-        for (recipe in RecipeType.vanillaCraftingRecipes()) {
-            val schema = RebarItemSchema.fromStack(recipe.result.item) ?: continue
-            if (schema.key in unlocks) {
-                player.undiscoverRecipe(recipe.key)
-            }
-        }
+    fun removeFrom(player: Player): Boolean {
+        return player.removeResearch(this)
     }
 
     /**
-     * Returns whether a research has been researched by the given player.
+     * @return Whether the [player] has unlocked this research.
+     *
+     * @see Player.hasResearches
      */
-    fun isResearchedBy(player: Player): Boolean {
-        return this in getResearches(player)
+    fun isResearchedBy(player: OfflinePlayer): Boolean {
+        return player.hasResearch(this)
     }
 
     override fun getKey() = key
@@ -161,6 +131,10 @@ class Research(
         var Player.researchPoints: Long by persistentData(researchPointsKey, 0)
 
         @JvmStatic
+        val OfflinePlayer.researchPoints: Long
+            get() = persistentDataContainer.getOrDefault(researchPointsKey, 0)
+
+        @JvmStatic
         var Player.researchConfetti: Boolean by persistentData(researchConfettiKey, true)
 
         @JvmStatic
@@ -168,25 +142,158 @@ class Research(
 
         @JvmStatic
         fun getResearches(player: OfflinePlayer): List<Research> {
-            val researches = player.persistentDataContainer.get(researchesKey)
-            if (researches == null && player is Player) {
-                setResearches(player, listOf())
-                return listOf()
-            }
-            return researches!!.mapNotNull { RebarRegistry.RESEARCHES[it] }
+            val researches = player.persistentDataContainer.get(researchesKey) ?: return listOf()
+            return researches.mapNotNull { RebarRegistry.RESEARCHES[it] }
         }
 
         @JvmStatic
-        fun setResearches(player: Player, researches: List<Research>)
-            = player.persistentDataContainer.set(researchesKey, researches.map { it.key })
+        fun setResearches(player: Player, researches: List<Research>) {
+            player.persistentDataContainer.set(researchesKey, researches.map { it.key })
+        }
 
+        /**
+         * Adds the research to the [player].
+         *
+         * @param sendMessage If set, sends a message to notify the player that they
+         * have unlocked the research
+         *
+         * @param effects If set, plays the configured confetti and sounds for the player
+         *
+         * @return Whether the [research] was successfully added to the player
+         *
+         * @see Player.addResearches
+         */
         @JvmStatic
-        fun addResearch(player: Player, research: Research)
-            = setResearches(player, getResearches(player) + research)
+        @JvmOverloads
+        fun Player.addResearch(research: Research, sendMessage: Boolean = false, effects: Boolean = true): Boolean
+                = addResearches(listOf(research), sendMessage, effects).isNotEmpty()
 
+        /**
+         * Tries to add all the [researches] to this player. Any researches already
+         * unlocked by the player will be ignored.
+         *
+         * @param sendMessage If set, sends a message to notify the player that they
+         * have unlocked each research
+         *
+         * @param effects If set, plays the configured confetti and sounds for the player
+         * for each research unlocked
+         *
+         * @return The researches that were successfully added to the player
+         */
         @JvmStatic
-        fun removeResearch(player: Player, research: Research)
-            = setResearches(player, getResearches(player) - research)
+        @JvmOverloads
+        fun Player.addResearches(researches: Collection<Research>, sendMessage: Boolean = false, effects: Boolean = true): Collection<Research> {
+            val existingResearches = getResearches(this)
+            val newResearches = researches.filterNot { it in existingResearches }
+            if (newResearches.isEmpty()) return emptyList()
+
+            setResearches(this, existingResearches + newResearches)
+
+            val recipes = mutableSetOf<NamespacedKey>()
+            for (type in RebarRegistry.RECIPE_TYPES) {
+                if (type !is BukkitRecipeType<*>) continue
+                for (recipe in type) {
+                    val schema = recipe.resultRebarItemSchema ?: continue
+                    for (research in newResearches) {
+                        if (schema.key in research.unlocks) {
+                            recipes.add(recipe.key)
+                            break
+                        }
+                    }
+                }
+            }
+            discoverRecipes(recipes)
+
+            if (sendMessage) {
+                for (research in newResearches) {
+                    sendMessage(
+                        Component.translatable(
+                            "rebar.message.research.unlocked",
+                            RebarArgument.of("research", research.name)
+                        )
+                    )
+                }
+            }
+
+            if (effects) {
+                if (researchConfetti) {
+                    var totalConfetti = 0
+                    for (research in newResearches) {
+                        val multiplier = (research.cost?.toDouble() ?: 0.0) * RebarConfig.ResearchConfig.MULTIPLIER_CONFETTI_AMOUNT
+                        val amount = (RebarConfig.ResearchConfig.BASE_CONFETTI_AMOUNT * multiplier).toInt()
+                        val researchConfetti = min(amount, RebarConfig.ResearchConfig.MAX_CONFETTI_AMOUNT)
+                        totalConfetti += researchConfetti
+                    }
+                    ConfettiParticle.spawnMany(location, totalConfetti).get()
+                }
+
+                if (researchSounds) {
+                    for ((delay, sound) in RebarConfig.ResearchConfig.SOUNDS) {
+                        Bukkit.getScheduler().runTaskLater(Rebar, Runnable {
+                            playSound(sound.create(), Sound.Emitter.self())
+                        }, delay)
+                    }
+                }
+            }
+            return newResearches
+        }
+
+        /**
+         * Removes the [research] from the player.
+         *
+         * @return Whether the [research] was successfully removed from the player
+         *
+         * @see Player.removeResearches
+         */
+        @JvmStatic
+        fun Player.removeResearch(research: Research): Boolean
+                = removeResearches(listOf(research)).isNotEmpty()
+
+
+        /**
+         * Tries to remove all the specified [researches] from the player.
+         *
+         * @return The researches that were successfully removed from the player
+         */
+        @JvmStatic
+        fun Player.removeResearches(researches: Collection<Research>): Collection<Research> {
+            val existingResearches = getResearches(this)
+            val removed = researches.filterTo(mutableSetOf()) { it in existingResearches }
+            if (removed.isEmpty()) return emptyList()
+
+            setResearches(this, existingResearches - removed)
+            val recipes = mutableListOf<NamespacedKey>()
+            for (type in RebarRegistry.RECIPE_TYPES) {
+                if (type !is BukkitRecipeType<*>) continue
+                for (recipe in type) {
+                    val schema = recipe.resultRebarItemSchema ?: continue
+                    for (research in removed) {
+                        if (schema.key in research.unlocks) {
+                            recipes.add(recipe.key)
+                            break
+                        }
+                    }
+                }
+            }
+            undiscoverRecipes(recipes)
+            return removed
+        }
+
+        /**
+         * @return Whether the player has unlocked the specified [research].
+         *
+         * @see Player.hasResearches
+         */
+        @JvmStatic
+        fun OfflinePlayer.hasResearch(research: Research): Boolean
+            = getResearches(this).contains(research)
+
+        /**
+         * @return Whether the player has unlocked  all the specified [researches].
+         */
+        @JvmStatic
+        fun OfflinePlayer.hasResearches(researches: Collection<Research>): Boolean
+            = getResearches(this).containsAll(researches)
 
         @JvmStatic
         @JvmOverloads
@@ -202,7 +309,7 @@ class Research(
 
         /**
          * Checks whether a player can craft an item (ie has the associated research, or
-         * has permission to bypass research.
+         * has permission to bypass research).
          *
          * @param sendMessage Whether, if the player cannot craft the item, a message should be sent to them
          * to notify them of this fact
@@ -244,7 +351,7 @@ class Research(
 
         /**
          * Checks whether a player can pick up an item (ie has the associated research, or
-         * has permission to bypass research.
+         * has permission to bypass research).
          *
          * @param sendMessage Whether, if the player cannot pick up the item, a message should be sent to them
          * to notify them of this fact
@@ -256,7 +363,7 @@ class Research(
 
         /**
          * Checks whether a player can pick up an item based off its key (ie has the associated
-         * research, or has permission to bypass research.
+         * research, or has permission to bypass research).
          *
          * @param sendMessage Whether, if the player cannot pick up the item, a message should be sent to them
          * to notify them of this fact
@@ -268,7 +375,7 @@ class Research(
 
         /**
          * Checks whether a player can pick up an item (ie has the associated research, or
-         * has permission to bypass research.
+         * has permission to bypass research).
          *
          * @param sendMessage Whether, if the player cannot pick up the item, a message should be sent to them
          * to notify them of this fact
@@ -292,7 +399,7 @@ class Research(
 
         /**
          * Checks whether a player can use an item (ie has the associated research, or
-         * has permission to bypass research.
+         * has permission to bypass research).
          *
          * @param sendMessage Whether, if the player cannot use the item, a message should be sent to them
          * to notify them of this fact
@@ -350,10 +457,8 @@ class Research(
                 if (recipeType !is VanillaRecipeType<*>) continue
                 for (recipe in recipeType) {
                     if (recipe.key in VanillaRecipeType.nonRebarRecipes) continue
-                    val researches = recipe.results
-                        .filterIsInstance<FluidOrItem.Item>()
-                        .mapNotNull { RebarItemSchema.fromStack(it.item)?.research }
-                    if (researches.isNotEmpty()) continue
+                    val research = recipe.resultRebarItemSchema?.research
+                    if (research != null) continue
                     player.discoverRecipe(recipe.key)
                 }
             }
@@ -389,19 +494,4 @@ private fun Player.ejectUnknownItems() {
         inventory.removeItemAnySlot(item)
         dropItem(item)
     }
-}
-
-@JvmSynthetic
-fun Player.addResearch(research: Research, sendMessage: Boolean = false, confetti: Boolean = true) {
-    research.addTo(this, sendMessage, confetti)
-}
-
-@JvmSynthetic
-fun Player.removeResearch(research: Research) {
-    research.removeFrom(this)
-}
-
-@JvmSynthetic
-fun Player.hasResearch(research: Research): Boolean {
-    return research.isResearchedBy(this)
 }
