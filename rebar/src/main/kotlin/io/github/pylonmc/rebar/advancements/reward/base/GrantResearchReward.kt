@@ -5,7 +5,7 @@ import io.github.pylonmc.rebar.advancements.reward.RebarAdvancementReward
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.pylonmc.rebar.i18n.RebarArgument
-import io.github.pylonmc.rebar.item.research.addResearch
+import io.github.pylonmc.rebar.item.research.Research.Companion.addResearch
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.util.rebarKey
 import net.kyori.adventure.text.Component

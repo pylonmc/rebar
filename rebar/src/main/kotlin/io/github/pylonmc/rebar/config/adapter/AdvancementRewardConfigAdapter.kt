@@ -27,7 +27,7 @@ class AdvancementRewardConfigAdapter(private val advancementKey: NamespacedKey) 
         val (rawRewardKey, options) = if (value is Pair<*, *>) {
             value.first.toString() to value.second
         } else {
-            AdvancementCriteriaConfigAdapter.keyedEntries(listOf(value)).single()
+            ConfigAdapter.keyedEntries(listOf(value)).single()
         }
 
         val rewardKey = NamespacedKey.fromString(rawRewardKey)
@@ -36,7 +36,7 @@ class AdvancementRewardConfigAdapter(private val advancementKey: NamespacedKey) 
             ?: throw IllegalArgumentException("Unknown advancement reward type $rewardKey")
         return reward.createRewardInstance(
             advancementKey,
-            AdvancementCriteriaConfigAdapter.entryOptions(rawRewardKey, options)
+            ConfigAdapter.entryOptions(rawRewardKey, options)
         )
     }
 }
