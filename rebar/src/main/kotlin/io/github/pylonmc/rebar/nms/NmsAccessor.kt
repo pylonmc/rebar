@@ -1,6 +1,8 @@
 package io.github.pylonmc.rebar.nms
 
 import com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent
+import io.github.pylonmc.rebar.Rebar
+import io.github.pylonmc.rebar.advancements.RebarAdvancement
 import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.entity.packet.BlockTextureEntity
 import io.github.pylonmc.rebar.i18n.PlayerTranslationHandler
@@ -165,6 +167,18 @@ interface NmsAccessor {
     fun getRandomItems(world: World, contextSet: NamespacedKey, lootTable: LootTable, optionalRandomLootSeed: Long?, lootContext: LootTableResultBuilder): Collection<ItemStack>
 
     fun hasNeighborRedstoneSignal(world: World, x: Int, y: Int, z: Int): Boolean
+
+    /**
+     * Adds [advancements] to the server in one batch, so that they may be in any order relative to their parents,
+     * then resyncs online players and restores their backed-up progress. An advancement whose parent is neither in
+     * [advancements] nor already on the server still works, but isn't shown to players.
+     *
+     * This does not register them in [io.github.pylonmc.rebar.registry.RebarRegistry.ADVANCEMENTS], so it can be
+     * called again after server resources are reloaded.
+     *
+     * @return the advancements which could not be added
+     */
+    fun registerAdvancements(advancements: Collection<RebarAdvancement>): Collection<RebarAdvancement>
 
     companion object {
         val instance = Class.forName("io.github.pylonmc.rebar.nms.NmsAccessorImpl")

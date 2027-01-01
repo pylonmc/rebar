@@ -1,6 +1,9 @@
 package io.github.pylonmc.rebar.registry
 
 import io.github.pylonmc.rebar.addon.RebarAddon
+import io.github.pylonmc.rebar.advancements.RebarAdvancement
+import io.github.pylonmc.rebar.advancements.reward.RebarAdvancementReward
+import io.github.pylonmc.rebar.advancements.trigger.AdvancementTrigger
 import io.github.pylonmc.rebar.block.BlockTypeWrapper
 import io.github.pylonmc.rebar.block.RebarBlockSchema
 import io.github.pylonmc.rebar.entity.RebarEntitySchema
@@ -61,7 +64,7 @@ class RebarRegistry<T : Keyed> : Iterable<T> {
 
     fun unregisterAllFromAddon(addon: RebarAddon) {
         val namespace = addon.key.namespace
-        values.keys.removeIf { it.namespace == namespace }
+        unregister(*values.keys.filter { it.namespace == namespace }.toTypedArray())
     }
 
     operator fun get(key: NamespacedKey): T? {
@@ -136,5 +139,8 @@ class RebarRegistry<T : Keyed> : Iterable<T> {
         @JvmField val BLOCK_TAGS = RebarRegistry<Tag<BlockTypeWrapper>>()
         @JvmField val FLUID_TAGS = RebarRegistry<Tag<RebarFluid>>()
         @JvmField val CONTEXTUAL_COMPONENT_RENDERERS = RebarRegistry<ContextualComponentRenderer>()
+        @JvmField val ADVANCEMENTS = RebarRegistry<RebarAdvancement>()
+        @JvmField val ADVANCEMENT_TRIGGERS = RebarRegistry<AdvancementTrigger<*>>()
+        @JvmField val ADVANCEMENT_REWARDS = RebarRegistry<RebarAdvancementReward<*>>()
     }
 }
