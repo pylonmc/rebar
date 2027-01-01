@@ -119,6 +119,14 @@ object RebarAdvancementTriggers {
         ON_RESEARCH.register()
     }
 
+    @JvmField
+    val ON_MULTIBLOCK_FORM = UnlockOnMultiblockFormTrigger
+
+    init {
+        Bukkit.getPluginManager().registerEvents(ON_MULTIBLOCK_FORM, Rebar)
+        ON_MULTIBLOCK_FORM.register()
+    }
+
     fun init() {
 
     }
