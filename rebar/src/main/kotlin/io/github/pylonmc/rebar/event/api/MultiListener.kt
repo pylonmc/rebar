@@ -3,6 +3,8 @@ package io.github.pylonmc.rebar.event.api
 import com.destroystokyo.paper.util.SneakyThrow
 import io.github.pylonmc.rebar.event.api.annotation.MultiHandler
 import io.github.pylonmc.rebar.event.api.annotation.UniversalHandler
+import io.github.pylonmc.rebar.registry.RebarSchema
+import io.github.pylonmc.rebar.registry.RebarSchemaRegistry
 import org.bukkit.Bukkit
 import org.bukkit.event.Event
 import org.bukkit.event.EventPriority
@@ -18,7 +20,10 @@ import java.lang.invoke.MethodHandles
  * All methods should be formatted as `fun methodName(event: Event, priority: EventPriority)`
  */
 interface MultiListener : Listener {
-    fun register(plugin: Plugin) {
+
+    fun register(plugin: Plugin) = register<RebarSchema<*>>(plugin, null, null)
+
+    fun <T : RebarSchema<*>> register(plugin: Plugin, registry: RebarSchemaRegistry<T>?, handlerType: Class<*>?) {
         Bukkit.getPluginManager().registerEvents(this, plugin)
 
         val methods = this::class.java.declaredMethods
@@ -57,6 +62,10 @@ interface MultiListener : Listener {
                         priority,
                         { listener, event ->
                             if (eventClass.isInstance(event)) {
+                                if (registry != null && handlerType != null && !registry.hasHandlerType(handlerType)) {
+                                    return@registerEvent
+                                }
+
                                 try {
                                     methodHandle.invoke(listener, event, priority)
                                 } catch (t : Throwable) {

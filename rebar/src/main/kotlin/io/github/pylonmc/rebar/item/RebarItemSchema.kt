@@ -9,6 +9,7 @@ import io.github.pylonmc.rebar.event.PreRebarBlockPlaceEvent
 import io.github.pylonmc.rebar.item.interfaces.VanillaBlockItem
 import io.github.pylonmc.rebar.item.research.Research
 import io.github.pylonmc.rebar.registry.RebarRegistry
+import io.github.pylonmc.rebar.registry.RebarSchema
 import io.github.pylonmc.rebar.registry.RegistryHandler
 import io.github.pylonmc.rebar.util.findConstructorMatching
 import io.github.pylonmc.rebar.util.getAddon
@@ -28,10 +29,10 @@ import kotlin.math.min
  * You should not need to use this if you are not working on Rebar.
  */
 class RebarItemSchema @JvmOverloads internal constructor(
-    val itemClass: Class<out RebarItem>,
+    override val entryClass: Class<out RebarItem>,
     private val template: ItemStack,
     rebarBlockKey: NamespacedKey? = null
-) : Keyed, RegistryHandler {
+) : RebarSchema<RebarItem>() {
 
     var rebarBlockKey: NamespacedKey? = rebarBlockKey
         @JvmSynthetic
@@ -40,8 +41,7 @@ class RebarItemSchema @JvmOverloads internal constructor(
     private val key = template.persistentDataContainer.get(rebarItemKeyKey)
         ?: throw IllegalArgumentException("Provided item stack is not a Rebar item; make sure you are using ItemStackBuilder.defaultBuilder to create the item stack")
 
-    val addon = getAddon(key)
-    val isDisabled = key in RebarConfig.DISABLED_ITEMS
+    override val isDisabled = key in RebarConfig.DISABLED_ITEMS
 
     /**
      * Returns the raw [template] of the [RebarItemSchema], this is the template used
@@ -57,20 +57,16 @@ class RebarItemSchema @JvmOverloads internal constructor(
     fun createNewItemStack(count: Int = 1): ItemStack = if (count == 1) template.asOne() else template.asQuantity(min(count, template.maxStackSize))
 
     /**
-     * Return's a new instance of the [RebarItem] from the [itemClass] using a copy of the [template] [ItemStack]
+     * Return's a new instance of the [RebarItem] from the [entryClass] using a copy of the [template] [ItemStack]
      */
-    fun createNewRebarItem(): RebarItem = itemClass.cast(loadConstructor.invoke(createNewItemStack()))
-
-    fun <T> isType(clazz: Class<T>): Boolean {
-        return clazz.isAssignableFrom(itemClass)
-    }
+    fun createNewRebarItem(): RebarItem = entryClass.cast(loadConstructor.invoke(createNewItemStack()))
 
     val research: Research?
         get() = RebarRegistry.RESEARCHES.find { key in it.unlocks }
 
     @JvmSynthetic
-    internal val loadConstructor: MethodHandle = itemClass.findConstructorMatching(ItemStack::class.java)
-        ?: throw NoSuchMethodException("Item '$key' (${itemClass.simpleName}) is missing a load constructor (ItemStack)")
+    internal val loadConstructor: MethodHandle = entryClass.findConstructorMatching(ItemStack::class.java)
+        ?: throw NoSuchMethodException("Item '$key' (${entryClass.simpleName}) is missing a load constructor (ItemStack)")
 
     fun prePlace(context: BlockCreateContext): Boolean {
         if (isType(VanillaBlockItem::class.java)) return true
@@ -101,10 +97,6 @@ class RebarItemSchema @JvmOverloads internal constructor(
     }
 
     override fun getKey(): NamespacedKey = key
-
-    override fun equals(other: Any?): Boolean = key == (other as? RebarItemSchema)?.key
-
-    override fun hashCode(): Int = key.hashCode()
 
     companion object {
         val rebarItemKeyKey = rebarKey("rebar_item_key", RebarSerializers.NAMESPACED_KEY)

@@ -24,13 +24,13 @@ import java.util.stream.Stream
  *
  * @param T the type of the registered values
  */
-class RebarRegistry<T : Keyed> : Iterable<T> {
+open class RebarRegistry<T : Keyed> : Iterable<T> {
 
-    private val values: MutableMap<NamespacedKey, T> = LinkedHashMap()
+    protected val values: MutableMap<NamespacedKey, T> = LinkedHashMap()
 
-    private val keyMapping = mutableMapOf<NamespacedKey, NamespacedKey>()
+    protected val keyMapping = mutableMapOf<NamespacedKey, NamespacedKey>()
 
-    fun register(vararg values: T) {
+    open fun register(vararg values: T) {
         for (value in values) {
             val key = value.key
             check(key !in this.values) { "Value with key $key is already registered in registry $this" }
@@ -44,7 +44,7 @@ class RebarRegistry<T : Keyed> : Iterable<T> {
 
     fun register(tag: Tag<T>) = register(*tag.values.toTypedArray())
 
-    fun unregister(vararg values: T) = unregister(*values.map { it.key }.toTypedArray())
+    open fun unregister(vararg values: T) = unregister(*values.map { it.key }.toTypedArray())
 
     fun unregister(tag: Tag<T>) = unregister(*tag.values.toTypedArray())
 
@@ -124,9 +124,9 @@ class RebarRegistry<T : Keyed> : Iterable<T> {
     fun size(): Int = values.size
 
     companion object {
-        @JvmField val ITEMS = RebarRegistry<RebarItemSchema>()
-        @JvmField val BLOCKS = RebarRegistry<RebarBlockSchema>()
-        @JvmField val ENTITIES = RebarRegistry<RebarEntitySchema>()
+        @JvmField val ITEMS = RebarSchemaRegistry<RebarItemSchema>()
+        @JvmField val BLOCKS = RebarSchemaRegistry<RebarBlockSchema>()
+        @JvmField val ENTITIES = RebarSchemaRegistry<RebarEntitySchema>()
         @JvmField val FLUIDS = RebarRegistry<RebarFluid>()
         @JvmField val ADDONS = RebarRegistry<RebarAddon>()
         @JvmField val GAMETESTS = RebarRegistry<GameTestConfig>()
