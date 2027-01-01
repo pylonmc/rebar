@@ -73,6 +73,8 @@ interface RebarMultiblock {
      * This includes when a part of the multiblock is unloaded and the multiblock becomes unformed because of it,
      * or when part of the multiblock is broken/changed, and it becomes unformed because of it.
      *
+     * Can also be called when the main RebarMultiblock is broken.
+     *
      * This is **not** called when the multiblock itself is unloaded, use [io.github.pylonmc.rebar.block.interfaces.UnloadRebarBlockHandler] for that.
      *
      * [partUnloaded] is true if the multiblock became unformed because part of it was unloaded, false otherwise.

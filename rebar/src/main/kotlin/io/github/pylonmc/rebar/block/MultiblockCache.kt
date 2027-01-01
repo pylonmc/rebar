@@ -167,6 +167,7 @@ internal object MultiblockCache : Listener {
         formedMultiblocks.remove(multiblockPosition)
         fullyLoadedMultiblocks.remove(multiblockPosition)
         dirtyMultiblocks.remove(multiblockPosition)
+        multiblock.onMultiblockUnformed(false)
     }
 
     private fun onBlockModified(block: Block)
