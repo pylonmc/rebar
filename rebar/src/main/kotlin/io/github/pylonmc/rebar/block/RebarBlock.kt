@@ -25,6 +25,7 @@ import io.github.pylonmc.rebar.util.isChunkLoaded
 import io.github.pylonmc.rebar.util.position.BlockPosition
 import io.github.pylonmc.rebar.util.position.position
 import io.github.pylonmc.rebar.util.rebarKey
+import io.github.pylonmc.rebar.util.setNullable
 import io.github.pylonmc.rebar.waila.WailaDisplay
 import io.github.pylonmc.rebar.waila.WailaSupplier
 import io.papermc.paper.datacomponent.DataComponentTypes
@@ -42,6 +43,7 @@ import org.bukkit.persistence.PersistentDataAdapterContext
 import org.bukkit.persistence.PersistentDataContainer
 import java.util.function.Consumer
 import org.jetbrains.annotations.MustBeInvokedByOverriders
+import java.util.UUID
 
 /**
  * Represents a Rebar block in the world.
@@ -57,7 +59,7 @@ import org.jetbrains.annotations.MustBeInvokedByOverriders
  *
  * @see BlockStorage
  */
-open class RebarBlock private constructor(val block: Block) : WailaSupplier, Keyed {
+open class RebarBlock private constructor(val block: Block, val owner: UUID?) : WailaSupplier, Keyed {
 
     /**
      * All the data needed to create or load the block.
@@ -107,7 +109,7 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
     /**
      * This constructor is called when a *new* block is created in the world.
      */
-    constructor(block: Block, @Suppress("unused") context: BlockCreateContext) : this(block)
+    constructor(block: Block, @Suppress("unused") context: BlockCreateContext) : this(block, context.player?.uniqueId)
 
     /**
      * This constructor is called when the block is loaded. For example, if the server
@@ -121,7 +123,7 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
      *
      * @see PersistentDataContainer
      */
-    constructor(block: Block, @Suppress("unused") pdc: PersistentDataContainer) : this(block)
+    constructor(block: Block, @Suppress("unused") pdc: PersistentDataContainer) : this(block, pdc.get(rebarBlockOwnerKey))
 
     /**
      * Called after the load constructor.
@@ -344,6 +346,8 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
         = getSettings().getOrThrow(key, adapter)
 
     companion object {
+        @JvmStatic
+        val rebarBlockOwnerKey = rebarKey("rebar_block_owner", RebarSerializers.UUID)
 
         @JvmStatic
         val rebarBlockTextureEntityKey = rebarKey("rebar_block_texture_entity")
@@ -395,6 +399,7 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
                 val pdc = context.newPersistentDataContainer()
                 pdc.set(rebarBlockKeyKey, block.schema.key)
                 pdc.set(rebarBlockPositionKey, block.block.position.asLong)
+                pdc.setNullable(rebarBlockOwnerKey, block.owner)
 
                 block.write(pdc)
                 RebarBlockSerializeEvent(block.block, block, pdc, false).callEvent()
@@ -415,6 +420,7 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
             // Stored outside of the try block so they are displayed in error messages once acquired
             var key: NamespacedKey? = null
             var position: BlockPosition? = null
+            var owner: UUID? = null
 
             try {
                 key = pdc.get(rebarBlockKeyKey) ?: error("Block PDC does not contain ID")
