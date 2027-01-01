@@ -38,7 +38,8 @@ class RebarBlockSchema(
     val loreTranslationKey: TranslatableComponent
 
     init {
-        val prefix = "${key.namespace}.item.${key.key}"
+        val type = if (defaultItem != null) "item" else "block"
+        val prefix = "${key.namespace}.$type.${key.key}"
         nameTranslationKey = Component.translatable("$prefix.name")
         loreTranslationKey = Component.translatable("$prefix.lore")
     }

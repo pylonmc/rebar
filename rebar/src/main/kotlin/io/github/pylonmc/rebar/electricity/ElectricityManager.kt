@@ -45,8 +45,8 @@ object ElectricityManager {
     }
 
     @JvmStatic
-    fun removeNode(node: ElectricNode) {
-        RebarElectricNodeRemoveEvent(node).callEvent()
+    fun removeNode(node: ElectricNode, isUnload: Boolean) {
+        RebarElectricNodeRemoveEvent(node, isUnload).callEvent()
         nodes.remove(node.id)
         val network = node.network
         network.removeNode(node)
@@ -63,7 +63,7 @@ object ElectricityManager {
     @Deprecated("For testing purposes only")
     fun clear() {
         for (node in nodes.values.toList()) {
-            removeNode(node)
+            removeNode(node, false)
         }
     }
 

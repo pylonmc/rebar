@@ -8,7 +8,7 @@ import org.bukkit.event.HandlerList
 /**
  * Called right before an [ElectricNode] is about to be removed to the [ElectricityManager]
  */
-class RebarElectricNodeRemoveEvent(val node: ElectricNode) : Event() {
+class RebarElectricNodeRemoveEvent(val node: ElectricNode, val isUnload: Boolean) : Event() {
 
     override fun getHandlers(): HandlerList
         = handlerList

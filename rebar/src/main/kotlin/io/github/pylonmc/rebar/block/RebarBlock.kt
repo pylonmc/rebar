@@ -1,8 +1,6 @@
 package io.github.pylonmc.rebar.block
 
 import io.github.pylonmc.rebar.Rebar
-import io.github.pylonmc.rebar.block.RebarBlock.Companion.rebarBlockTextureEntityKey
-import io.github.pylonmc.rebar.block.RebarBlock.Companion.register
 import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.block.interfaces.DirectionalRebarBlock
@@ -131,7 +129,7 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
      * This is necessary because "external" stuff like [GuiRebarBlock], [io.github.pylonmc.rebar.block.interfaces.FluidBufferRebarBlock]
      * and [EntityHolderRebarBlock] load their data *after* the load constructor is called.
      * If you need to use data from these interfaces (such as the amount of fluid stored in
-     * a [io.github.pylonmc.rebar.block.interfaces.FluidBufferRebarBlock], you must use this
+     * a [io.github.pylonmc.rebar.block.interfaces.FluidBufferRebarBlock]), you must use this
      * instead of using the data in the load constructor.
      */
     protected open fun postLoad() {}
@@ -289,7 +287,7 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
      *
      * @return the item the block should give when middle clicked, or null if none
      */
-    open fun getPickItem(player: Player) = defaultItem?.createNewItemStack()
+    open fun getPickItem(player: Player, includeData: Boolean) = defaultItem?.createNewItemStack()
 
     /**
      * Called when debug info is requested for the block by someone
@@ -351,10 +349,10 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
         val rebarBlockTextureEntityKey = rebarKey("rebar_block_texture_entity")
 
         @JvmStatic
-        val rebarBlockKeyKey = rebarKey("rebar_block_key")
+        val rebarBlockKeyKey = rebarKey("rebar_block_key", RebarSerializers.NAMESPACED_KEY)
 
         @JvmStatic
-        val rebarBlockPositionKey = rebarKey("position")
+        val rebarBlockPositionKey = rebarKey("position", RebarSerializers.LONG)
 
         @get:JvmStatic
         val Block.rebarBlock: RebarBlock?
@@ -374,14 +372,14 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
          * of this type in the world.
          */
         @JvmStatic
-        fun register(key: NamespacedKey, material: Material, blockClass: Class<out RebarBlock>) {
+        fun register(blockClass: Class<out RebarBlock>, material: Material, key: NamespacedKey) {
             val schema = RebarBlockSchema(key, material, blockClass)
             RebarRegistry.BLOCKS.register(schema)
         }
 
         @JvmSynthetic
-        inline fun <reified T : RebarBlock> register(key: NamespacedKey, material: Material) =
-            register(key, material, T::class.java)
+        inline fun <reified T : RebarBlock> register(material: Material, key: NamespacedKey) =
+            register(T::class.java, material, key)
 
         @JvmSynthetic
         internal fun serialize(
@@ -395,8 +393,8 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
                 }
 
                 val pdc = context.newPersistentDataContainer()
-                pdc.set(rebarBlockKeyKey, RebarSerializers.NAMESPACED_KEY, block.schema.key)
-                pdc.set(rebarBlockPositionKey, RebarSerializers.LONG, block.block.position.asLong)
+                pdc.set(rebarBlockKeyKey, block.schema.key)
+                pdc.set(rebarBlockPositionKey, block.block.position.asLong)
 
                 block.write(pdc)
                 RebarBlockSerializeEvent(block.block, block, pdc, false).callEvent()
@@ -419,10 +417,9 @@ open class RebarBlock private constructor(val block: Block) : WailaSupplier, Key
             var position: BlockPosition? = null
 
             try {
-                key = pdc.get(rebarBlockKeyKey, RebarSerializers.NAMESPACED_KEY)
-                    ?: error("Block PDC does not contain ID")
+                key = pdc.get(rebarBlockKeyKey) ?: error("Block PDC does not contain ID")
 
-                position = pdc.get(rebarBlockPositionKey, RebarSerializers.LONG)?.let {
+                position = pdc.get(rebarBlockPositionKey)?.let {
                     BlockPosition(world, it)
                 } ?: error("Block PDC does not contain position")
 

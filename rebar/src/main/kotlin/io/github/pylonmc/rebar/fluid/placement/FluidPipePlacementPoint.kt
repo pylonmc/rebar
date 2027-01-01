@@ -30,7 +30,7 @@ internal sealed interface FluidPipePlacementPoint {
     val allowedFace: BlockFace?
 
     /**
-     * Has something changed (eg a block being removed) that means we can't use this point any more?
+     * Has something changed (eg a block being removed) that means we can't use this point anymore?
      *
      * @param isOrigin Whether this is the target point. If false, this is the origin point. This is
      * needed because some endpoints may exhibit behaviour depending on whether they are the target
@@ -77,7 +77,7 @@ internal sealed interface FluidPipePlacementPoint {
 
         // If stillActuallyExists returns false, pipe placement is cancelled, but we do not want this to happen for the target
         // (because if you dragged the pipe into a solid block, the placement would be cancelled rather than an error message
-        // bein displayed)
+        // being displayed)
         override fun stillActuallyExists(isOrigin: Boolean) = !isOrigin || position.block.isEmpty || position.block.isReplaceable
 
         override fun create()

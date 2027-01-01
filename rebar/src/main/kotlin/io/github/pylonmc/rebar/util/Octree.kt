@@ -1,5 +1,6 @@
 package io.github.pylonmc.rebar.util
 
+import org.bukkit.World
 import org.bukkit.util.BoundingBox
 import org.bukkit.util.Vector
 import java.util.concurrent.CopyOnWriteArraySet
@@ -11,7 +12,8 @@ open class Octree<N>(
     private var bounds: BoundingBox,
     private val depth: Int,
     private val entryStrategy: (N) -> BoundingBox,
-    private val storeOutOfBoundsEntries: Boolean = false
+    private val storeOutOfBoundsEntries: Boolean = false,
+    private val autoResize: Boolean = false
 ) : Iterable<N> {
     private var entries: MutableSet<N> = CopyOnWriteArraySet()
     private var outOfBoundsEntries: MutableSet<N> = CopyOnWriteArraySet()
@@ -28,6 +30,12 @@ open class Octree<N>(
     open fun insert(entry: N) : Boolean {
         val entryBounds = entryStrategy(entry)
         if (!bounds.overlaps(entryBounds)) {
+            if (autoResize) {
+                val newBounds = bounds.clone().union(entryBounds)
+                resize(newBounds)
+                return insert(entry)
+            }
+
             if (storeOutOfBoundsEntries) outOfBoundsEntries.add(entry)
             return false
         }
@@ -76,7 +84,7 @@ open class Octree<N>(
     open fun resize(newBounds: BoundingBox) {
         if (bounds == newBounds) return
 
-        val allEntries = entries.toList().plus(outOfBoundsEntries)
+        val allEntries = iterator().asSequence().toList()
         clear()
 
         bounds = newBounds
@@ -160,8 +168,18 @@ open class Octree<N>(
 
     companion object {
         // LISTEN IF THESE ARE INSANE FIX THEM, THIS ISN'T MY STRONG SUIT - JustAHuman
-        private const val DEFAULT_MAX_DEPTH = 2048
-        private const val DEFAULT_MAX_ENTRIES = 128
+        const val DEFAULT_MAX_DEPTH = 2048
+        const val DEFAULT_MAX_ENTRIES = 128
+
+        @JvmStatic
+        @JvmOverloads
+        fun World.getOctreeBounds(size: Double = worldBorder.size): BoundingBox {
+            val border = worldBorder
+            return BoundingBox.of(
+                Vector(border.center.x - size / 2, minHeight.toDouble(), border.center.z - size / 2),
+                Vector(border.center.x + size / 2, maxHeight.toDouble(), border.center.z + size / 2)
+            )
+        }
     }
 
     private class OctreeIterator<N>(root: Octree<N>) : Iterator<N> {

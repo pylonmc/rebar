@@ -8,7 +8,6 @@ import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.util.rebarKey
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.format.Style
 
 /**
  * Shows all the researches for the given [addon].

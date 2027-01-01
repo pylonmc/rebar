@@ -2,11 +2,15 @@ package io.github.pylonmc.rebar.advancements
 
 import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.advancements.reward.AdvancementRewardInstance
-import io.github.pylonmc.rebar.advancements.trigger.AdvancementTrigger
+import io.github.pylonmc.rebar.advancements.reward.RebarAdvancementReward
 import io.github.pylonmc.rebar.advancements.trigger.AdvancementTriggerInstance
 import io.github.pylonmc.rebar.datatypes.RebarSerializers
+import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.pylonmc.rebar.registry.RegistryHandler
+import io.github.pylonmc.rebar.util.rebarKey
+import io.papermc.paper.advancement.AdvancementDisplay
+import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.Keyed
 import org.bukkit.NamespacedKey
@@ -17,7 +21,6 @@ import java.util.logging.Level
 
 /**
  * All non player specific data about an advancement is stored within this class.
- * @warning All editing of the advancement data should be done through the methods in this class to ensure parity between the vanilla advancement persistence data and our PDC advancement persistence data.
  */
 class RebarAdvancement(
     /**
@@ -31,12 +34,12 @@ class RebarAdvancement(
     /**
      * The information on how to display this advancement, eg icon, title, description .etc
      */
-    val displayInfo: RebarAdvancementDisplayInfo?,
+    val displayInfo: DisplayInfo?,
     /**
-     * The list of rewards that the player will receive upon completing this advancement, created by a [io.github.pylonmc.rebar.advancements.reward.RebarAdvancementReward]
+     * The list of rewards that the player will receive upon completing this advancement, created by a [RebarAdvancementReward]
      */
     val rewards: List<AdvancementRewardInstance>,
-    /** The list of criteria and the [io.github.pylonmc.rebar.advancements.trigger.AdvancementTriggerInstance] that complete them (only one trigger needs to fire for the criteria to complete)
+    /** The list of criteria and the [AdvancementTriggerInstance] that complete them (only one trigger needs to fire for the criteria to complete)
      */
     val criteria: List<RebarCriteria>,
     /**
@@ -67,6 +70,13 @@ class RebarAdvancement(
         }
     }
 
+    /**
+     * Where a player's [AdvancementPlayerData] for this advancement is stored in their PDC. Prefixed so that it can't
+     * collide with other data stored under this advancement's namespace.
+     */
+    @get:JvmSynthetic
+    internal val dataKey = rebarKey("advancements/${key.namespace}/${key.key}", RebarSerializers.ADVANCEMENT_PLAYER_DATA)
+
     override fun getKey(): NamespacedKey {
         return key
     }
@@ -76,19 +86,21 @@ class RebarAdvancement(
     }
 
     override fun onRegister(registry: RebarRegistry<*>) {
-        forEachTriggerInstance { trigger, instance -> trigger.addInstance(instance) }
-    }
-
-    override fun onUnregister(registry: RebarRegistry<*>) {
-        forEachTriggerInstance { trigger, instance -> trigger.removeInstance(instance) }
-    }
-
-    private inline fun forEachTriggerInstance(action: (AdvancementTrigger<*>, AdvancementTriggerInstance) -> Unit) {
         for (criterion in criteria) {
             for (instance in criterion.triggers) {
                 val trigger = RebarRegistry.ADVANCEMENT_TRIGGERS[instance.triggerKey]
                     ?: error("Advancement $key uses trigger ${instance.triggerKey}, which is not registered")
-                action(trigger, instance)
+                trigger.addInstance(instance)
+            }
+        }
+        AdvancementsManager.onAdvancementRegistered(this)
+    }
+
+    override fun onUnregister(registry: RebarRegistry<*>) {
+        for (criterion in criteria) {
+            for (instance in criterion.triggers) {
+                // The trigger may already be gone, e.g. if the addon which added it has been disabled
+                RebarRegistry.ADVANCEMENT_TRIGGERS[instance.triggerKey]?.removeInstance(instance)
             }
         }
     }
@@ -119,41 +131,39 @@ class RebarAdvancement(
     }
 
     /**
-     * Revokes the criterion [criteriaKey] from [player]. If this means the advancement is no longer completed, its
-     * rewards are granted again the next time [player] completes it.
+     * Revokes the criterion [criteriaKey] from [player]. Rebar's saved progress is updated when the revoke goes
+     * through (another plugin may cancel it). If [player] had the criterion and the advancement
+     * is left incomplete, its rewards are granted again the next time they complete it.
      *
-     * @return true if [player] had the criterion
+     * @return true if the criterion was revoked
      * @throws IllegalArgumentException if this advancement has no criterion [criteriaKey]
      */
     fun revokeCriteria(player: Player, criteriaKey: String): Boolean {
         requireCriteria(criteriaKey)
         val progress = player.getAdvancementProgress(vanilla())
-        val revokedFromVanilla = progress.revokeCriteria(criteriaKey)
-        val saved = player.persistentDataContainer.get(key, RebarSerializers.ADVANCEMENT_PLAYER_PERSISTENT_DATA)
-            ?: return revokedFromVanilla
-        val revokedFromSaved = criteriaKey in saved.completedCriteria
-        player.persistentDataContainer.set(
-            key,
-            RebarSerializers.ADVANCEMENT_PLAYER_PERSISTENT_DATA,
-            saved.copy(
-                completedCriteria = saved.completedCriteria - criteriaKey,
-                completed = saved.completed && progress.isDone
-            )
-        )
-        return revokedFromVanilla || revokedFromSaved
+        // AdvancementsListener updates the saved progress from the revoke events
+        if (criteriaKey in progress.awardedCriteria) return progress.revokeCriteria(criteriaKey)
+
+        // Vanilla doesn't have the criterion, so no events will fire, but it could be restored from the saved progress
+        val saved = player.persistentDataContainer.get(dataKey)
+        if (saved == null || !saved.completedCriteria.remove(criteriaKey)) return false
+        val stillComplete = requirements.all { group -> group.any { it in saved.completedCriteria } }
+        player.persistentDataContainer.set(dataKey, saved.copy(completed = saved.completed && stillComplete))
+        return true
     }
 
     /**
-     * Revokes every criterion of this advancement from [player]. Its rewards are granted again the next time
-     * [player] completes it.
+     * Revokes every criterion of this advancement from [player], as [revokeCriteria] does. Another plugin may cancel
+     * some or all of the revokes.
      */
     fun revoke(player: Player) {
-        val progress = player.getAdvancementProgress(vanilla())
-        for (criterion in progress.awardedCriteria.toList()) {
-            progress.revokeCriteria(criterion)
+        for (criterion in criteria) {
+            revokeCriteria(player, criterion.key)
         }
-        // No criteria and not completed, which is the same as having no saved progress
-        player.persistentDataContainer.remove(key)
+        // Criteria revokes can be canceled, so only remove the data if it's actually empty after trying to remove all of them
+        if (player.getAdvancementProgress(vanilla()).awardedCriteria.isEmpty()) {
+            player.persistentDataContainer.remove(dataKey.key())
+        }
     }
 
     /**
@@ -187,6 +197,50 @@ class RebarAdvancement(
             "Advancement $key has no criterion '$criteriaKey' (criteria: ${criteria.map { it.key }})"
         }
     }
+
+    data class Icon(
+        val itemType: ItemTypeWrapper,
+        val count: Int
+    )
+
+    /**
+     * Information about how to display a [RebarAdvancement]
+     */
+    data class DisplayInfo(
+        /**
+         * The item icon to show as the badge for this advancement
+         */
+        val icon: Icon,
+        /**
+         * The title of the advancement
+         */
+        val title: Component,
+        /**
+         * The description that appears when you hover over its title in the completion message or in the advancements page
+         */
+        val description: Component,
+        /**
+         * The frame around the icon, which represents what kind of advancement it is.
+         */
+        val iconFrame: AdvancementDisplay.Frame,
+        /**
+         * The texture tiled behind this advancement's tab, as a texture ID without the `textures/` prefix or `.png` suffix,
+         * e.g. `minecraft:gui/advancements/backgrounds/adventure`. Only used on root advancements.
+         */
+        val background: NamespacedKey?,
+        /**
+         * Whether to show the toast in the corner of the player's screen when they unlock the advancement.
+         */
+        val showToast: Boolean,
+        /**
+         * Whether to announce the advancement's completion to everyone in the server chat.
+         */
+        val announceToChat: Boolean,
+        /**
+         * Whether the advancement is a hidden advancement, meaning that it doesn't show
+         */
+        val hidden: Boolean
+    )
 
     companion object {
         @JvmStatic

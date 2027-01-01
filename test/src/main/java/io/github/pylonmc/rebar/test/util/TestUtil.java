@@ -21,6 +21,22 @@ public final class TestUtil {
 
     private TestUtil() {}
 
+    public static void setTickRate(int tickRate) {
+        Bukkit.getServerTickManager().setTickRate(tickRate);
+    }
+
+    public static void resetTickRate() {
+        Bukkit.getServerTickManager().setTickRate(20);
+    }
+
+    public static void tickSprint(int durationTicks) {
+        Bukkit.getServerTickManager().requestGameToSprint(durationTicks);
+    }
+
+    public static void stopTickSprint() {
+        Bukkit.getServerTickManager().stopSprinting();
+    }
+
     @CheckReturnValue
     public static <T> @NotNull CompletableFuture<T> runSync(@NotNull Callable<T> callable, int delayTicks) {
         CompletableFuture<T> future = new CompletableFuture<>();
@@ -125,6 +141,12 @@ public final class TestUtil {
     @CheckReturnValue
     public static @NotNull CompletableFuture<Void> sleepTicks(int ticks) {
         return runAsync(() -> null, ticks);
+    }
+
+    @CheckReturnValue
+    public static @NotNull CompletableFuture<Void> sleepAndSprintTicks(int ticks) {
+        tickSprint(ticks);
+        return sleepTicks(ticks).thenAcceptAsync(_ -> stopTickSprint());
     }
 
     @CheckReturnValue

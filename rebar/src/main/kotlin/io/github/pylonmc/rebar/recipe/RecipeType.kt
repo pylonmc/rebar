@@ -55,7 +55,7 @@ open class RecipeType<T : RebarRecipe>(private val key: NamespacedKey) : Keyed, 
         private val registerRecipeJob = Rebar.scope.launch {
             while (true) {
                 processRecipeQueue()
-                delayTicks(1)
+                delayTicks(20)
             }
         }
 
@@ -115,27 +115,6 @@ open class RecipeType<T : RebarRecipe>(private val key: NamespacedKey) : Keyed, 
         @JvmField
         val VANILLA_SMOKING = SmokingRecipeType
 
-        /**
-         * The dummy holder of all [DummyCraftingRebarRecipe]
-         * @see DummyRecipeType
-         */
-        @JvmField
-        val DUMMY_CRAFTING = DummyCraftingRecipeType
-
-        /**
-         * The dummy holder of all [DummyCookingRebarRecipe]
-         * @see DummyRecipeType
-         */
-        @JvmField
-        val DUMMY_COOKING = DummyCookingRecipeType
-
-        /**
-         * The dummy holder of all [DummySmithingRebarRecipe]
-         * @see DummyRecipeType
-         */
-        @JvmField
-        val DUMMY_SMITHING = DummySmithingRecipeType
-
         init {
             VANILLA_BLASTING.register()
             VANILLA_CAMPFIRE.register()
@@ -145,25 +124,21 @@ open class RecipeType<T : RebarRecipe>(private val key: NamespacedKey) : Keyed, 
             VANILLA_SMITHING_TRANSFORM.register()
             VANILLA_SMITHING_TRIM.register()
             VANILLA_SMOKING.register()
-            DUMMY_CRAFTING.register()
         }
+
+        @JvmField
+        val VANILLA_CRAFTING_TYPES = setOf(VANILLA_SHAPED, VANILLA_SHAPELESS)
 
         @JvmStatic
         fun vanillaCraftingRecipes() = VANILLA_SHAPED
             .union(VANILLA_SHAPELESS)
 
+        @JvmField
+        val VANILLA_SMITHING_TYPES = setOf(VANILLA_SMITHING_TRANSFORM, VANILLA_SMITHING_TRIM)
+
         @JvmStatic
         fun vanillaSmithingRecipes() = VANILLA_SMITHING_TRANSFORM.recipes
             .union(VANILLA_SMITHING_TRIM.recipes)
-
-        @JvmStatic
-        fun isDummyRecipe(recipe: Recipe?) =
-            recipe is Keyed && isDummyRecipe(recipe.key)
-
-        @JvmStatic
-        fun isDummyRecipe(key: NamespacedKey) = DUMMY_CRAFTING.hasRecipe(key)
-                || DUMMY_COOKING.hasRecipe(key)
-                || DUMMY_SMITHING.hasRecipe(key)
 
         @JvmSynthetic
         internal fun addVanillaRecipes() {
@@ -186,7 +161,7 @@ open class RecipeType<T : RebarRecipe>(private val key: NamespacedKey) : Keyed, 
         /**
          * Used to queue a recipe to be registered, the next time the queue is processed
          * all recipes queued will be registered at once for performance. By default, the queue
-         * is processed once per tick, but it can be manually triggered.
+         * is processed once per second, but it can be manually triggered.
          */
         @JvmStatic
         fun queueRegisterRecipe(recipe: Recipe) {
@@ -196,7 +171,7 @@ open class RecipeType<T : RebarRecipe>(private val key: NamespacedKey) : Keyed, 
         /**
          * Used to queue a recipe to be unregistered, the next time the queue is processed
          * all recipes queued will be unregistered at once for performance. By default, the queue
-         * is processed once per tick, but it can be manually triggered.
+         * is processed once per second, but it can be manually triggered.
          */
         @JvmStatic
         fun queueUnregisterRecipe(recipeKey: NamespacedKey) {
