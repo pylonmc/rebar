@@ -31,7 +31,9 @@ object UnlockOnArmorEquipTrigger :
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onArmorChange(event: PlayerArmorChangeEvent) {
-        instances.filter { it.armorItem.matches(event.newItem) }
+        instances
+            .filter { it.slot == event.slot }
+            .filter { it.armorItem.matches(event.newItem) }
             .forEach {
                 it.trigger(event.player)
             }

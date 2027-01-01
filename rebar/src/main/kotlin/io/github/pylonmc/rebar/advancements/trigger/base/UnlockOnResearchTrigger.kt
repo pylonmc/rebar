@@ -42,7 +42,7 @@ object UnlockOnResearchTrigger : AdvancementTrigger<UnlockOnResearchTrigger.Inst
     @EventHandler
     private fun handleResearchUnlock(event: RebarResearchUnlockEvent){
         if(instancesByResearch == null){
-            buildIndex()
+            instancesByResearch = buildIndex()
         }
         instancesByResearch!![event.research.key]?.forEach { it.trigger(event.player) }
     }
@@ -50,7 +50,7 @@ object UnlockOnResearchTrigger : AdvancementTrigger<UnlockOnResearchTrigger.Inst
     @EventHandler
     private fun handleResearchRevoke(event: RebarResearchRevokeEvent){
         if(instancesByResearch == null){
-            buildIndex()
+            instancesByResearch = buildIndex()
         }
         instancesByResearch!![event.research.key]?.forEach { it.revoke(event.player) }
     }
