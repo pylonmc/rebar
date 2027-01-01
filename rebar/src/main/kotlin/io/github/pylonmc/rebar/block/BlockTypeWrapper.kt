@@ -74,7 +74,7 @@ sealed interface BlockTypeWrapper : Keyed {
         override fun createItemStack(count: Int): ItemStack? {
             return if (blockData.material.isItem) {
                 ItemStack.of(blockData.material, count)
-            } else if (blockData.placementMaterial.isItem) {
+            } else if (blockData.placementMaterial.isItem && !blockData.placementMaterial.isAir) {
                 ItemStack.of(blockData.placementMaterial, count)
             } else {
                 null
