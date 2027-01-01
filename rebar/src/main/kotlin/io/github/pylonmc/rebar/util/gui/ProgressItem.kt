@@ -22,7 +22,7 @@ import kotlin.math.min
  * An item that counts down (or up if [countDown] is true) from a maximum durability, symbolising progress.
  *
  * For example, this might be used in a custom furnace to show how much burn time is left on
- * the current fuel. In this case, you'd want override [setTotalTimeTicks] and set it to the the total
+ * the current fuel. In this case, you'd want override [setTotalTimeTicks] and set it to the total
  * burn time of the fuel (eg: 80 seconds for coal), and then gradually increase [progress] as the
  * remaining burn time decreased.
  *
@@ -120,7 +120,6 @@ open class ProgressItem @JvmOverloads constructor(
         totalTime = ticks?.let { Tick.of(it.toLong()) }
     }
 
-    @Suppress("UnstableApiUsage")
     override fun getItemProvider(viewer: Player): ItemProvider {
         var progressValue = progress
         if (!countDown) {
@@ -140,7 +139,7 @@ open class ProgressItem @JvmOverloads constructor(
         val tooltipDisplay = builder.get(DataComponentTypes.TOOLTIP_DISPLAY)
         val newTooltipDisplay = TooltipDisplay.tooltipDisplay()
         if (tooltipDisplay != null) {
-            // clone existing tooltip because modifying it does not work for some godforesaken reason
+            // clone existing tooltip because modifying it does not work for some godforsaken reason
             newTooltipDisplay.hideTooltip(tooltipDisplay.hideTooltip())
             for (tooltip in tooltipDisplay.hiddenComponents()) {
                 newTooltipDisplay.addHiddenComponents(tooltip)

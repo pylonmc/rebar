@@ -1,7 +1,6 @@
 package io.github.pylonmc.rebar.test.test.block;
 
 import io.github.pylonmc.rebar.block.BlockStorage;
-import io.github.pylonmc.rebar.config.RebarConfig;
 import io.github.pylonmc.rebar.gametest.GameTestConfig;
 import io.github.pylonmc.rebar.test.RebarTest;
 import io.github.pylonmc.rebar.test.base.GameTest;
@@ -16,7 +15,7 @@ public class TickingBlockTest extends GameTest {
                 .setUp((test) -> {
                     BlockStorage.placeBlock(test.location(), TickingBlock.KEY);
 
-                    test.succeedWhen(() -> BlockStorage.getAs(TickingBlock.class, test.location()).ticks >= 5);
+                    test.succeedWhen(() -> BlockStorage.getAs(test.location(), TickingBlock.class).ticks >= 5);
                 })
                 .cleanup(test -> BlockStorage.breakBlock(test.location()))
                 .build());

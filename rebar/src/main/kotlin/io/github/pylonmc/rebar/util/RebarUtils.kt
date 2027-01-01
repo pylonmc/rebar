@@ -15,6 +15,7 @@ import io.github.pylonmc.rebar.i18n.customMiniMessage
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.RebarItemSchema
+import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.item.interfaces.ProjectileRebarItemHandler
 import io.github.pylonmc.rebar.nms.NmsAccessor
 import io.github.pylonmc.rebar.registry.RebarRegistry
@@ -62,6 +63,7 @@ import java.lang.invoke.MethodHandle
 import java.lang.invoke.MethodHandles
 import java.util.function.Consumer
 import kotlin.coroutines.CoroutineContext
+import kotlin.let
 import kotlin.math.*
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
@@ -142,7 +144,7 @@ fun vectorToBlockFace(vector: Vector) = vectorToBlockFace(vector.toVector3f())
  *
  * Assumes north to be the default direction (i.e. supplying north will result in no rotation)
  *
- * @param face Must be a immediate direction (north, east, south, west, up, down)
+ * @param face Must be an immediate direction (north, east, south, west, up, down)
  * @return The rotated vector
  */
 fun rotateVectorToFace(vector: Vector3i, face: BlockFace) = when (face) {
@@ -160,7 +162,7 @@ fun rotateVectorToFace(vector: Vector3i, face: BlockFace) = when (face) {
  *
  * Assumes north to be the default direction (i.e. supplying north will result in no rotation)
  *
- * @param face Must be a immediate direction (north, east, south, west, up, down)
+ * @param face Must be an immediate direction (north, east, south, west, up, down)
  * @return The rotated vector
  */
 fun rotateVectorToFace(vector: Vector3d, face: BlockFace) = when (face) {
@@ -172,6 +174,17 @@ fun rotateVectorToFace(vector: Vector3d, face: BlockFace) = when (face) {
     BlockFace.DOWN -> Vector3d(0.0, -1.0, 0.0)
     else -> throw IllegalArgumentException("$face is not a horizontal cardinal direction")
 }
+
+/**
+ * Rotates [vector] to face a direction
+ *
+ * Assumes north to be the default direction (i.e. supplying north will result in no rotation)
+ *
+ * @param face Must be a immediate direction (north, east, south, west, up, down)
+ * @return The rotated vector
+ */
+fun rotateVectorToFace(vector: Vector3f, face: BlockFace) =
+    Vector3f(rotateVectorToFace(Vector3d(vector), face))
 
 /**
  * Rotates [face] to be relative to [referenceFace].
@@ -357,6 +370,46 @@ fun Inventory.findType(targetType: ItemTypeWrapper): Int? {
         }
     }
     return null
+}
+
+/**
+ * Finds an item that's similar (using [ItemStack.isSimilar]) to the target item in this inventory.
+ *
+ * @param targetItem the item to check against
+ * @return The slot containing the item, or null if no item was found
+ * @see ItemStack.isSimilar
+ */
+fun Inventory.findSimilar(targetItem: ItemStack): Int? {
+    for (i in 0..<size) {
+        val item = getItem(i) ?: continue
+
+        if (item.isSimilar(targetItem)) {
+            return i
+        }
+    }
+    return null
+}
+
+/**
+ * Finds the first empty slot in the inventory starting from index `after + 1`
+ * @param after the index after which the search should start
+ * @param loopback whether the algorithm should loop back after the last item in the inventory (and continue back
+ * until reaching index `after`)
+ * @return the first empty slot found, or -1 if no slot was found or invalid arguments were input
+ * (e.g. `after` being negative or bigger than the inventory)
+ */
+fun Inventory.firstEmptyAfter(after: Int, loopback: Boolean = true): Int {
+    val contents = this.storageContents
+    val size = contents.size
+    if (size == 0) return -1
+    if (after !in 0..<size) return -1
+    if (loopback && after == size - 1) return -1
+    val maxOffset = if (loopback) size else (size - after - 1)
+    for (offset in 1..maxOffset) {
+        val currentIdx = (offset + after) % size
+        if (contents[currentIdx]?.isEmpty ?: true) return currentIdx
+    }
+    return -1
 }
 
 fun Inventory.swapItem(from: Int, to: Int) {
@@ -756,7 +809,7 @@ fun Projectile.sourceItem(): ItemStack? {
 
 @JvmName("colorToTextColor")
 fun Color.toTextColor(): TextColor {
-    return TextColor.color(this.red, this.green, this.blue);
+    return TextColor.color(this.red, this.green, this.blue)
 }
 
 /**
@@ -1051,3 +1104,57 @@ fun ItemStack.subtract(amount: Int = 1, replaceUseRemainder: Boolean = true) : I
 }
 
 fun Block.hasNeighborRedstoneSignal() = NmsAccessor.instance.hasNeighborRedstoneSignal(world, x, y, z)
+
+/**
+ * Some blocks can be directly represented by an item, but simply
+ * are not automatically considered as such by bukkit/minecraft.
+ * Unlike [BLOCK_ITEM_FALLBACK] there is no need to create a representative
+ * item, we can just use this item directly.
+ */
+@JvmField
+val INDIRECT_BLOCK_ITEMS = mapOf(
+    Material.CAVE_VINES_PLANT to Material.GLOW_BERRIES // Material.CAVE_VINES automatically connects to glow berries, but the plant variant, for some reason, does not
+)
+
+/**
+ * A map of materials to their corresponding fallback materials.
+ * @see getBlockItemFallback
+ */
+@JvmField
+val BLOCK_ITEM_FALLBACK = mapOf(
+    Material.FIRE to Material.FLINT_AND_STEEL,
+    Material.SOUL_FIRE to Material.FLINT_AND_STEEL,
+    Material.LAVA to Material.LAVA_BUCKET,
+    Material.WATER to Material.WATER_BUCKET
+)
+
+/**
+ * Returns an [ItemStack] that can be used to represent the [material] in an inventory, even if the [material] does not have a corresponding item.
+ *
+ * When the [material] does not have a corresponding item, the representation will also include custom model data, allowing resource packs
+ * to display the block correctly in an inventory.
+ *
+ * For example: Fire returns a Flint and Steel, Lava returns a Lava Bucket, etc.
+ */
+@JvmOverloads
+fun getBlockItemFallback(material: Material, amount: Int = 1): ItemStack {
+    val material = INDIRECT_BLOCK_ITEMS[material] ?: material
+    material.asItemType()?.createItemStack(amount)?.let { return it }
+    material.asBlockType()?.let {
+        if (it.hasItemType()) {
+            return it.itemType.createItemStack(amount)
+        } else if (material in BLOCK_ITEM_FALLBACK) {
+            return ItemStackBuilder.of(BLOCK_ITEM_FALLBACK[material]!!)
+                .name(Component.translatable(material.blockTranslationKey!!))
+                .addCustomModelDataString("block_item_fallback:" + material.key)
+                .amount(amount)
+                .stack
+        }
+    }
+    return ItemStackBuilder.of(Material.BARRIER)
+        .name((material.blockTranslationKey?.let { Component.translatable(it) } ?: Component.text(material.name)))
+        .lore(Component.translatable("rebar.item.missing_block_item_fallback.lore"))
+        .addCustomModelDataString("block_item_fallback:" + material.key)
+        .amount(amount)
+        .stack
+}
