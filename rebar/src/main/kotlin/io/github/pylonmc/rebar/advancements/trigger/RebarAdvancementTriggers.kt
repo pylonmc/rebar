@@ -111,6 +111,14 @@ object RebarAdvancementTriggers {
         ON_BLOCK_INTERACT.register()
     }
 
+    @JvmField
+    val ON_RESEARCH = UnlockOnResearchTrigger
+
+    init {
+        Bukkit.getPluginManager().registerEvents(ON_RESEARCH, Rebar)
+        ON_RESEARCH.register()
+    }
+
     fun init() {
 
     }
