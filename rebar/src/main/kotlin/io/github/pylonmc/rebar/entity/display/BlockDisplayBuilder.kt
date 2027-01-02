@@ -6,6 +6,7 @@ import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.block.data.BlockData
 import org.bukkit.entity.BlockDisplay
+import org.bukkit.entity.Display.Billboard
 import org.bukkit.entity.Display.Brightness
 import org.joml.Matrix4f
 
@@ -19,6 +20,7 @@ open class BlockDisplayBuilder() {
     protected var glowColor: Color? = null
     protected var brightness: Brightness? = null
     protected var viewRange: Float? = null
+    protected var billboard: Billboard? = null
     protected var interpolationDelay: Int? = null
     protected var interpolationDuration: Int? = null
     protected var teleportDuration: Int? = null
@@ -33,6 +35,7 @@ open class BlockDisplayBuilder() {
         this.glowColor = other.glowColor
         this.brightness = other.brightness
         this.viewRange = other.viewRange
+        this.billboard = other.billboard
         this.interpolationDelay = other.interpolationDelay
         this.interpolationDuration = other.interpolationDuration
         this.teleportDuration = other.teleportDuration
@@ -54,6 +57,7 @@ open class BlockDisplayBuilder() {
     fun brightness(brightness: Int): BlockDisplayBuilder = brightness(Brightness(0, brightness))
     fun glow(glowColor: Color?): BlockDisplayBuilder = apply { this.glowColor = glowColor }
     fun viewRange(viewRange: Float): BlockDisplayBuilder = apply { this.viewRange = viewRange }
+    fun billboard(billboard: Billboard?): BlockDisplayBuilder = apply { this.billboard = billboard }
     fun interpolationDelay(interpolationDelay: Int): BlockDisplayBuilder = apply { this.interpolationDelay = interpolationDelay }
     fun interpolationDuration(interpolationDuration: Int): BlockDisplayBuilder = apply { this.interpolationDuration = interpolationDuration }
     fun teleportDuration(teleportDuration: Int): BlockDisplayBuilder = apply { this.teleportDuration = teleportDuration }
@@ -87,6 +91,9 @@ open class BlockDisplayBuilder() {
         }
         if (viewRange != null) {
             display.viewRange = viewRange!!
+        }
+        if (billboard != null) {
+            display.billboard = billboard!!
         }
         if (interpolationDelay != null) {
             display.interpolationDelay = interpolationDelay!!

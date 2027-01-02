@@ -22,8 +22,8 @@ open class ItemDisplayBuilder() {
     protected var transformation: Matrix4f? = null
     protected var brightness: Brightness? = null
     protected var glowColor: Color? = null
-    protected var billboard: Billboard? = null
     protected var viewRange: Float? = null
+    protected var billboard: Billboard? = null
     protected var interpolationDelay: Int? = null
     protected var interpolationDuration: Int? = null
     protected var teleportDuration: Int? = null
@@ -37,8 +37,8 @@ open class ItemDisplayBuilder() {
         this.transformation = other.transformation
         this.brightness = other.brightness
         this.glowColor = other.glowColor
-        this.billboard = other.billboard
         this.viewRange = other.viewRange
+        this.billboard = other.billboard
         this.interpolationDelay = other.interpolationDelay
         this.interpolationDuration = other.interpolationDuration
         this.teleportDuration = other.teleportDuration
@@ -59,8 +59,8 @@ open class ItemDisplayBuilder() {
     fun brightness(brightness: Brightness) = apply { this.brightness = brightness }
     fun brightness(brightness: Int) = brightness(Brightness(0, brightness))
     fun glow(glowColor: Color?)  = apply { this.glowColor = glowColor }
-    fun billboard(billboard: Billboard?) = apply { this.billboard = billboard }
     fun viewRange(viewRange: Float) = apply { this.viewRange = viewRange }
+    fun billboard(billboard: Billboard?) = apply { this.billboard = billboard }
     fun interpolationDelay(interpolationDelay: Int) = apply { this.interpolationDelay = interpolationDelay }
     fun interpolationDuration(interpolationDuration: Int) = apply { this.interpolationDuration = interpolationDuration }
     fun teleportDuration(teleportDuration: Int) = apply { this.teleportDuration = teleportDuration }
@@ -114,7 +114,7 @@ open class ItemDisplayBuilder() {
             display.displayWidth = displayWidth!!
         }
         if (displayHeight != null) {
-            display.displayWidth = displayHeight!!
+            display.displayHeight = displayHeight!!
         }
         if (persistent != null) {
             display.isPersistent = persistent!!
