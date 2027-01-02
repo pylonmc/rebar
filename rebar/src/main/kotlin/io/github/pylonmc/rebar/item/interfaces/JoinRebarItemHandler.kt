@@ -21,7 +21,7 @@ interface JoinRebarItemHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         fun onJoin(event: PlayerJoinEvent, priority: EventPriority) {
             for (item in event.player.inventory) {
                 val rebarItem = RebarItem.fromStack(item, JoinRebarItemHandler::class.java)

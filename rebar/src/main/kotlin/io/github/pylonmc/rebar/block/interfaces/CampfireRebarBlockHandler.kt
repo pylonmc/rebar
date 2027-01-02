@@ -17,7 +17,7 @@ interface CampfireRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onCampfireStart(event: CampfireStartEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is CampfireRebarBlockHandler) {
@@ -29,7 +29,7 @@ interface CampfireRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onCampfireCook(event: BlockCookEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is CampfireRebarBlockHandler) {

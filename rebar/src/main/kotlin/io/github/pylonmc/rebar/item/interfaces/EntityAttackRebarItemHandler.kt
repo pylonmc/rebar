@@ -32,7 +32,7 @@ interface EntityAttackRebarItemHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onPreAttack(event: PrePlayerAttackEntityEvent, priority: EventPriority) {
             val player = event.player
             val rebarItem = RebarItem.fromStack(player.weapon, EntityAttackRebarItemHandler::class.java)
@@ -50,7 +50,7 @@ interface EntityAttackRebarItemHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onDamageEntity(event: EntityDamageByEntityEvent, priority: EventPriority) {
             val damager = event.damageSource.causingEntity
             if (damager == null || event.damageSource.isIndirect) return
@@ -70,7 +70,7 @@ interface EntityAttackRebarItemHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onKillEntity(event: EntityDeathEvent, priority: EventPriority) {
             val killer = event.damageSource.causingEntity
             if (killer == null || event.damageSource.isIndirect) return

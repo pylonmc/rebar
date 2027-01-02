@@ -15,7 +15,7 @@ interface CauldronRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onCauldronLevelChange(event: CauldronLevelChangeEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is CauldronRebarBlockHandler) {

@@ -42,7 +42,7 @@ object ArmorTextureEngine {
             return
         }
 
-        val armor = RebarItem.fromStack(template, ArmorRebarItem::class.java) ?: return
+        val armor = RebarItem.fromStack(template, ArmorRebarItem::class.java, false) ?: return
         stack.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(component.slot())
             .assetId(armor.equipmentType)
             .swappable(component.swappable())
@@ -58,7 +58,7 @@ object ArmorTextureEngine {
     }
 
     fun resetItem(item: ItemStack) {
-        val armor = RebarItem.fromStack(item, ArmorRebarItem::class.java)
+        val armor = RebarItem.fromStack(item, ArmorRebarItem::class.java, false)
         if (armor !is RebarItem) return
 
         val component = item.getData(DataComponentTypes.EQUIPPABLE) ?: return

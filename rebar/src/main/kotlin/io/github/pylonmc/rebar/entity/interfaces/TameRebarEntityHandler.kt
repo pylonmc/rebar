@@ -16,7 +16,7 @@ interface TameRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onTamed(event: EntityTameEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is TameRebarEntityHandler) {
@@ -28,7 +28,7 @@ interface TameRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onTamedDeathMessage(event: TameableDeathMessageEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is TameRebarEntityHandler) {

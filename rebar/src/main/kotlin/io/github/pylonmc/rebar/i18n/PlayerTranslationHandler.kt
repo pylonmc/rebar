@@ -27,7 +27,7 @@ class PlayerTranslationHandler internal constructor(private val player: Player) 
     fun handleItem(stack: ItemStack?) {
         if (stack == null || stack.isEmpty) return
 
-        val rebarItem = RebarItem.fromStack(stack)
+        val rebarItem = RebarItem.fromStack(stack, false)
         val rebarFluid = RebarFluid.fromStack(stack)
         val placeholders = rebarItem?.getPlaceholders().orEmpty()
 

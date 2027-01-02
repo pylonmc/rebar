@@ -3,12 +3,12 @@ package io.github.pylonmc.rebar.entity
 import io.github.pylonmc.rebar.Rebar
 import io.github.pylonmc.rebar.config.RebarConfig
 import io.github.pylonmc.rebar.event.RebarEntityUnloadEvent
-import io.github.pylonmc.rebar.event.api.MultiListener
 import org.bukkit.event.Event
 import org.bukkit.event.EventHandler
+import org.bukkit.event.Listener
 import java.util.*
 
-internal object EntityListener : MultiListener {
+internal object EntityListener : Listener {
     private val entityErrMap: MutableMap<UUID, Int> = mutableMapOf()
 
     @JvmSynthetic

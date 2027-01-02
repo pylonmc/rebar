@@ -18,7 +18,7 @@ interface VillagerRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onVillagerAcquireTrade(event: VillagerAcquireTradeEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is VillagerRebarEntityHandler) {
@@ -30,7 +30,7 @@ interface VillagerRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onVillagerCareerChange(event: VillagerCareerChangeEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is VillagerRebarEntityHandler) {
@@ -42,7 +42,7 @@ interface VillagerRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onVillagerReplenishTrade(event: VillagerReplenishTradeEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is VillagerRebarEntityHandler) {

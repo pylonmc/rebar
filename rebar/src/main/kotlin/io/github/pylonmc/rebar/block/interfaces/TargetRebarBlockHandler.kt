@@ -15,7 +15,7 @@ interface TargetRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onTargetHit(event: TargetHitEvent, priority: EventPriority) {
             val hitBlock = event.hitBlock ?: return
             val rebarBlock = BlockStorage.get(hitBlock)

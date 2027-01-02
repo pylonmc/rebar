@@ -13,7 +13,7 @@ interface UnloadRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onUnload(event: RebarEntityUnloadEvent, priority: EventPriority) {
             if (event.rebarEntity is UnloadRebarEntityHandler) {
                 try {

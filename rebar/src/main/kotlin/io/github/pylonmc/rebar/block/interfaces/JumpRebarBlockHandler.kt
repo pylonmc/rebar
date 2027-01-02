@@ -22,7 +22,7 @@ interface JumpRebarBlockHandler {
         /**
          * TODO: Rework the logic for determining the block underneath the player, out of scope for this PR but a worthy improvement
          */
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onJumpedOn(event: PlayerJumpEvent, priority: EventPriority) {
             val blockIn = event.player.location.block
             val blockUnder = blockIn.getRelative(0, -1, 0)

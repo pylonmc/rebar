@@ -12,7 +12,7 @@ interface CargoRebarBlockHandler {
     fun onCargoDuctDisconnect(event: RebarCargoDisconnectEvent, priority: EventPriority) {}
 
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onCargoDuctConnect(event: RebarCargoConnectEvent, priority: EventPriority) {
             val block1 = event.block1
             if (block1 is CargoRebarBlockHandler) {
@@ -24,7 +24,7 @@ interface CargoRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onCargoDuctDisconnect(event: RebarCargoDisconnectEvent, priority: EventPriority) {
             val block1 = event.block1
             if (block1 is CargoRebarBlockHandler) {

@@ -1,5 +1,6 @@
 package io.github.pylonmc.rebar.entity
 
+import io.github.pylonmc.rebar.registry.RebarSchema
 import io.github.pylonmc.rebar.util.findConstructorMatching
 import org.bukkit.Keyed
 import org.bukkit.NamespacedKey
@@ -14,21 +15,20 @@ import java.lang.invoke.MethodHandle
 class RebarEntitySchema(
     private val key: NamespacedKey,
     val entityClass: Class<*>,
-    rebarEntityClass: Class<out RebarEntity<*>>,
+    override val entryClass: Class<out RebarEntity<*>>,
     isPersistent: Boolean,
-) : Keyed {
+) : RebarSchema<RebarEntity<*>>() {
+
+    override val isDisabled = false
 
     @JvmSynthetic
     internal val loadConstructor: MethodHandle? = if (isPersistent) {
-        rebarEntityClass.findConstructorMatching(entityClass)
-            ?: throw NoSuchMethodException("Entity '$key' (${rebarEntityClass.simpleName}) is missing a load constructor (${entityClass.simpleName})")
+        entryClass.findConstructorMatching(entityClass)
+            ?: throw NoSuchMethodException("Entity '$key' (${entryClass.simpleName}) is missing a load constructor (${entityClass.simpleName})")
     } else {
         null
     }
 
     override fun getKey(): NamespacedKey = key
 
-    override fun equals(other: Any?): Boolean = key == (other as? RebarEntitySchema)?.key
-
-    override fun hashCode(): Int = key.hashCode()
 }

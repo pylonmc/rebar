@@ -20,9 +20,14 @@ interface VanillaInventoryRebarBlockHandler {
     fun onItemMoveTo(event: InventoryMoveItemEvent, priority: EventPriority) {}
     fun onItemMoveFrom(event: InventoryMoveItemEvent, priority: EventPriority) {}
 
+    /**
+     * Note: We split InventoryMoveItemEvent into 2 separate handlers so that we can set UniveralHandler#checkHandler to true.
+     *      *  which will filter out calls when we don't have a handler with the corresponding type/priority, but
+     *      *  it only works on one method at a time, so we can't use it for both onItemMoveTo and onItemMoveFrom in the same method.
+     */
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onInventoryOpen(event: InventoryOpenEvent, priority: EventPriority) {
             val holder = event.inventory.getHolder(false)
             if (holder is BlockInventoryHolder) {
@@ -37,8 +42,8 @@ interface VanillaInventoryRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
-        private fun onItemMove(event: InventoryMoveItemEvent, priority: EventPriority) {
+        @UniversalHandler(true)
+        private fun onItemMoveFrom(event: InventoryMoveItemEvent, priority: EventPriority) {
             val sourceHolder = event.source.getHolder(false)
             if (sourceHolder is BlockInventoryHolder) {
                 val sourceBlock = BlockStorage.get(sourceHolder.block)
@@ -50,7 +55,10 @@ interface VanillaInventoryRebarBlockHandler {
                     }
                 }
             }
+        }
 
+        @UniversalHandler(true)
+        private fun onItemMoveTo(event: InventoryMoveItemEvent, priority: EventPriority) {
             val destHolder = event.destination.getHolder(false)
             if (destHolder is BlockInventoryHolder) {
                 val destBlock = BlockStorage.get(destHolder.block)

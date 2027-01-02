@@ -15,7 +15,7 @@ interface LeafRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onLeafDecay(event: LeavesDecayEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is LeafRebarBlockHandler) {

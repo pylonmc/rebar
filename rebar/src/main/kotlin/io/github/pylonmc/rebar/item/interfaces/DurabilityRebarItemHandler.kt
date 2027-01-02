@@ -30,7 +30,7 @@ interface DurabilityRebarItemHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onItemDamaged(event: PlayerItemDamageEvent, priority: EventPriority) {
             val rebarItem = RebarItem.fromStack(event.item, DurabilityRebarItemHandler::class.java)
             if (rebarItem !is RebarItem) return
@@ -45,8 +45,8 @@ interface DurabilityRebarItemHandler {
             }
         }
 
-        @UniversalHandler
-        private fun onItemBreaks(event: PlayerItemBreakEvent, priority: EventPriority) {
+        @UniversalHandler(true)
+        private fun onItemBreak(event: PlayerItemBreakEvent, priority: EventPriority) {
             val rebarItem = RebarItem.fromStack(event.brokenItem, DurabilityRebarItemHandler::class.java)
             if (rebarItem !is RebarItem) return
             if (!event.player.canUse(rebarItem, false)) {
@@ -60,7 +60,7 @@ interface DurabilityRebarItemHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onItemMended(event: PlayerItemMendEvent, priority: EventPriority) {
             val rebarItem = RebarItem.fromStack(event.item, DurabilityRebarItemHandler::class.java)
             if (rebarItem !is RebarItem) return

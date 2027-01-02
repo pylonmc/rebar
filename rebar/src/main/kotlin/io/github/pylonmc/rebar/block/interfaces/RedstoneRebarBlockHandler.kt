@@ -15,7 +15,7 @@ interface RedstoneRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onRedstoneCurrentChange(event: BlockRedstoneEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is RedstoneRebarBlockHandler) {

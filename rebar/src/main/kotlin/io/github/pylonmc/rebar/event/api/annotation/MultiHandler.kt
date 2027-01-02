@@ -23,7 +23,7 @@ annotation class MultiHandler(
 )
 
 object MultiHandlers {
-    private val DEFAULT = MultiHandler()
+    internal val DEFAULT = MultiHandler()
     private val HANDLERS = mutableMapOf<Class<*>, MutableMap<EventInfo, (Any, Any, EventPriority) -> Unit>>()
 
     @JvmStatic
@@ -64,6 +64,10 @@ object MultiHandlers {
             }
         }
         function(handler, event, priority)
+    }
+
+    internal fun findMethod(clazz: Class<*>, handlerMethod: String, eventClass: Class<*>): Method {
+        return findMethod(clazz, EventInfo(handlerMethod, eventClass))
     }
 
     private fun findMethod(clazz: Class<*>, info: EventInfo): Method {

@@ -20,7 +20,7 @@ interface UnloadRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onUnload(event: RebarBlockUnloadEvent, priority: EventPriority) {
             val rebarBlock = event.rebarBlock
             if (rebarBlock is UnloadRebarBlockHandler) {

@@ -17,7 +17,7 @@ interface FurnaceBurnRebarItemHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onItemBurnByFurnace(event: FurnaceBurnEvent, priority: EventPriority) {
             val rebarItem = RebarItem.fromStack(event.fuel, FurnaceBurnRebarItemHandler::class.java) ?: return
             if (rebarItem !is RebarItem) return

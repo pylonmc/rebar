@@ -23,7 +23,7 @@ interface BeaconRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onBeaconActivate(event: BeaconActivatedEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is BeaconRebarBlockHandler) {
@@ -35,7 +35,7 @@ interface BeaconRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onBeaconDeactivate(event: BeaconDeactivatedEvent, priority: EventPriority) {
             // https://github.com/PaperMC/Paper/issues/8947#issuecomment-1485388179
             if (!event.block.isChunkLoaded) {
@@ -52,7 +52,7 @@ interface BeaconRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onBeaconEffectChange(event: PlayerChangeBeaconEffectEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.beacon)
             if (rebarBlock is BeaconRebarBlockHandler) {
@@ -64,7 +64,7 @@ interface BeaconRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onBeaconEffectApply(event: BeaconEffectEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is BeaconRebarBlockHandler) {

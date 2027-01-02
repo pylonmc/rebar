@@ -17,7 +17,7 @@ interface EnchantingTableRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onPrepareEnchant(event: PrepareItemEnchantEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.enchantBlock)
             if (rebarBlock is EnchantingTableRebarBlockHandler) {
@@ -29,7 +29,7 @@ interface EnchantingTableRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onEnchantItem(event: EnchantItemEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.enchantBlock)
             if (rebarBlock is EnchantingTableRebarBlockHandler) {

@@ -14,8 +14,8 @@ interface PiglinRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
-        private fun onBarter(event: PiglinBarterEvent, priority: EventPriority) {
+        @UniversalHandler(true)
+        private fun onPiglinBarter(event: PiglinBarterEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is PiglinRebarEntityHandler) {
                 try {

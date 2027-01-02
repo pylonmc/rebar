@@ -18,7 +18,7 @@ interface ArrowRebarItemHandler : ProjectileRebarItemHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onArrowReady(event: PlayerReadyArrowEvent, priority: EventPriority) {
             val arrow = RebarItem.fromStack(event.arrow, ArrowRebarItemHandler::class.java)
             if (arrow !is RebarItem) return

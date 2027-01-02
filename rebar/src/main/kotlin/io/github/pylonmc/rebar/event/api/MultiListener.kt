@@ -3,6 +3,8 @@ package io.github.pylonmc.rebar.event.api
 import com.destroystokyo.paper.util.SneakyThrow
 import io.github.pylonmc.rebar.event.api.annotation.MultiHandler
 import io.github.pylonmc.rebar.event.api.annotation.UniversalHandler
+import io.github.pylonmc.rebar.registry.RebarSchema
+import io.github.pylonmc.rebar.registry.RebarSchemaRegistry
 import org.bukkit.Bukkit
 import org.bukkit.event.Event
 import org.bukkit.event.EventPriority
@@ -18,11 +20,20 @@ import java.lang.invoke.MethodHandles
  * All methods should be formatted as `fun methodName(event: Event, priority: EventPriority)`
  */
 interface MultiListener : Listener {
-    fun register(plugin: Plugin) {
+
+    fun register(plugin: Plugin) = register<RebarSchema<*>>(plugin, null, null)
+
+    /**
+     * If [registry] and [handlerType] are present, and there are methods annotated with [UniversalHandler] that have [UniversalHandler.checkHandler] set to true,
+     * this will enable the "Handler Checking System", which will only call the method if there is a handler registered for the specific event and priority.
+     * @see UniversalHandler
+     */
+    fun <T : RebarSchema<*>> register(plugin: Plugin, registry: RebarSchemaRegistry<T>?, handlerType: Class<*>?) {
         Bukkit.getPluginManager().registerEvents(this, plugin)
 
         val methods = this::class.java.declaredMethods
         for (method in methods) {
+            var checkHandler = false
             var priorities: Array<EventPriority>
             var ignoreCancelled = false
             if (method.isAnnotationPresent(MultiHandler::class.java)) {
@@ -31,6 +42,7 @@ interface MultiListener : Listener {
                 ignoreCancelled = annotation.ignoreCancelled
             } else if (method.isAnnotationPresent(UniversalHandler::class.java)) {
                 priorities = EventPriority.entries.toTypedArray()
+                checkHandler = registry != null && handlerType != null && method.getAnnotation(UniversalHandler::class.java).checkHandler
             } else {
                 continue
             }
@@ -51,12 +63,17 @@ interface MultiListener : Listener {
                 @Suppress("UNCHECKED_CAST")
                 val eventClass = method.parameterTypes[0] as Class<out Event>
                 priorities.forEach { priority ->
+                    val eventType = HandlerEventType(method.name, eventClass, priority)
                     Bukkit.getPluginManager().registerEvent(
                         eventClass,
                         this,
                         priority,
                         { listener, event ->
                             if (eventClass.isInstance(event)) {
+                                if (checkHandler && !registry!!.hasHandlerType(handlerType!!, eventType)) {
+                                    return@registerEvent
+                                }
+
                                 try {
                                     methodHandle.invoke(listener, event, priority)
                                 } catch (t : Throwable) {
@@ -73,4 +90,10 @@ interface MultiListener : Listener {
             }
         }
     }
+
+    data class HandlerEventType(
+        val handlerMethod: String,
+        val eventClass: Class<out Event>,
+        val priority: EventPriority
+    )
 }

@@ -15,7 +15,7 @@ interface NoteRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onPlayNote(event: NotePlayEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is NoteRebarBlockHandler) {

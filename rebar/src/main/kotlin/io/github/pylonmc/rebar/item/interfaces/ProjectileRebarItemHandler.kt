@@ -60,7 +60,7 @@ interface ProjectileRebarItemHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onProjectileLaunched(event: ProjectileLaunchEvent, priority: EventPriority) {
             val rebarItem = RebarItem.fromStack(event.entity.sourceItem(), ProjectileRebarItemHandler::class.java)
             if (rebarItem !is RebarItem) return
@@ -72,7 +72,7 @@ interface ProjectileRebarItemHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onProjectileHit(event: ProjectileHitEvent, priority: EventPriority) {
             val rebarItem = RebarItem.fromStack(event.entity.sourceItem(), ProjectileRebarItemHandler::class.java)
             if (rebarItem !is RebarItem) return
@@ -84,7 +84,7 @@ interface ProjectileRebarItemHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onProjectileDamageEntity(event: EntityDamageByEntityEvent, priority: EventPriority) {
             val damager = event.damageSource.directEntity
             if (damager !is Projectile) return
@@ -99,7 +99,7 @@ interface ProjectileRebarItemHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onProjectileKillEntity(event: EntityDeathEvent, priority: EventPriority) {
             val damager = event.damageSource.directEntity
             if (damager !is Projectile) return

@@ -15,7 +15,7 @@ interface SpongeRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onSpongeAbsorb(event: SpongeAbsorbEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is SpongeRebarBlockHandler) {

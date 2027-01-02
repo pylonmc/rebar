@@ -14,7 +14,7 @@ interface DragonFireballRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onDragonFireballHit(event: EnderDragonFireballHitEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is DragonFireballRebarEntityHandler) {

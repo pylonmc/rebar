@@ -12,8 +12,8 @@ interface TargetEntityRebarEntityHandler {
     fun onTargetEntity(event: EntityTargetEvent, priority: EventPriority) {}
 
     companion object : MultiListener {
-        @UniversalHandler
-        private fun onTarget(event: EntityTargetEvent, priority: EventPriority) {
+        @UniversalHandler(true)
+        private fun onTargetEntity(event: EntityTargetEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is PathfindRebarEntityHandler) {
                 try {

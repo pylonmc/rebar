@@ -18,7 +18,7 @@ interface LootDispenserRebarBlockHandler {
     fun onDispenseLoot(event: BlockDispenseLootEvent, priority: EventPriority) {}
 
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onDispenseLoot(event: BlockDispenseLootEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is DispenserRebarBlockHandler) {

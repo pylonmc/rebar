@@ -14,7 +14,7 @@ interface DropRebarItemHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onDrop(event: PlayerDropItemEvent, priority: EventPriority) {
             val rebarItem = RebarItem.fromStack(event.itemDrop.itemStack, DropRebarItemHandler::class.java)
             val droppable = rebarItem as? RebarItem ?: return

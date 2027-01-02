@@ -23,7 +23,7 @@ interface DispenserRebarBlockHandler : VanillaInventoryRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onDispenseArmor(event: BlockDispenseArmorEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is DispenserRebarBlockHandler) {
@@ -35,7 +35,7 @@ interface DispenserRebarBlockHandler : VanillaInventoryRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onDispenseItem(event: BlockDispenseEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is DispenserRebarBlockHandler) {
@@ -47,7 +47,7 @@ interface DispenserRebarBlockHandler : VanillaInventoryRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onShearSheep(event: BlockShearEntityEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is DispenserRebarBlockHandler) {
@@ -59,7 +59,7 @@ interface DispenserRebarBlockHandler : VanillaInventoryRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onPreDispense(event: BlockPreDispenseEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is DispenserRebarBlockHandler) {
@@ -71,7 +71,7 @@ interface DispenserRebarBlockHandler : VanillaInventoryRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onDispenseFail(event: BlockFailedDispenseEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is DispenserRebarBlockHandler) {

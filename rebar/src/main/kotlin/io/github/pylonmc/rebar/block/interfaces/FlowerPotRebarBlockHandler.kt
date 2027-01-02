@@ -15,7 +15,7 @@ interface FlowerPotRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onFlowerPotManipulate(event: PlayerFlowerPotManipulateEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.flowerpot)
             if (rebarBlock is FlowerPotRebarBlockHandler) {

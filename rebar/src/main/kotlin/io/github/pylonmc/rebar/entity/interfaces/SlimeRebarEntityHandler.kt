@@ -20,7 +20,7 @@ interface SlimeRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onSlimeSwim(event: SlimeSwimEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is SlimeRebarEntityHandler) {
@@ -32,7 +32,7 @@ interface SlimeRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onSlimeSplit(event: SlimeSplitEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is SlimeRebarEntityHandler) {
@@ -44,7 +44,7 @@ interface SlimeRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onSlimeWander(event: SlimeWanderEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is SlimeRebarEntityHandler) {
@@ -56,7 +56,7 @@ interface SlimeRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onSlimePathfind(event: SlimePathfindEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is SlimeRebarEntityHandler) {
@@ -68,7 +68,7 @@ interface SlimeRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onSlimeChangeDirection(event: SlimeChangeDirectionEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is SlimeRebarEntityHandler) {
@@ -80,7 +80,7 @@ interface SlimeRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onSlimeTarget(event: SlimeTargetLivingEntityEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is SlimeRebarEntityHandler) {

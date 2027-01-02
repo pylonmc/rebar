@@ -15,7 +15,7 @@ interface StructureGrowRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onStructureGrow(event: StructureGrowEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.location)
             if (rebarBlock is StructureGrowRebarBlockHandler) {

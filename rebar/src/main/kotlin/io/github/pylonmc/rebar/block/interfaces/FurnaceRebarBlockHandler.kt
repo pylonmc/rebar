@@ -21,7 +21,7 @@ interface FurnaceRebarBlockHandler : VanillaInventoryRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onFurnaceStart(event: FurnaceStartSmeltEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is FurnaceRebarBlockHandler) {
@@ -33,7 +33,7 @@ interface FurnaceRebarBlockHandler : VanillaInventoryRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onFurnaceSmelt(event: FurnaceSmeltEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is FurnaceRebarBlockHandler) {
@@ -45,7 +45,7 @@ interface FurnaceRebarBlockHandler : VanillaInventoryRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onFurnaceExtracted(event: FurnaceExtractEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is FurnaceRebarBlockHandler) {
@@ -57,7 +57,7 @@ interface FurnaceRebarBlockHandler : VanillaInventoryRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onFurnaceBurnFuel(event: FurnaceBurnEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is FurnaceRebarBlockHandler) {

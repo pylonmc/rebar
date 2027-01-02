@@ -14,7 +14,7 @@ interface PickupRebarItemHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onItemPickupAttempt(event: PlayerAttemptPickupItemEvent, priority: EventPriority) {
             val rebarItem = RebarItem.fromStack(event.item.itemStack, PickupRebarItemHandler::class.java)
             val pickupable = rebarItem as? RebarItem ?: return

@@ -14,7 +14,7 @@ interface DispenseRebarItemHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onDispensed(event: BlockDispenseEvent, priority: EventPriority) {
             val rebarItem = RebarItem.fromStack(event.item, DispenseRebarItemHandler::class.java)
             val dispensable = rebarItem as? RebarItem ?: return

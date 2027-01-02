@@ -21,7 +21,7 @@ interface BedRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onFailEnterBed(event: PlayerBedFailEnterEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.bed)
             if (rebarBlock is BedRebarBlockHandler) {
@@ -33,7 +33,7 @@ interface BedRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onEnterBed(event: PlayerBedEnterEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.bed)
             if (rebarBlock is BedRebarBlockHandler) {
@@ -45,7 +45,7 @@ interface BedRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onLeaveBed(event: PlayerBedLeaveEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.bed)
             if (rebarBlock is BedRebarBlockHandler) {
@@ -57,7 +57,7 @@ interface BedRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onSetSpawn(event: PlayerSetSpawnEvent, priority: EventPriority) {
             if (event.cause != PlayerSetSpawnEvent.Cause.BED) return
 

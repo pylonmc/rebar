@@ -16,7 +16,7 @@ interface ItemRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onItemMerge(event: ItemMergeEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is ItemRebarEntityHandler) {
@@ -28,7 +28,7 @@ interface ItemRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onItemDespawn(event: ItemDespawnEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is ItemRebarEntityHandler) {

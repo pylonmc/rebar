@@ -30,7 +30,7 @@ interface BlockBreakRebarItemHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onDamageBlock(event: BlockDamageEvent, priority: EventPriority) {
             val rebarItem = RebarItem.fromStack(event.itemInHand, BlockBreakRebarItemHandler::class.java)
             if (rebarItem !is RebarItem) return
@@ -46,7 +46,7 @@ interface BlockBreakRebarItemHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onAbortBlockDamage(event: BlockDamageAbortEvent, priority: EventPriority) {
             val rebarItem = RebarItem.fromStack(event.itemInHand, BlockBreakRebarItemHandler::class.java)
             if (rebarItem !is RebarItem) return
@@ -61,7 +61,7 @@ interface BlockBreakRebarItemHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onBreakBlock(event: BlockBreakEvent, priority: EventPriority) {
             val rebarItemMainHand = RebarItem.fromStack(event.player.inventory.itemInMainHand, BlockBreakRebarItemHandler::class.java)
             if (rebarItemMainHand !is RebarItem) return

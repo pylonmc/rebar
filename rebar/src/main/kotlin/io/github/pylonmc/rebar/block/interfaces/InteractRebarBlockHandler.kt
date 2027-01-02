@@ -22,7 +22,7 @@ interface InteractRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onInteractedWith(event: PlayerInteractEvent, priority: EventPriority) {
             val clickedBlock = event.clickedBlock ?: return
             val rebarBlock = BlockStorage.get(clickedBlock)

@@ -156,15 +156,17 @@ open class RebarItem(val stack: ItemStack) : Keyed {
          * Returns null if the [ItemStack] is not a Rebar item
          *
          * If you only want [RebarItem]s of a specific type, use the class specific method for better performance,
-         * it will check the underlying [RebarItemSchema.itemClass] *before* it constructs the [RebarItem]
+         * it will check the underlying [RebarItemSchema.entryClass] *before* it constructs the [RebarItem]
          * instead of constructing the [RebarItem] and then *after* checking its type.
          */
         @JvmStatic
+        @JvmOverloads
         @Contract("null -> null")
-        fun fromStack(stack: ItemStack?): RebarItem? {
+        fun fromStack(stack: ItemStack?, ignoreDisabled: Boolean = true): RebarItem? {
             if (stack == null || stack.isEmpty) return null
             val schema = RebarItemSchema.fromStack(stack) ?: return null
-            return schema.itemClass.cast(schema.loadConstructor.invoke(stack))
+            if (!ignoreDisabled && schema.isDisabled) return null
+            return schema.entryClass.cast(schema.loadConstructor.invoke(stack))
         }
 
         /**
@@ -172,21 +174,23 @@ open class RebarItem(val stack: ItemStack) : Keyed {
          * Returns null if the [ItemStack] is not a Rebar item or is not of the specified [clazz]
          */
         @JvmStatic
+        @JvmOverloads
         @Contract("null -> null")
         @Suppress("UNCHECKED_CAST")
-        fun <T> fromStack(stack: ItemStack?, clazz: Class<T>): T? {
+        fun <T> fromStack(stack: ItemStack?, clazz: Class<T>, ignoreDisabled: Boolean = true): T? {
             val schema = RebarItemSchema.fromStack(stack) ?: return null
             if (!schema.isType(clazz)) return null
-            return schema.itemClass.cast(schema.loadConstructor.invoke(stack)) as T?
+            if (!ignoreDisabled && schema.isDisabled) return null
+            return schema.entryClass.cast(schema.loadConstructor.invoke(stack)) as T?
         }
         /**
          * Converts a regular [ItemStack] to a [RebarItem] of class [T]
          * Returns null if the [ItemStack] is not a Rebar item or is not of the specified class
          */
         @JvmSynthetic
-        inline fun <reified T> fromStack(stack: ItemStack?): T? {
+        inline fun <reified T> fromStack(stack: ItemStack?, ignoreDisabled: Boolean = true): T? {
             contract { returnsNotNull() implies (stack != null) }
-            return fromStack(stack, T::class.java)
+            return fromStack(stack, T::class.java, ignoreDisabled)
         }
 
         /**

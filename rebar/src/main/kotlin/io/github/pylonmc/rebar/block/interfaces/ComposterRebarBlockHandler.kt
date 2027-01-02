@@ -17,7 +17,7 @@ interface ComposterRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onCompostByHopper(event: CompostItemEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is ComposterRebarBlockHandler) {
@@ -29,7 +29,7 @@ interface ComposterRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onCompostByEntity(event: EntityCompostItemEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is ComposterRebarBlockHandler) {

@@ -297,27 +297,26 @@ class Research(
 
         @JvmStatic
         @JvmOverloads
-        @JvmName("canPlayerCraft")
-        fun Player.canCraft(item: RebarItem, sendMessage: Boolean = false): Boolean
-            = canCraft(item.schema, sendMessage)
+        @JvmName("checkItemDisabled")
+        fun Player.checkItemEnabled(schema: RebarItemSchema, sendMessage: Boolean = false): Boolean {
+            if (schema.isDisabled) {
+                if (sendMessage) {
+                    this.sendMessage(
+                        Component.translatable(
+                            "rebar.message.disabled.message",
+                            RebarArgument.of("item", schema.getOriginalTemplate().effectiveName()),
+                        )
+                    )
+                }
+                return false
+            }
+            return true
+        }
 
         @JvmStatic
         @JvmOverloads
-        @JvmName("canPlayerCraft")
-        fun Player.canCraft(key: NamespacedKey, sendMessage: Boolean = false): Boolean
-                = RebarRegistry.ITEMS[key]?.let { canCraft(it, sendMessage) } ?: false
-
-        /**
-         * Checks whether a player can craft an item (ie has the associated research, or
-         * has permission to bypass research).
-         *
-         * @param sendMessage Whether, if the player cannot craft the item, a message should be sent to them
-         * to notify them of this fact
-         */
-        @JvmStatic
-        @JvmOverloads
-        @JvmName("canPlayerCraft")
-        fun Player.canCraft(schema: RebarItemSchema, sendMessage: Boolean = false): Boolean {
+        @JvmName("checkPlayerResearched")
+        fun Player.checkResearched(schema: RebarItemSchema, sendMessage: Boolean = false): Boolean {
             if (!RebarConfig.ResearchConfig.ENABLED) return true
 
             val research = schema.research ?: return true
@@ -349,6 +348,32 @@ class Research(
             return canUse
         }
 
+        @JvmStatic
+        @JvmOverloads
+        @JvmName("canPlayerCraft")
+        fun Player.canCraft(item: RebarItem, sendMessage: Boolean = false): Boolean
+            = canCraft(item.schema, sendMessage)
+
+        @JvmStatic
+        @JvmOverloads
+        @JvmName("canPlayerCraft")
+        fun Player.canCraft(key: NamespacedKey, sendMessage: Boolean = false): Boolean
+                = RebarRegistry.ITEMS[key]?.let { canCraft(it, sendMessage) } ?: false
+
+        /**
+         * Checks whether a player can craft an item (ie has the associated research, or
+         * has permission to bypass research).
+         *
+         * @param sendMessage Whether, if the player cannot craft the item, a message should be sent to them
+         * to notify them of this fact
+         */
+        @JvmStatic
+        @JvmOverloads
+        @JvmName("canPlayerCraft")
+        fun Player.canCraft(schema: RebarItemSchema, sendMessage: Boolean = false): Boolean {
+            return checkItemEnabled(schema, sendMessage) && checkResearched(schema, sendMessage)
+        }
+
         /**
          * Checks whether a player can pick up an item (ie has the associated research, or
          * has permission to bypass research).
@@ -359,7 +384,7 @@ class Research(
         @JvmStatic
         @JvmOverloads
         @JvmName("canPlayerPickUp")
-        fun Player.canPickUp(item: RebarItem, sendMessage: Boolean = false): Boolean = canCraft(item, sendMessage)
+        fun Player.canPickUp(item: RebarItem, sendMessage: Boolean = false): Boolean = canPickUp(item.schema, sendMessage)
 
         /**
          * Checks whether a player can pick up an item based off its key (ie has the associated
@@ -371,7 +396,8 @@ class Research(
         @JvmStatic
         @JvmOverloads
         @JvmName("canPlayerPickUp")
-        fun Player.canPickUp(key: NamespacedKey, sendMessage: Boolean = false): Boolean = canCraft(key, sendMessage)
+        fun Player.canPickUp(key: NamespacedKey, sendMessage: Boolean = false): Boolean
+                = RebarRegistry.ITEMS[key]?.let { canPickUp(it, sendMessage) } ?: false
 
         /**
          * Checks whether a player can pick up an item (ie has the associated research, or
@@ -383,7 +409,7 @@ class Research(
         @JvmStatic
         @JvmOverloads
         @JvmName("canPlayerPickUp")
-        fun Player.canPickUp(item: RebarItemSchema, sendMessage: Boolean = false): Boolean = canCraft(item, sendMessage)
+        fun Player.canPickUp(item: RebarItemSchema, sendMessage: Boolean = false): Boolean = checkResearched(item, sendMessage)
 
         @JvmStatic
         @JvmOverloads
@@ -408,19 +434,7 @@ class Research(
         @JvmOverloads
         @JvmName("canPlayerUse")
         fun Player.canUse(schema: RebarItemSchema, sendMessage: Boolean = false): Boolean {
-            if (RebarConfig.DISABLED_ITEMS.contains(schema.key)) {
-                if (sendMessage) {
-                    this.sendMessage(
-                        Component.translatable(
-                            "rebar.message.disabled.message",
-                            RebarArgument.of("item", schema.getOriginalTemplate().effectiveName()),
-                        )
-                    )
-                }
-                return false
-            }
-
-            return canCraft(schema, sendMessage)
+            return checkItemEnabled(schema, sendMessage) && checkResearched(schema, sendMessage)
         }
 
         @EventHandler

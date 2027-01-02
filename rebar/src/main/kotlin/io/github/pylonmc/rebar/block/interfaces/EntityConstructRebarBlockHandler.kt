@@ -28,7 +28,7 @@ interface EntityConstructRebarBlockHandler {
     companion object : MultiListener {
         private val rebarBlocksKey = rebarKey("rebar_construct_blocks", RebarSerializers.LIST.listTypeFrom(RebarSerializers.BLOCK_POSITION))
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onEntityConstruct(event: EntityConstructEvent, priority: EventPriority) {
             val positions = mutableListOf<BlockPosition>()
             for (block in event.blocks) {

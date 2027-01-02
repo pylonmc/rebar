@@ -24,7 +24,7 @@ interface BowRebarItemHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onBowReady(event: PlayerReadyArrowEvent, priority: EventPriority) {
             val bow = RebarItem.fromStack(event.bow, BowRebarItemHandler::class.java)
             if (bow !is RebarItem) return
@@ -40,7 +40,7 @@ interface BowRebarItemHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onBowShoot(event: EntityShootBowEvent, priority: EventPriority) {
             val bow = event.bow?.let { RebarItem.fromStack(it, BowRebarItemHandler::class.java) }
             if (bow !is RebarItem) return

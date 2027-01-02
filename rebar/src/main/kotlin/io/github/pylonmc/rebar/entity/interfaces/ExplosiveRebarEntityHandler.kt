@@ -16,7 +16,7 @@ interface ExplosiveRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onExplosionPrime(event: ExplosionPrimeEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is ExplosiveRebarEntityHandler) {
@@ -28,7 +28,7 @@ interface ExplosiveRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onExplode(event: EntityExplodeEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is ExplosiveRebarEntityHandler) {

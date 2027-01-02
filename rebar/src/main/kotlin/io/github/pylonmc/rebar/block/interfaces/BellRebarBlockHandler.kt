@@ -17,7 +17,7 @@ interface BellRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onBellRing(event: BellRingEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is BellRebarBlockHandler) {
@@ -29,7 +29,7 @@ interface BellRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onBellResonate(event: BellResonateEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is BellRebarBlockHandler) {

@@ -18,7 +18,7 @@ interface EnderDragonRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onEnderDragonChangePhase(event: EnderDragonChangePhaseEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is EnderDragonRebarEntityHandler) {
@@ -30,7 +30,7 @@ interface EnderDragonRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onEnderDragonFlame(event: EnderDragonFlameEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is EnderDragonRebarEntityHandler) {
@@ -42,7 +42,7 @@ interface EnderDragonRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onEnderDragonShootFireball(event: EnderDragonShootFireballEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is EnderDragonRebarEntityHandler) {

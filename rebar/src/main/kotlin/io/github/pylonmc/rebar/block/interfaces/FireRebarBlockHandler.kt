@@ -61,7 +61,7 @@ interface FireRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onFireDamageEntity(event: EntityDamageEvent, priority: EventPriority) {
             if (event.cause != EntityDamageEvent.DamageCause.FIRE) return
 
@@ -77,7 +77,7 @@ interface FireRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onFireIgniteBlock(event: BlockIgniteEvent, priority: EventPriority) {
             if (event.ignitingBlock == null || event.cause != BlockIgniteEvent.IgniteCause.SPREAD) {
                 return
@@ -96,7 +96,7 @@ interface FireRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onFireSpread(event: BlockSpreadEvent, priority: EventPriority) {
             if (!Tag.FIRE.isTagged(event.block.type)) return
 
