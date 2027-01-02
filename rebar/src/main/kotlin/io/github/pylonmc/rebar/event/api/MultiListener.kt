@@ -23,6 +23,11 @@ interface MultiListener : Listener {
 
     fun register(plugin: Plugin) = register<RebarSchema<*>>(plugin, null, null)
 
+    /**
+     * If [registry] and [handlerType] are present, and there are methods annotated with [UniversalHandler] that have [UniversalHandler.checkHandler] set to true,
+     * this will enable the "Handler Checking System", which will only call the method if there is a handler registered for the specific event and priority.
+     * @see UniversalHandler
+     */
     fun <T : RebarSchema<*>> register(plugin: Plugin, registry: RebarSchemaRegistry<T>?, handlerType: Class<*>?) {
         Bukkit.getPluginManager().registerEvents(this, plugin)
 
