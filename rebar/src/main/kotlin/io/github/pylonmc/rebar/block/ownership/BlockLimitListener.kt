@@ -48,6 +48,6 @@ object BlockLimitListener : Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     private fun onRebarBreak(event: RebarBlockBreakEvent) {
         val pos = event.block.position
-        RespectPlayerLimits.processRemoval(pos)
+        RespectPlayerLimits.processRemoval(event.rebarBlock)
     }
 }

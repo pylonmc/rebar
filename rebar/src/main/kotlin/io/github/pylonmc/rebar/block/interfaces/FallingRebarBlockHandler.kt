@@ -211,8 +211,8 @@ interface FallingRebarBlockHandler {
             if (event.isCancelled) return
 
             val ownership = RespectPlayerLimits.instance
-            val owner = ownership.getOwnerOf(pos)
-            ownership.remove(pos)
+            val owner = rebarBlock.owner
+            ownership.remove(rebarBlock)
 
             BlockStorage.deleteBlock(pos)
             EntityStorage.add(fallingEntity)
