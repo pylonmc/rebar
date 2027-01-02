@@ -8,6 +8,7 @@ import io.github.pylonmc.rebar.async.ChunkScope
 import io.github.pylonmc.rebar.async.PlayerScope
 import io.github.pylonmc.rebar.block.*
 import io.github.pylonmc.rebar.block.interfaces.*
+import io.github.pylonmc.rebar.block.ownership.BlockLimitListener
 import io.github.pylonmc.rebar.command.ROOT_COMMAND
 import io.github.pylonmc.rebar.command.ROOT_COMMAND_RE_ALIAS
 import io.github.pylonmc.rebar.config.ConfigSection
@@ -50,6 +51,7 @@ import io.github.pylonmc.rebar.registry.tag.AppendableTag
 import io.github.pylonmc.rebar.registry.tag.RebarBlockTag
 import io.github.pylonmc.rebar.registry.tag.RebarFluidTag
 import io.github.pylonmc.rebar.registry.tag.RebarItemTag
+import io.github.pylonmc.rebar.file.FileStorage
 import io.github.pylonmc.rebar.util.delayTicks
 import io.github.pylonmc.rebar.util.gui.unit.UnitFormat
 import io.github.pylonmc.rebar.util.mergeResource
@@ -79,6 +81,11 @@ import kotlin.io.path.*
  * The one and only Rebar plugin!
  */
 object Rebar : JavaPlugin(), RebarAddon {
+
+    @JvmStatic
+    val SERVER_STORAGE by lazy {
+        FileStorage.load(Rebar.dataPath.resolve("server_storage.dat"))
+    }
 
     var loading: Boolean = true
         private set
@@ -168,6 +175,9 @@ object Rebar : JavaPlugin(), RebarAddon {
         pm.registerEvents(CargoDuct, this)
 
         ConfettiCreeperListener.register(this)
+
+        // Ownership system
+        pm.registerEvents(BlockLimitListener, this)
 
         // Rebar Blocks
         pm.registerEvents(CargoRebarBlock, this)
@@ -481,6 +491,8 @@ object Rebar : JavaPlugin(), RebarAddon {
     override fun onDisable() {
         // Note: At this point all listeners have been unregistered
         RebarMetrics.save()
+        SERVER_STORAGE.saveAll()
+        SERVER_STORAGE.cancelSaveJob()
         scope.cancel()
     }
 

@@ -74,7 +74,7 @@ object BlockStorage : Listener {
     private val blocks: MutableMap<BlockPosition, RebarBlock> = ConcurrentHashMap()
 
     // Only contains chunks that have been loaded (including chunks with no Rebar blocks)
-    private val blocksByChunk: MutableMap<ChunkPosition, MutableList<RebarBlock>> = ConcurrentHashMap()
+    private val blocksByChunk: MutableMap<ChunkPosition, MutableMap<RebarBlockSchema, MutableList<RebarBlock>>> = ConcurrentHashMap()
 
     private val blocksBySchema: MutableMap<RebarBlockSchema, MutableList<RebarBlock>> = ConcurrentHashMap()
 
@@ -238,6 +238,15 @@ object BlockStorage : Listener {
      */
     inline fun <reified T> getAsOrThrow(location: Location): T = getAsOrThrow(location, T::class.java)
 
+    private fun flattenedChunkMap(map: MutableMap<RebarBlockSchema, MutableList<RebarBlock>>?): Set<RebarBlock> {
+        val set = mutableSetOf<RebarBlock>()
+        for ((_, blockList) in map ?: emptyMap()) {
+            set.addAll(blockList)
+        }
+
+        return set
+    }
+
     /**
      * Returns all the Rebar blocks in the chunk at [chunkPosition].
      *
@@ -246,7 +255,24 @@ object BlockStorage : Listener {
     @JvmStatic
     fun getByChunk(chunkPosition: ChunkPosition): Collection<RebarBlock> {
         require(chunkPosition.isLoaded) { "You can only get Rebar blocks in loaded chunks" }
-        return lockBlockRead { blocksByChunk[chunkPosition].orEmpty().toSet() }
+        lockBlockRead {
+            val chunkMap = blocksByChunk[chunkPosition] ?: return emptyList()
+            return flattenedChunkMap(chunkMap)
+        }
+    }
+
+    /**
+     * Returns all the Rebar blocks in the chunk at [chunkPosition].
+     *
+     * @throws IllegalArgumentException if the chunk is not loaded
+     */
+    @JvmStatic
+    fun getByChunk(chunkPosition: ChunkPosition, schema: RebarBlockSchema): Collection<RebarBlock> {
+        require(chunkPosition.isLoaded) { "You can only get Rebar blocks in loaded chunks" }
+        lockBlockRead {
+            val blockMap = blocksByChunk[chunkPosition] ?: return emptyList()
+            return blockMap[schema]?.toSet() ?: emptyList()
+        }
     }
 
     /**
@@ -376,7 +402,7 @@ object BlockStorage : Listener {
             check(blockPosition.chunk in blocksByChunk) { "Chunk '${blockPosition.chunk}' must be loaded" }
             blocks[blockPosition] = block
             blocksBySchema.getOrPut(schema, ::mutableListOf).add(block)
-            blocksByChunk[blockPosition.chunk]!!.add(block)
+            blocksByChunk[blockPosition.chunk]!!.getOrPut(block.schema, ::mutableListOf).add(block)
         }
 
         RebarBlockPlaceEvent(blockPosition.block, block, context).callEvent()
@@ -417,7 +443,7 @@ object BlockStorage : Listener {
             check(blockPosition.chunk in blocksByChunk) { "Chunk '${blockPosition.chunk}' must be loaded" }
             blocks[blockPosition] = pyBlock
             blocksBySchema.getOrPut(schema, ::mutableListOf).add(pyBlock)
-            blocksByChunk[blockPosition.chunk]!!.add(pyBlock)
+            blocksByChunk[blockPosition.chunk]!!.getOrPut(pyBlock.schema, ::mutableListOf).add(pyBlock)
         }
 
         RebarBlockPlaceEvent(block, pyBlock, context).callEvent()
@@ -474,7 +500,7 @@ object BlockStorage : Listener {
         lockBlockWrite {
             blocks.remove(blockPosition)
             blocksBySchema[block.schema]?.remove(block)
-            blocksByChunk[blockPosition.chunk]?.remove(block)
+            blocksByChunk[blockPosition.chunk]?.get(block.schema)?.remove(block)
         }
 
         if (context.shouldSetToAir) {
@@ -562,7 +588,7 @@ object BlockStorage : Listener {
         lockBlockWrite {
             blocks.remove(blockPosition)
             blocksBySchema[block.schema]?.remove(block)
-            blocksByChunk[blockPosition.chunk]?.remove(block)
+            blocksByChunk[blockPosition.chunk]?.get(block.schema)?.remove(block)
         }
 
         block.block.type = Material.AIR
@@ -582,7 +608,7 @@ object BlockStorage : Listener {
         return chunkBlocks
     }
 
-    private fun save(chunk: Chunk, chunkBlocks: MutableList<RebarBlock>) {
+    private fun save(chunk: Chunk, chunkBlocks: Collection<RebarBlock>) {
         val serializedBlocks = chunkBlocks.mapNotNull {
             RebarBlock.serialize(it, chunk.persistentDataContainer.adapterContext)
         }
@@ -594,7 +620,14 @@ object BlockStorage : Listener {
         val chunkBlocks = load(event.world, event.chunk)
 
         lockBlockWrite {
-            blocksByChunk[event.chunk.position] = chunkBlocks.toMutableList()
+            val chunkPos = event.chunk.position
+            blocksByChunk[chunkPos] = mutableMapOf()
+            chunkBlocks.forEach { loadedBlock ->
+                blocksByChunk[chunkPos]!!
+                    .getOrPut(loadedBlock.schema, ::mutableListOf)
+                    .add(loadedBlock)
+            }
+
             for (block in chunkBlocks) {
                 blocks[block.block.position] = block
                 blocksBySchema.computeIfAbsent(block.schema) { mutableListOf() }.add(block)
@@ -610,7 +643,7 @@ object BlockStorage : Listener {
                     lockBlockRead {
                         val blocksInChunk = blocksByChunk[event.chunk.position]
                         check(blocksInChunk != null) { "Block autosave task was not cancelled properly" }
-                        save(event.chunk, blocksInChunk)
+                        save(event.chunk, flattenedChunkMap(blocksInChunk))
                     }
                     delayTicks(RebarConfig.BLOCK_DATA_AUTOSAVE_INTERVAL_SECONDS * 20)
                 }
@@ -630,22 +663,26 @@ object BlockStorage : Listener {
         val chunkBlocks = lockBlockWrite {
             val chunkBlocks = blocksByChunk.remove(event.chunk.position)
                 ?: error("Attempted to save Rebar data for chunk '${event.chunk.position}' but no data is stored")
-            for (block in chunkBlocks) {
-                blocks.remove(block.block.position)
-                (blocksBySchema[block.schema] ?: continue).remove(block)
+            for ((_, blockList) in chunkBlocks) {
+                for (block in blockList) {
+                    blocks.remove(block.block.position)
+                    (blocksBySchema[block.schema] ?: continue).remove(block)
+                }
             }
             chunkAutosaveTasks.remove(event.chunk.position)?.cancel()
             chunkBlocks
         }
 
-        save(event.chunk, chunkBlocks)
+        val flattened = flattenedChunkMap(chunkBlocks)
+        save(event.chunk, flattened)
 
-        for (block in chunkBlocks) {
+        for (block in flattened) {
             BlockCullingEngine.remove(block)
             RebarBlockUnloadEvent(block.block, block).callEvent()
         }
 
-        RebarChunkBlocksUnloadEvent(event.chunk, chunkBlocks.toList()).callEvent()
+
+        RebarChunkBlocksUnloadEvent(event.chunk, flattened.toList()).callEvent()
     }
 
     /**
@@ -675,8 +712,10 @@ object BlockStorage : Listener {
                     blocks[position] = phantomBlock
                     blocksBySchema[block.schema]!!.remove(block)
                     blocksBySchema.computeIfAbsent(phantomBlock.schema) { mutableListOf() }.add(phantomBlock)
-                    blocksByChunk[position.chunk]!!.remove(block)
-                    blocksByChunk[phantomBlock.block.chunkPosition]!!.add(phantomBlock)
+                    blocksByChunk[position.chunk]!![block.schema]?.remove(block)
+                    blocksByChunk[phantomBlock.block.chunkPosition]!!
+                        .getOrPut(phantomBlock.schema, ::mutableListOf)
+                        .add(phantomBlock)
                 }
             } catch (e: Exception) {
                 Rebar.logger.severe("Error while cleaning up block at $position from ${addon.key}")
@@ -699,8 +738,10 @@ object BlockStorage : Listener {
         blocks.replace(blockPos, block, phantomBlock)
         blocksBySchema[block.schema]!!.remove(block)
         blocksBySchema.computeIfAbsent(phantomBlock.schema) { mutableListOf() }.add(phantomBlock)
-        blocksByChunk[blockPos.chunk]!!.remove(block)
-        blocksByChunk[blockPos.chunk]!!.add(phantomBlock)
+        blocksByChunk[blockPos.chunk]!![block.schema]?.remove(block)
+        blocksByChunk[blockPos.chunk]!!
+            .getOrPut(phantomBlock.schema, ::mutableListOf)
+            .add(phantomBlock)
 
         RebarBlockPhantomEvent(block.block, block, phantomBlock).callEvent()
     }
@@ -709,7 +750,7 @@ object BlockStorage : Listener {
     internal fun cleanupEverything() {
         for ((chunkPosition, chunkBlocks) in blocksByChunk) {
             try {
-                save(chunkPosition.chunk!!, chunkBlocks)
+                save(chunkPosition.chunk!!, flattenedChunkMap(chunkBlocks))
             } catch (e: Exception) {
                 Rebar.logger.severe("Failed to save chunk at $chunkPosition")
                 e.printStackTrace()

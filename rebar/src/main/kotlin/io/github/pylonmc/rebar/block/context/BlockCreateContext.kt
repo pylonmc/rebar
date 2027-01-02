@@ -1,5 +1,6 @@
 package io.github.pylonmc.rebar.block.context
 
+import io.github.pylonmc.rebar.block.ownership.RespectOwnership
 import io.github.pylonmc.rebar.entity.display.transform.TransformUtil
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
@@ -39,6 +40,12 @@ interface BlockCreateContext {
     val item: ItemStack?
 
     /**
+     * If BOTH or PLAYER the [player] should not be null, as it is required for enforcing block ownership limits, otherwise the placement will always be canceled
+     * with CHUNK only chunk ownership is enforced, NONE they are skipped entirely
+     */
+    val respectBlockLimits: RespectOwnership
+
+    /**
      * If true, the type of the block will be set to the type of the Rebar block
      */
     @Suppress("INAPPLICABLE_JVM_NAME")
@@ -58,6 +65,7 @@ interface BlockCreateContext {
         override val facingVertical: BlockFace = TransformUtil.yawAndPitchToFace(player.yaw, player.pitch)
         override val block = event.blockPlaced
         override val shouldSetType = false // The action of the placement sets the block
+        override val respectBlockLimits = RespectOwnership.BOTH
     }
 
     /**
@@ -72,6 +80,7 @@ interface BlockCreateContext {
         override val block: Block,
         override val item: ItemStack? = null,
         override val shouldSetType: Boolean = true,
+        override val respectBlockLimits: RespectOwnership = RespectOwnership.NONE
     ) : BlockCreateContext
 
     /**
@@ -84,7 +93,8 @@ interface BlockCreateContext {
         override val facing: BlockFace = BlockFace.NORTH,
         override val facingVertical: BlockFace = BlockFace.NORTH,
         override val item: ItemStack? = null,
-        override val shouldSetType: Boolean = true
+        override val shouldSetType: Boolean = true,
+        override val respectBlockLimits: RespectOwnership = RespectOwnership.NONE
     ) : BlockCreateContext
 
     @JvmRecord
@@ -94,6 +104,7 @@ interface BlockCreateContext {
         override val facing: BlockFace = BlockFace.NORTH,
         override val facingVertical: BlockFace = BlockFace.NORTH,
         override val item: ItemStack? = null,
-        override val shouldSetType: Boolean = true
+        override val shouldSetType: Boolean = true,
+        override val respectBlockLimits: RespectOwnership = RespectOwnership.NONE
     ) : BlockCreateContext
 }

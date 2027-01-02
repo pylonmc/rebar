@@ -6,6 +6,7 @@ import io.github.pylonmc.rebar.block.BlockListener.logEventHandleErr
 import io.github.pylonmc.rebar.block.BlockStorage
 import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
+import io.github.pylonmc.rebar.block.ownership.RespectOwnership
 import io.github.pylonmc.rebar.event.api.annotation.MultiHandler
 import io.github.pylonmc.rebar.event.api.MultiListener
 import io.github.pylonmc.rebar.event.api.annotation.MultiHandlers
@@ -57,6 +58,7 @@ interface FireRebarBlockHandler {
         override val facingVertical: BlockFace = BlockFace.NORTH
         override val item: ItemStack? = null
         override val shouldSetType: Boolean = false
+        override val respectBlockLimits: RespectOwnership = RespectOwnership.CHUNK // this is so funny if it is actually used
     }
 
     @ApiStatus.Internal
