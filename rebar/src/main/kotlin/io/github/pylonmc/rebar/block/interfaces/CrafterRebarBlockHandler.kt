@@ -15,7 +15,7 @@ interface CrafterRebarBlockHandler : VanillaInventoryRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onCrafterCraft(event: CrafterCraftEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is CrafterRebarBlockHandler) {

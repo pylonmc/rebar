@@ -17,7 +17,7 @@ interface SignRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onSignChange(event: SignChangeEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is SignRebarBlockHandler) {
@@ -29,7 +29,7 @@ interface SignRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onSignOpen(event: PlayerOpenSignEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.sign.block)
             if (rebarBlock is SignRebarBlockHandler) {

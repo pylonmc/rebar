@@ -10,4 +10,6 @@ import org.bukkit.event.EventPriority
  *
  * All methods annotated with this should be formatted as `fun methodName(event: Event, priority: EventPriority)`
  */
-annotation class UniversalHandler()
+annotation class UniversalHandler(
+    val checkHandler: Boolean = false
+)

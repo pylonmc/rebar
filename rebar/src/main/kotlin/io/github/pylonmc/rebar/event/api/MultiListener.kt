@@ -28,6 +28,7 @@ interface MultiListener : Listener {
 
         val methods = this::class.java.declaredMethods
         for (method in methods) {
+            var checkHandler = false
             var priorities: Array<EventPriority>
             var ignoreCancelled = false
             if (method.isAnnotationPresent(MultiHandler::class.java)) {
@@ -36,6 +37,7 @@ interface MultiListener : Listener {
                 ignoreCancelled = annotation.ignoreCancelled
             } else if (method.isAnnotationPresent(UniversalHandler::class.java)) {
                 priorities = EventPriority.entries.toTypedArray()
+                checkHandler = registry != null && handlerType != null && method.getAnnotation(UniversalHandler::class.java).checkHandler
             } else {
                 continue
             }
@@ -56,13 +58,14 @@ interface MultiListener : Listener {
                 @Suppress("UNCHECKED_CAST")
                 val eventClass = method.parameterTypes[0] as Class<out Event>
                 priorities.forEach { priority ->
+                    val eventType = HandlerEventType(method.name, eventClass, priority)
                     Bukkit.getPluginManager().registerEvent(
                         eventClass,
                         this,
                         priority,
                         { listener, event ->
                             if (eventClass.isInstance(event)) {
-                                if (registry != null && handlerType != null && !registry.hasHandlerType(handlerType)) {
+                                if (checkHandler && !registry!!.hasHandlerType(handlerType!!, eventType)) {
                                     return@registerEvent
                                 }
 
@@ -82,4 +85,10 @@ interface MultiListener : Listener {
             }
         }
     }
+
+    data class HandlerEventType(
+        val handlerMethod: String,
+        val eventClass: Class<out Event>,
+        val priority: EventPriority
+    )
 }

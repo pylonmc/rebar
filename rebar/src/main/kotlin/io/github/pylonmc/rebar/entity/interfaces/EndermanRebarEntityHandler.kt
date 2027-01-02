@@ -16,7 +16,7 @@ interface EndermanRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onEndermanAttackPlayer(event: EndermanAttackPlayerEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is EndermanRebarEntityHandler) {
@@ -28,7 +28,7 @@ interface EndermanRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onEndermanEscape(event: EndermanEscapeEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is EndermanRebarEntityHandler) {

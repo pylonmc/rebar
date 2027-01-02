@@ -14,7 +14,7 @@ interface BottleRebarItemHandler : ProjectileRebarItemHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onBottleBreak(event: ExpBottleEvent, priority: EventPriority) {
             val rebarItem = RebarItem.fromStack(event.entity.item)
             if (rebarItem !is BottleRebarItemHandler) return

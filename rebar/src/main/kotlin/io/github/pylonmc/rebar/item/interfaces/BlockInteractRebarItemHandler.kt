@@ -19,7 +19,7 @@ interface BlockInteractRebarItemHandler : CooldownRebarItem {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onInteractWithBlock(event: PlayerInteractEvent, priority: EventPriority) {
             if (!event.hasBlock()) return
 

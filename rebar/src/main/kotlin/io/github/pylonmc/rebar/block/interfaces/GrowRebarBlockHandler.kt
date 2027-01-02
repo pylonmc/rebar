@@ -17,8 +17,8 @@ interface GrowRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
-        private fun onBlockGrow(event: BlockGrowEvent, priority: EventPriority) {
+        @UniversalHandler(true)
+        private fun onGrow(event: BlockGrowEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is GrowRebarBlockHandler) {
                 try {
@@ -29,8 +29,8 @@ interface GrowRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
-        private fun onBlockFertilize(event: BlockFertilizeEvent, priority: EventPriority) {
+        @UniversalHandler(true)
+        private fun onFertilize(event: BlockFertilizeEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is GrowRebarBlockHandler) {
                 try {

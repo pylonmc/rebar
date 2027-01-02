@@ -14,7 +14,7 @@ interface ProjectileRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onProjectileHit(event: ProjectileHitEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is ProjectileRebarEntityHandler) {

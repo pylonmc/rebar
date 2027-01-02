@@ -16,8 +16,8 @@ interface HopperRebarBlockHandler : VanillaInventoryRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
-        private fun onInventoryPickup(event: InventoryPickupItemEvent, priority: EventPriority) {
+        @UniversalHandler(true)
+        private fun onHopperPickUpItem(event: InventoryPickupItemEvent, priority: EventPriority) {
             val holder = event.inventory.getHolder(false)
             if (holder is Hopper) {
                 val rebarBlock = BlockStorage.get(holder.block)

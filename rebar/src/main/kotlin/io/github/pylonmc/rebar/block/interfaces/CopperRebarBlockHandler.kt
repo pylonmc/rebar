@@ -65,7 +65,7 @@ interface CopperRebarBlockHandler : VanillaCopperBlock {
             return@run map
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onCopperOxidize(event: BlockFormEvent, priority: EventPriority) {
             val from = event.block.type
             val to = event.newState.type

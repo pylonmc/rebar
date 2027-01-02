@@ -17,7 +17,7 @@ interface BrewingStandFuelRebarItemHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onFuelBrewingStand(event: BrewingStandFuelEvent, priority: EventPriority) {
             val rebarItem = RebarItem.fromStack(event.fuel, BrewingStandFuelRebarItemHandler::class.java)
             if (rebarItem !is RebarItem) return

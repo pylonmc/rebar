@@ -18,7 +18,7 @@ interface ShearRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onSheared(event: PlayerShearBlockEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is ShearRebarBlockHandler) {

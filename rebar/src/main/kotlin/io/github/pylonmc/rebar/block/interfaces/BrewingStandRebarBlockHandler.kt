@@ -19,7 +19,7 @@ interface BrewingStandRebarBlockHandler : VanillaInventoryRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onBrewingStandStart(event: BrewingStartEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is BrewingStandRebarBlockHandler) {
@@ -31,7 +31,7 @@ interface BrewingStandRebarBlockHandler : VanillaInventoryRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onFuelBrewingStand(event: BrewingStandFuelEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is BrewingStandRebarBlockHandler) {
@@ -43,7 +43,7 @@ interface BrewingStandRebarBlockHandler : VanillaInventoryRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onBrewingStandBrew(event: BrewEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is BrewingStandRebarBlockHandler) {

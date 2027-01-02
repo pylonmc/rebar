@@ -15,8 +15,8 @@ interface ExperienceOrbRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
-        private fun onExperienceOrbMerge(event: ExperienceOrbMergeEvent, priority: EventPriority) {
+        @UniversalHandler(true)
+        private fun onAbsorbExperienceOrb(event: ExperienceOrbMergeEvent, priority: EventPriority) {
             val target = EntityStorage.get(event.mergeTarget)
             if (target is ExperienceOrbRebarEntityHandler) {
                 try {
@@ -25,7 +25,10 @@ interface ExperienceOrbRebarEntityHandler {
                     logEventHandleErr(event, e, target)
                 }
             }
+        }
 
+        @UniversalHandler(true)
+        private fun onAbsorbedByExperienceOrb(event: ExperienceOrbMergeEvent, priority: EventPriority) {
             val source = EntityStorage.get(event.mergeSource)
             if (source is ExperienceOrbRebarEntityHandler) {
                 try {

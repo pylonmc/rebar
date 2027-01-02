@@ -30,7 +30,7 @@ interface LecternRebarBlockHandler : VanillaInventoryRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onLecternBookInsert(event: PlayerInsertLecternBookEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is LecternRebarBlockHandler) {
@@ -42,7 +42,7 @@ interface LecternRebarBlockHandler : VanillaInventoryRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onLecternBookRemove(event: PlayerTakeLecternBookEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.lectern?.block)
             if (rebarBlock is LecternRebarBlockHandler) {
@@ -54,7 +54,7 @@ interface LecternRebarBlockHandler : VanillaInventoryRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onLecternPageChange(event: PlayerLecternPageChangeEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.lectern?.block)
             if (rebarBlock is LecternRebarBlockHandler) {

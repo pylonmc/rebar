@@ -24,7 +24,7 @@ interface BucketRebarItemHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onBucketEmpty(event: PlayerBucketEmptyEvent, priority: EventPriority) {
             val rebarItem = event.itemStack?.let { RebarItem.fromStack(it, BucketRebarItemHandler::class.java) }
             if (rebarItem !is RebarItem) return
@@ -40,7 +40,7 @@ interface BucketRebarItemHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onBucketFill(event: PlayerBucketFillEvent, priority: EventPriority) {
             val stack = event.player.inventory.getItem(event.hand) // TODO: find out why this doesn't just use the fucking event's item like emptied
             val rebarItem = RebarItem.fromStack(stack, BucketRebarItemHandler::class.java)

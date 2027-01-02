@@ -18,7 +18,7 @@ interface TurtleRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onTurtleStartDigging(event: TurtleStartDiggingEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is TurtleRebarEntityHandler) {
@@ -30,7 +30,7 @@ interface TurtleRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onTurtleGoHome(event: TurtleGoHomeEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is TurtleRebarEntityHandler) {
@@ -42,7 +42,7 @@ interface TurtleRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onTurtleLayEgg(event: TurtleLayEggEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is TurtleRebarEntityHandler) {

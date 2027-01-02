@@ -15,7 +15,7 @@ interface VaultRebarBlockHandler : LootDispenserRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onVaultDisplayItem(event: VaultDisplayItemEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is VaultRebarBlockHandler) {

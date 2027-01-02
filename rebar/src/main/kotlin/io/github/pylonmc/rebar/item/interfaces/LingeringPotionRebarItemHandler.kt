@@ -17,7 +17,7 @@ interface LingeringPotionRebarItemHandler : ProjectileRebarItemHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onLingeringPotionSplash(event: LingeringPotionSplashEvent, priority: EventPriority) {
             val rebarPotion = RebarItem.fromStack(event.entity.item, LingeringPotionRebarItemHandler::class.java)
             if (rebarPotion is RebarItem) {

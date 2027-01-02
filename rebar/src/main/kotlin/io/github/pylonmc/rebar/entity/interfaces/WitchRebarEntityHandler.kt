@@ -18,7 +18,7 @@ interface WitchRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onWitchConsumePotion(event: WitchConsumePotionEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is WitchRebarEntityHandler) {
@@ -30,7 +30,7 @@ interface WitchRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onWitchReadyPotion(event: WitchReadyPotionEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is WitchRebarEntityHandler) {
@@ -42,7 +42,7 @@ interface WitchRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onWitchThrowPotion(event: WitchThrowPotionEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is WitchRebarEntityHandler) {

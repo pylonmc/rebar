@@ -18,7 +18,7 @@ interface ConsumeRebarItemHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onConsumed(event: PlayerItemConsumeEvent, priority: EventPriority) {
             val rebarItem = RebarItem.fromStack(event.item, ConsumeRebarItemHandler::class.java)
             if (rebarItem !is RebarItem) return

@@ -18,7 +18,7 @@ interface EntityInteractRebarItemHandler : CooldownRebarItem {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onInteractWithEntity(event: PlayerInteractAtEntityEvent, priority: EventPriority) {
             val player = event.player
             val rebarItem = RebarItem.fromStack(player.inventory.getItem(event.hand), EntityInteractRebarItemHandler::class.java)

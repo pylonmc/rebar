@@ -16,7 +16,7 @@ interface LeashRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onLeashed(event: PlayerLeashEntityEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is LeashRebarEntityHandler) {
@@ -28,7 +28,7 @@ interface LeashRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onUnleashed(event: EntityUnleashEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is LeashRebarEntityHandler) {

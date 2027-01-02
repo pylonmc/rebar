@@ -26,7 +26,7 @@ interface EntityChangeRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onEntityChangeBlock(event: EntityChangeBlockEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is EntityChangeRebarBlockHandler) {

@@ -12,7 +12,7 @@ interface AnvilUseRebarItemHandler {
     fun onPrepareAnvil(event: PrepareAnvilEvent) {}
 
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onPrepareAnvil(event: PrepareAnvilEvent, priority: EventPriority) {
             val firstRebarItem = RebarItem.fromStack(event.inventory.firstItem, AnvilUseRebarItemHandler::class.java)
             if (firstRebarItem is RebarItem) {

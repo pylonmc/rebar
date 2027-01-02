@@ -16,7 +16,7 @@ interface PassengerRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onMount(event: EntityMountEvent, priority: EventPriority) {
             val passenger = EntityStorage.get(event.entity)
             if (passenger is PassengerRebarEntityHandler) {
@@ -28,7 +28,7 @@ interface PassengerRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onDismount(event: EntityDismountEvent, priority: EventPriority) {
             val passenger = EntityStorage.get(event.entity)
             if (passenger is PassengerRebarEntityHandler) {

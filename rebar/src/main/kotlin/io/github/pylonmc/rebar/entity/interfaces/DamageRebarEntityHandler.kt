@@ -16,8 +16,8 @@ interface DamageRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
-        private fun onDamage(event: EntityDamageEvent, priority: EventPriority) {
+        @UniversalHandler(true)
+        private fun onDamaged(event: EntityDamageEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is DamageRebarEntityHandler) {
                 try {
@@ -28,7 +28,7 @@ interface DamageRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onRegainHealth(event: EntityRegainHealthEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is DamageRebarEntityHandler) {

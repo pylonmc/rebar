@@ -18,7 +18,7 @@ interface RemoveRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onRemoved(event: EntityRemoveEvent, priority: EventPriority) {
             if (event.cause == EntityRemoveEvent.Cause.UNLOAD) return
             val rebarEntity = EntityStorage.get(event.entity)

@@ -17,7 +17,7 @@ interface SplashPotionRebarItemHandler : ProjectileRebarItemHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onPotionSplash(event: PotionSplashEvent, priority: EventPriority) {
             val rebarPotion = RebarItem.fromStack(event.potion.item, SplashPotionRebarItemHandler::class.java)
             if (rebarPotion is RebarItem) {

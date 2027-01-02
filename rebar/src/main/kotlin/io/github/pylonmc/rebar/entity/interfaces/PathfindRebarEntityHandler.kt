@@ -14,7 +14,7 @@ interface PathfindRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onPathfind(event: EntityPathfindEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is PathfindRebarEntityHandler) {

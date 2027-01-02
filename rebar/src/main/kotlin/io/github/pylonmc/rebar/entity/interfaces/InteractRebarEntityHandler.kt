@@ -18,7 +18,7 @@ interface InteractRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onInteractedWith(event: PlayerInteractEntityEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.rightClicked)
             if (rebarEntity is InteractRebarEntityHandler) {

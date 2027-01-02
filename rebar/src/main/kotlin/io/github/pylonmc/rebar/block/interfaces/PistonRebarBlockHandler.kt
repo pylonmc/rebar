@@ -17,7 +17,7 @@ interface PistonRebarBlockHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onPistonExtend(event: BlockPistonExtendEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is PistonRebarBlockHandler) {
@@ -29,7 +29,7 @@ interface PistonRebarBlockHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onPistonRetract(event: BlockPistonRetractEvent, priority: EventPriority) {
             val rebarBlock = BlockStorage.get(event.block)
             if (rebarBlock is PistonRebarBlockHandler) {

@@ -16,7 +16,7 @@ interface CreeperRebarEntityHandler : ExplosiveRebarEntityHandler {
 
     @ApiStatus.Internal
     companion object : MultiListener {
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onCreeperIgnite(event: CreeperIgniteEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is CreeperRebarEntityHandler) {
@@ -28,7 +28,7 @@ interface CreeperRebarEntityHandler : ExplosiveRebarEntityHandler {
             }
         }
 
-        @UniversalHandler
+        @UniversalHandler(true)
         private fun onCreeperPower(event: CreeperPowerEvent, priority: EventPriority) {
             val rebarEntity = EntityStorage.get(event.entity)
             if (rebarEntity is CreeperRebarEntityHandler) {
